@@ -5,10 +5,13 @@ import { LAWHA_PLUGIN_DATA, withPluginData } from '@lawha/scene-graph/plugin-dat
 
 import { removeBackgroundFromSelection } from '@/app/editor/remove-background'
 import { createEditorStore } from '@/app/editor/session'
+import { toast } from '@/app/shell/ui'
 
 const stores: ReturnType<typeof createEditorStore>[] = []
 afterEach(() => {
   for (const store of stores.splice(0)) store.dispose()
+  // The progress and result toasts stay up after the action; later files expect none.
+  for (const entry of [...toast.toasts.value]) toast.remove(entry.id)
 })
 
 function imageFill(imageHash: string): Fill {
