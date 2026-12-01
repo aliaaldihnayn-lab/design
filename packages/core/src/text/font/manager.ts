@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- font loading and registration share FontManager lifecycle state */
 
 import type { CanvasKit, TypefaceFontProvider } from 'canvaskit-wasm'
+import { uniq } from 'es-toolkit'
 
 import type { FontVariation, SceneGraph } from '@lawha/scene-graph'
 import {
@@ -732,25 +733,30 @@ export class FontManager {
     }
 
     if (targetFamilies.length === 0) {
-      await this.loadBundledFallbacks(manifest.localFamilies, targetFamilies, signal)
+      await this.addBundledFallbacks(
+        uniq([...manifest.localFamilies, ...manifest.remoteFamilies]),
+        targetFamilies,
+        signal
+      )
     }
+
     return targetFamilies
   }
 
   /**
-   * With nothing installed and no download (offline, or a blocked font host), a fallback this
-   * package bundles, such as Noto Naskh Arabic, still draws the script instead of tofu boxes.
+   * Offline, or where no installed font covers a script, a fallback Lawha ships (Noto Naskh
+   * Arabic) still draws its letters instead of missing-glyph boxes.
    */
-  private async loadBundledFallbacks(
-    families: readonly string[],
+  private async addBundledFallbacks(
+    families: string[],
     targetFamilies: string[],
     signal?: AbortSignal
   ): Promise<void> {
     for (const family of families) {
       signal?.throwIfAborted()
-      const buffer = await this.loadBundledFont(family, 'Regular')
+      const data = await this.loadBundledFont(family, 'Regular')
       signal?.throwIfAborted()
-      if (buffer && !targetFamilies.includes(family)) targetFamilies.push(family)
+      if (data && !targetFamilies.includes(family)) targetFamilies.push(family)
     }
   }
 
