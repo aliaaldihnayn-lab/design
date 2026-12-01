@@ -704,6 +704,16 @@ export class FontManager {
       if (loaded && !targetFamilies.includes(family)) targetFamilies.push(family)
     }
 
+    // With nothing installed, a fallback Lawha bundles draws the script before, and offline
+    // instead of, any download.
+    if (targetFamilies.length === 0) {
+      await this.addBundledFallbacks(
+        uniq([...manifest.localFamilies, ...manifest.remoteFamilies]),
+        targetFamilies,
+        signal
+      )
+    }
+
     if (targetFamilies.length === 0 || characters) {
       const results = await Promise.allSettled(
         manifest.remoteFamilies.map(async (family) => {
@@ -724,14 +734,6 @@ export class FontManager {
       }
     }
 
-    if (targetFamilies.length === 0) {
-      await this.addBundledFallbacks(
-        uniq([...manifest.localFamilies, ...manifest.remoteFamilies]),
-        targetFamilies,
-        signal
-      )
-    }
-
     return targetFamilies
   }
 
@@ -747,9 +749,9 @@ export class FontManager {
   }
 
   /**
-   * Offline, or where no installed or downloadable font covers a script, a fallback Lawha ships
-   * (Noto Naskh Arabic) still draws its letters instead of missing-glyph boxes. A cancelled
-   * preparation registers nothing it read late.
+   * Where no installed font covers a script, a fallback Lawha ships (Noto Naskh Arabic) draws its
+   * letters, offline too, instead of missing-glyph boxes. A cancelled preparation registers
+   * nothing it read late.
    */
   private async addBundledFallbacks(
     families: string[],

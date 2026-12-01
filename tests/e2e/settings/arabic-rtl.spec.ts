@@ -95,4 +95,20 @@ test.describe('with Arabic saved', () => {
     await expect(page.getByTestId('pages-panel')).toContainText('الصفحات')
     await expect(layers).toContainText('الطبقات')
   })
+  test('in Arabic every canvas menu shortcut reads left to right', async ({ page }) => {
+    const canvas = await openInArabic(page, '/?test&no-rulers')
+    await canvas.clearCanvas()
+    await canvas.drawRect(200, 200, 120, 120)
+    const box = await canvas.canvas.boundingBox()
+    if (!box) throw new Error('Missing canvas')
+    await page.mouse.click(box.x + 260, box.y + 260, { button: 'right' })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    // Shortcuts such as Ctrl+] keep their order instead of reading ]+Ctrl in a right-to-left menu.
+    const shortcuts = menu.getByText(/^(Ctrl|⌘|Shift|Alt|⌥|⇧)/)
+    expect(await shortcuts.count()).toBeGreaterThan(5)
+    for (const shortcut of await shortcuts.all()) {
+      await expect(shortcut).toHaveCSS('direction', 'ltr')
+    }
+  })
 })
