@@ -114,6 +114,8 @@ export interface SVGTextPiece {
   x: number
   y: number
   anchor: 'start' | 'middle' | 'end'
+  /** The width the author says the text takes (`textLength`), when it says. */
+  textLength?: number
   runs: SVGTextRun[]
 }
 
@@ -124,6 +126,23 @@ export interface SVGTextInfo {
   /** As for a path; the last entry is the `<text>` element. */
   elements: SVGElementLayer[]
   /** How many paths come before the text in drawing order. */
+  pathIndex: number
+}
+
+/** An `<image>`: its href (a data: URL when the SVG carries the picture) and its box. */
+export interface SVGImageInfo {
+  href: string
+  x: number
+  y: number
+  width: number
+  height: number
+  /** False for `preserveAspectRatio="none"`, which stretches the picture over the box. */
+  preserveAspectRatio: boolean
+  transform: string | null
+  clipPaths?: SVGClipPathRegion[]
+  /** As for a path; the last entry is the `<image>` element. */
+  elements: SVGElementLayer[]
+  /** How many paths come before the image in drawing order. */
   pathIndex: number
 }
 

@@ -6,9 +6,12 @@ import { SceneGraph } from '@lawha/scene-graph'
 
 import { getCanvasKit } from '#core/canvaskit'
 import { createCanvasKitRasterCodec } from '#core/io/formats/raster'
-import { createSVGNodes } from '#core/io/formats/svg/import'
+import { createSVGNodesFromImport, prepareSVGImport } from '#core/io/formats/svg/import'
+import { svgImportFonts } from '#core/io/formats/svg/text/import'
+import { fontManager } from '#core/text/font/manager'
 
-import { pdfPageToSVG, type PDFImage, type PDFOps } from './svg'
+import type { PDFOps } from './paths'
+import { pdfPageToSVG, type PDFImage, type PDFOptionalContent } from './svg'
 
 /**
  * PDF, and Illustrator `.ai` files (a PDF inside), as editable layers: each page becomes a frame
@@ -19,7 +22,12 @@ export interface PDFReadOptions {
   name?: string
   /** At most this many pages; very long PDFs are rarely design files. Default 50. */
   maxPages?: number
+  /** Told how many pages came in when the file holds more than `maxPages`. */
+  onPageLimit?: (read: number, total: number) => void
 }
+
+/** Pages a PDF opens with at most, by default. */
+export const MAX_PDF_IMPORT_PAGES = 50
 
 const PAGE_GAP = 100
 
@@ -80,10 +88,12 @@ type PDFPage = Awaited<
 function pageSVG(
   page: PDFPage,
   ops: PDFOps,
-  codec: ReturnType<typeof createCanvasKitRasterCodec>
+  codec: ReturnType<typeof createCanvasKitRasterCodec>,
+  optionalContent: PDFOptionalContent | null = null
 ): Promise<string> {
   return pdfPageToSVG(page, {
     ops,
+    optionalContent,
     image: (name) =>
       new Promise<PDFImage | null>((resolve) => {
         const store = name.startsWith('g_') ? page.commonObjs : page.objs
@@ -107,15 +117,28 @@ function pageSVG(
   })
 }
 
-function openPDF(pdfjs: typeof PDFJS, bytes: Uint8Array) {
-  return pdfjs.getDocument({
-    data: bytes.slice(),
-    useWorkerFetch: false,
-    isEvalSupported: false,
-    disableFontFace: true,
-    isOffscreenCanvasSupported: false,
-    verbosity: 0
-  }).promise
+async function openPDF(pdfjs: typeof PDFJS, bytes: Uint8Array) {
+  try {
+    return await pdfjs.getDocument({
+      data: bytes.slice(),
+      useWorkerFetch: false,
+      isEvalSupported: false,
+      disableFontFace: true,
+      isOffscreenCanvasSupported: false,
+      verbosity: 0
+    }).promise
+  } catch (error) {
+    // A file that needs a password to open cannot be read here; say so rather than pdf.js's code.
+    if (error instanceof Error && error.name === 'PasswordException') {
+      throw new Error(
+        'This PDF is protected with a password. Remove the password, then open it again.',
+        {
+          cause: error
+        }
+      )
+    }
+    throw error
+  }
 }
 
 /** A page drawn as SVG, in PDF points, as previews show it. */
@@ -135,18 +158,28 @@ export async function previewPDFPages(
   const doc = await openPDF(pdfjs, bytes)
   const ops: PDFOps = { ...pdfjs.OPS }
   const previews: PDFPagePreview[] = []
+  // Layers a viewer hides are hidden in the preview too.
+  const optionalContent = await doc.getOptionalContentConfig().catch(() => null)
   try {
-    const count = Math.min(doc.numPages, options.maxPages ?? 50)
+    const count = Math.min(doc.numPages, options.maxPages ?? MAX_PDF_IMPORT_PAGES)
     for (let index = 1; index <= count; index++) {
       const page = await doc.getPage(index)
       const { width, height } = page.getViewport({ scale: 1 })
-      previews.push({ svg: await pageSVG(page, ops, codec), width, height })
+      previews.push({ svg: await pageSVG(page, ops, codec, optionalContent), width, height })
       page.cleanup()
     }
   } finally {
     await doc.destroy()
   }
   return previews
+}
+
+function loadFonts(fonts: { family: string; style: string; characters: string }[]) {
+  return Promise.all(
+    fonts.map(({ family, style, characters }) =>
+      fontManager.loadFont(family, style, characters).catch(() => null)
+    )
+  )
 }
 
 export async function readPDFDocument(
@@ -161,14 +194,22 @@ export async function readPDFDocument(
   const graph = new SceneGraph()
   const pageId = graph.getPages()[0].id
   const ops: PDFOps = { ...pdfjs.OPS }
-  const count = Math.min(doc.numPages, options.maxPages ?? 50)
+  const count = Math.min(doc.numPages, options.maxPages ?? MAX_PDF_IMPORT_PAGES)
+  if (count < doc.numPages) options.onPageLimit?.(count, doc.numPages)
+  const optionalContent = await doc.getOptionalContentConfig().catch(() => null)
   let x = 0
   try {
     for (let index = 1; index <= count; index++) {
       const page = await doc.getPage(index)
-      const svg = await pageSVG(page, ops, codec)
+      const svg = await pageSVG(page, ops, codec, optionalContent)
       const label = count > 1 ? `${options.name ?? 'PDF'} — ${index}` : (options.name ?? 'PDF')
-      const frame = createSVGNodes(graph, pageId, svg, { name: label, x, y: 0, keepEmpty: true })
+      const data = prepareSVGImport(svg)
+      // Text is measured and placed as it is created, so its fonts load first: measured in
+      // another font, a text layer's box would not match the text drawn in it.
+      if (data) await loadFonts(svgImportFonts(data))
+      const frame =
+        data &&
+        createSVGNodesFromImport(graph, pageId, data, { name: label, x, y: 0, keepEmpty: true })
       x += (frame?.width ?? page.getViewport({ scale: 1 }).width) + PAGE_GAP
       page.cleanup()
     }

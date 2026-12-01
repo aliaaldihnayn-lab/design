@@ -1,16 +1,18 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 
 import { expectDefined } from '#core-tests/helpers/assert'
-import { deflateSync, inflateSync } from 'fflate'
+import { unzlibSync, zlibSync } from 'fflate'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '@lawha/core/io'
-import { SceneGraph, type Fill } from '@lawha/scene-graph'
+import { SceneGraph, type Fill, type SceneNode } from '@lawha/scene-graph'
 import { EXPORT_FORMAT_IDS } from '@lawha/scene-graph/export-format'
 
+import { getCanvasKit } from '#core/canvaskit'
 import { artworkBleed, DIELINE_SPOTS, limitInk, rgbToCMYK } from '#core/io/formats/pdf/print'
 import { rewriteContent } from '#core/io/formats/pdf/print/content'
 import { convertToPrintPDF } from '#core/io/formats/pdf/print/convert'
 import { latin1, latin1Bytes, parsePDF } from '#core/io/formats/pdf/print/file'
+import { flattenTransparency } from '#core/io/formats/pdf/print/flatten'
 import {
   createProfileTransform,
   loadPressProfile,
@@ -18,6 +20,7 @@ import {
   profileColor
 } from '#core/io/formats/pdf/print/icc'
 import { convertImage } from '#core/io/formats/pdf/print/images'
+import { createCanvasKitRasterCodec } from '#core/io/formats/raster'
 
 setDefaultTimeout(120_000)
 
@@ -226,6 +229,83 @@ describe('print PDF export', () => {
     expect(pdf).toMatch(/\/FontFile2/)
   })
 
+  test('a masked group is flattened with the layers its mask shows', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', pageId, { width: 100, height: 100, fills: [] })
+    const group = graph.createNode('GROUP', frame.id, { name: 'Clip path group' })
+    graph.createNode('ELLIPSE', group.id, {
+      width: 100,
+      height: 100,
+      isMask: true,
+      maskType: 'VECTOR',
+      fills: [solid(0, 0, 0)]
+    })
+    graph.createNode('RECTANGLE', group.id, { width: 100, height: 100, fills: [solid(0, 0, 1)] })
+    const flattened = await flattenTransparency(graph, [{ pageId, nodeIds: [frame.id] }], {
+      canvasKit: getCanvasKit,
+      outset: () => 0,
+      resolution: 72
+    })
+    expect(flattened).toBe(1)
+    const image = expectDefined(
+      [...graph.nodes.values()].find((node) => node.fills[0]?.type === 'IMAGE')
+    )
+    const pixels = expectDefined(
+      createCanvasKitRasterCodec(await getCanvasKit()).decode(
+        expectDefined(graph.images.get(expectDefined(image.fills[0].imageHash)))
+      )
+    )
+    // The middle shows the blue the mask lets through, not the empty page under a lone mask.
+    const middle = (50 * pixels.width + 50) * 4
+    expect([...pixels.data.subarray(middle, middle + 3)]).toEqual([0, 0, 255])
+  })
+
+  test('each sheet draws its own gradients, images and bleed', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const gradient = (from: Fill['color'], to: Fill['color']): Fill => ({
+      type: 'GRADIENT_LINEAR',
+      color: from,
+      opacity: 1,
+      visible: true,
+      gradientStops: [
+        { position: 0, color: from },
+        { position: 1, color: to }
+      ],
+      gradientTransform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }
+    })
+    const frames = [
+      gradient({ r: 1, g: 0, b: 0, a: 1 }, { r: 1, g: 1, b: 0, a: 1 }),
+      gradient({ r: 0, g: 0, b: 1, a: 1 }, { r: 0, g: 1, b: 1, a: 1 })
+    ].map((fill, index) => {
+      const frame = graph.createNode('FRAME', pageId, {
+        x: index * 300,
+        width: 100 + index * 100,
+        height: 100,
+        fills: []
+      })
+      graph.createNode('RECTANGLE', frame.id, { width: 80, height: 80, fills: [fill] })
+      return frame.id
+    })
+    const data = (await exportPrint(graph, frames)).data as Uint8Array
+    const { readPDFDocument } = await import('#core/io/formats/pdf/import')
+    const reread = await readPDFDocument(data)
+    const [first, second] = reread.getChildren(reread.getPages()[0].id)
+    const stops = (frameId: string) => {
+      const all = (id: string): SceneNode[] =>
+        reread.getChildren(id).flatMap((child) => [child, ...all(child.id)])
+      const fill = expectDefined(
+        all(frameId).find((node) => node.fills[0]?.type === 'GRADIENT_LINEAR')
+      ).fills[0]
+      return expectDefined(fill.gradientStops)[0].color
+    }
+    // Pages once shared the ids of their gradients, so the second drew the first one's.
+    expect(stops(first.id).r).toBeGreaterThan(0.8)
+    expect(stops(second.id).r).toBeLessThan(0.3)
+    expect(stops(second.id).b).toBeGreaterThan(0.5)
+  })
+
   test('PDF/X-4 keeps transparency live', async () => {
     const { graph, frame } = card()
     graph.createNode('RECTANGLE', frame.id, {
@@ -343,12 +423,13 @@ describe('print PDF colour conversion', () => {
     const rows = new Uint8Array([1, 255, 0, 0, 0, 0, 0])
     const image = convertImage({
       dict: '<< /Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns 2 >> >>',
-      stream: deflateSync(rows)
+      stream: zlibSync(rows)
     })
     const converted = expectDefined(image)
     expect(converted.dict).toContain('/ColorSpace /DeviceCMYK')
     expect(converted.dict).not.toContain('DecodeParms')
-    expect([...inflateSync(expectDefined(converted.stream))]).toEqual([
+    // As PDF readers read FlateDecode: zlib data, which a bare deflate stream is not.
+    expect([...unzlibSync(expectDefined(converted.stream))]).toEqual([
       0, 255, 255, 0, 0, 255, 255, 0
     ])
 

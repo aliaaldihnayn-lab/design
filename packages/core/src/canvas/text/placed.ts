@@ -20,15 +20,18 @@ import type { ShapingFeature } from '#core/text/font/harfbuzz'
 import { laidOutText } from '#core/text/keycap'
 import { utf16IndicesByUtf8 } from '#core/text/utf8'
 
-type GlyphRun = ReturnType<Paragraph['getShapedLines']>[number]['runs'][number]
+type ShapedLine = ReturnType<Paragraph['getShapedLines']>[number]
+type GlyphRun = ShapedLine['runs'][number]
 
 /** A glyph of laid-out text where the renderer draws it, with the font its outline comes from. */
 export interface LaidOutGlyph {
   /** The glyph ID the shaper chose. */
   id: number
   x: number
-  /** The baseline of its line. */
+  /** Where it sits: its line's baseline, or off it for a mark the shaper raised or lowered. */
   y: number
+  /** The baseline of its line. */
+  baseline: number
   fontSize: number
   /** The character it draws, left out for a list marker. */
   firstCharacter?: number
@@ -37,6 +40,13 @@ export interface LaidOutGlyph {
   lineLeft: number
   /** The font that drew it, or `null` when the shaper may have used another. */
   source: GlyphOutlineSource | null
+  /** The shaped run it is in, the same object for every glyph of the run. */
+  run: LaidOutRun
+}
+
+/** A run the paragraph shaped in one font and one direction. */
+export interface LaidOutRun {
+  rtl: boolean
 }
 
 /**
@@ -162,13 +172,14 @@ function runOutline(
   node: SceneNode,
   shaped: string,
   run: GlyphRun,
+  runEnd: number,
   characterAt: (offset: number) => number,
   sourceAt: (index: number) => number
 ): RunOutline | null {
   if (run.glyphs.length === 0) return null
   const offsets = Array.from(run.offsets, characterAt)
   const start = Math.min(...offsets)
-  const end = Math.max(...offsets)
+  const end = Math.max(runEnd, ...offsets)
   // A glyph covers the characters up to the next greater offset in the run, whatever its
   // direction; the sorted offsets give that once for every glyph.
   const boundaries = uniq([...offsets, end]).sort((a, b) => a - b)
@@ -268,13 +279,14 @@ function lineRunOutline(
   node: SceneNode,
   shaped: string,
   run: GlyphRun,
+  runEnd: number,
   endsTruncated: boolean,
   indices: { characterAt: (offset: number) => number; sourceAt: (index: number) => number }
 ): { outline: RunOutline | null; ellipsis: boolean } {
   const { characterAt, sourceAt } = indices
   const ellipsis = endsTruncated ? ellipsisSource(node, run, characterAt, sourceAt) : null
   if (ellipsis) return { outline: { source: ellipsis }, ellipsis: true }
-  const outline = runOutline(node, shaped, run, characterAt, sourceAt)
+  const outline = runOutline(node, shaped, run, runEnd, characterAt, sourceAt)
   return { outline: endsTruncated && outline?.glyphs ? null : outline, ellipsis: false }
 }
 
@@ -314,7 +326,8 @@ function reshapedGlyphs(
   run: GlyphRun,
   outline: Extract<RunOutline, { glyphs: ShapedGlyph[] }>,
   lineLeft: number,
-  y: number
+  y: number,
+  shaped: LaidOutRun
 ): LaidOutGlyph[] {
   let x = run.positions[0]
   return outline.glyphs.map((glyph, index) => {
@@ -326,14 +339,73 @@ function reshapedGlyphs(
       id: glyph.id,
       x: x + glyph.xOffset * run.size,
       y: y - glyph.yOffset * run.size,
+      baseline: y,
       fontSize: run.size,
       firstCharacter: outline.start + glyph.cluster,
       advance,
       lineLeft,
-      source: outline.source
+      source: outline.source,
+      run: shaped
     }
     x += advance
     return placed
+  })
+}
+
+/**
+ * Whether a run was shaped right to left: its glyphs, in visual order, show its characters from
+ * the last, or a run of one glyph takes the paragraph's direction, as `runShaping` decides.
+ */
+function runIsRightToLeft(node: SceneNode, run: GlyphRun): boolean {
+  const count = run.glyphs.length
+  const first = run.offsets[0]
+  const last = run.offsets[count - 1]
+  return count > 1 && first !== last ? first > last : resolveNodeTextDirection(node) === 'RTL'
+}
+
+/** Characters that end a line without a glyph, which no run shapes. */
+const LINE_BREAK = /[\n\r\u2028\u2029]/
+
+/** Where a line's first character is in the text, or null for a line with nothing shaped. */
+function lineStart(line: ShapedLine, characterAt: (offset: number) => number): number | null {
+  const offsets = line.runs.flatMap((run) =>
+    run.glyphs.length === 0 ? [] : Array.from(run.offsets, characterAt)
+  )
+  return offsets.length > 0 ? Math.min(...offsets) : null
+}
+
+/**
+ * Where each run of a line ends in the text, as an index into it. CanvasKit closes a run's
+ * offsets with where it ends only when it runs left to right; a right-to-left run closes them
+ * with where it starts, and the line's text range is no better. A run therefore ends where the
+ * next run of the line starts, or the next line does, short of the break that ends the line and
+ * the spaces a wrapped line hangs past its end, which no glyph draws.
+ */
+function runEnds(
+  line: ShapedLine,
+  nextLineStart: number,
+  text: string,
+  characterAt: (offset: number) => number
+): number[] {
+  const starts = line.runs.map((run) =>
+    run.glyphs.length === 0 ? Infinity : Math.min(...Array.from(run.offsets, characterAt))
+  )
+  // Characters no glyph starts at: the break, and spaces a wrapped line hangs past its end.
+  const drawn = new Set(
+    line.runs.flatMap((run) => Array.from(run.offsets.subarray(0, run.glyphs.length), characterAt))
+  )
+  let lineEnd = nextLineStart
+  const first = Math.min(...starts, lineEnd)
+  while (
+    lineEnd > first &&
+    !drawn.has(lineEnd - 1) &&
+    (LINE_BREAK.test(text[lineEnd - 1] ?? '') || /\s/.test(text[lineEnd - 1] ?? ''))
+  )
+    lineEnd--
+  return starts.map((start) => {
+    let end = lineEnd
+    for (const other of starts) if (other > start && other < end) end = other
+    return end
   })
 }
 
@@ -343,6 +415,7 @@ function reshapedGlyphs(
  */
 function markerGlyphs(marker: TextLayoutMarker, offsetY: number): LaidOutGlyph[] {
   const source = glyphOutlineSourceSync(marker.face.family, marker.face.style)
+  const markerRun: LaidOutRun = { rtl: false }
   const baseline = marker.paragraph.getLineMetrics().at(0)?.baseline ?? 0
   const glyphs: LaidOutGlyph[] = []
   for (const line of marker.paragraph.getShapedLines()) {
@@ -353,10 +426,12 @@ function markerGlyphs(marker: TextLayoutMarker, offsetY: number): LaidOutGlyph[]
           id: run.glyphs[index],
           x: marker.x + x,
           y: marker.y + baseline + offsetY,
+          baseline: marker.y + baseline + offsetY,
           fontSize: run.size,
           advance: run.positions[(index + 1) * 2] - x,
           lineLeft: marker.x,
-          source
+          source,
+          run: markerRun
         })
       }
     }
@@ -389,17 +464,27 @@ export function laidOutGlyphs(
     if (marker) glyphs.push(...markerGlyphs(marker, offsetY))
     const { left, baseline } = metrics[lineIndex]
     const lastLine = lineIndex === lines.length - 1
+    const nextStart = lines
+      .slice(lineIndex + 1)
+      .map((next) => lineStart(next, characterAt))
+      .find((start) => start !== null)
+    const ends = runEnds(line, nextStart ?? shaped.length, shaped, characterAt)
     for (const [runIndex, run] of line.runs.entries()) {
       const endsTruncated =
         lastLine && runIndex === line.runs.length - 1 && layout.didExceedMaxLines()
-      const { outline, ellipsis } = lineRunOutline(node, shaped, run, endsTruncated, {
-        characterAt,
-        sourceAt
-      })
+      const { outline, ellipsis } = lineRunOutline(
+        node,
+        shaped,
+        run,
+        ends[runIndex],
+        endsTruncated,
+        { characterAt, sourceAt }
+      )
       // Run positions round the baseline to whole pixels; line metrics keep it exact.
       const y = baseline + offsetY
+      const shapedRun: LaidOutRun = { rtl: runIsRightToLeft(node, run) }
       if (outline?.glyphs && !sameClusters(run, outline, characterAt)) {
-        glyphs.push(...reshapedGlyphs(run, outline, left, y))
+        glyphs.push(...reshapedGlyphs(run, outline, left, y, shapedRun))
         continue
       }
       for (let index = 0; index < run.glyphs.length; index++) {
@@ -407,13 +492,16 @@ export function laidOutGlyphs(
         glyphs.push({
           id: outline?.glyphs?.[index].id ?? run.glyphs[index],
           x,
-          y,
+          // A mark the shaper raised or lowered onto its base keeps that offset.
+          y: y + run.positions[index * 2 + 1] - line.baseline,
+          baseline: y,
           fontSize: run.size,
           // The ellipsis truncation adds draws no character, as Figma saves it.
           firstCharacter: ellipsis ? undefined : characterAt(run.offsets[index]),
           advance: run.positions[(index + 1) * 2] - x,
           lineLeft: left,
-          source: outline?.source ?? null
+          source: outline?.source ?? null,
+          run: shapedRun
         })
       }
     }
