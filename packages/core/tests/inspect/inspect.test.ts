@@ -259,4 +259,39 @@ describe('inspect', () => {
     expect(xml).toContain('android:startColor="#FFFF0000"')
     expect(xml).toContain('android:endColor="#FF0000FF"')
   })
+
+  test('a turned layer turns the same way in every language', () => {
+    const graph = new SceneGraph()
+    const figma = new FigmaAPI(graph)
+    const node = figma.createRectangle()
+    node.resize(100, 50)
+    // Figma turns counterclockwise; CSS and every native toolkit here turn clockwise.
+    node.rotation = 30
+    const spec = must(inspectLayer(graph, node.id))
+    const css = /transform: rotate\((-?[\d.]+)deg\);/.exec(inspectCSS(spec))
+    expect(Number(css?.[1])).toBeCloseTo(-30)
+    expect(inspectSwiftUI(spec)).toContain('.rotationEffect(.degrees(-30))')
+    expect(inspectCompose(spec)).toContain('.rotate(-30f)')
+    expect(inspectUIKit(spec)).toContain('CGAffineTransform(rotationAngle: -30 * .pi / 180)')
+    expect(inspectAndroidXML(spec)).toContain('android:rotation="-30"')
+  })
+
+  test('text comes out as a literal each language reads back as written', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const content = '@home\'s "$price" \\ ok\nمرحبا\f'
+    const node = graph.createNode('TEXT', page, { name: 'Label', text: content })
+    const spec = must(inspectLayer(graph, node.id))
+    // Swift has no \f; Kotlin would read $price as a template.
+    const swift = '"@home\'s \\"$price\\" \\\\ ok\\nمرحبا\\u{000C}"'
+    expect(inspectSwiftUI(spec)).toContain(`Text(${swift})`)
+    expect(inspectUIKit(spec)).toContain(`.text = ${swift}`)
+    expect(inspectCompose(spec)).toContain(
+      'text = "@home\'s \\"\\$price\\" \\\\ ok\\nمرحبا\\u000C"'
+    )
+    // Android reads a leading @ as a reference and drops unescaped quotes and backslashes.
+    expect(inspectAndroidXML(spec)).toContain(
+      'android:text="\\@home\\\'s \\&quot;$price\\&quot; \\\\ ok\\nمرحبا\\u000C"'
+    )
+  })
 })

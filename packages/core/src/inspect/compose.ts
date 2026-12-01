@@ -2,6 +2,7 @@ import type { Vector } from '@lawha/scene-graph/primitives'
 
 import { num } from './css'
 import { topGradient, type InspectGradient } from './gradient'
+import { kotlinString } from './literals'
 import type { InspectColor, InspectSpec } from './spec'
 
 function composeColor(color: InspectColor): string {
@@ -62,7 +63,7 @@ function composeBrush(gradient: InspectGradient, spec: InspectSpec): string {
 function paintModifiers(spec: InspectSpec): string[] {
   const out: string[] = []
   const shape = shapeOf(spec)
-  if (spec.rotation !== 0) out.push(`rotate(${num(-spec.rotation)}f)`)
+  if (spec.rotation !== 0) out.push(`rotate(${num(spec.rotation)}f)`)
   for (const shadow of spec.shadows.filter((s) => !s.inner))
     out.push(`shadow(elevation = ${dp(shadow.blur / 2)}, shape = ${shape})`)
   const solid = spec.fills.find((p) => p.kind === 'solid')
@@ -88,7 +89,7 @@ const TEXT_ALIGN = { left: 'Start', right: 'End', center: 'Center', justify: 'Ju
 function text(t: NonNullable<InspectSpec['text']>, modifier: string): string {
   const family = t.family.toLowerCase().replace(/[^a-z0-9]+/g, '_')
   const args = [
-    `text = ${JSON.stringify(t.content)}`,
+    `text = ${kotlinString(t.content)}`,
     `modifier = ${modifier}`,
     `fontFamily = FontFamily(Font(R.font.${family}))`,
     `fontSize = ${sp(t.size)}`,
