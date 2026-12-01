@@ -186,11 +186,7 @@ async function decline() {
             }}</AppButton>
           </template>
         </div>
-        <AppAlert
-          v-else-if="view.envelopeStatus !== 'sent'"
-          tone="info"
-          :heading="t[CLOSED_LABELS[view.envelopeStatus]]"
-        />
+        <AppAlert v-else tone="info" :heading="t[CLOSED_LABELS[view.envelopeStatus]]" />
       </template>
     </div>
     <WriterSignatureDialog
