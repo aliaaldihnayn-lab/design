@@ -179,11 +179,10 @@ function contextCommandTestId(id: EditorCommandId | undefined): string | undefin
             <span class="min-w-0 flex-1 truncate"
               ><bdi>{{ item.label }}</bdi></span
             >
-            <span
+            <AppShortcutText
               v-if="item.shortcut"
-              class="text-[11px]"
-              :class="canvasMenuShortcutClass(item.label)"
-              >{{ item.shortcut }}</span
+              :ui="{ base: canvasMenuShortcutClass(item.label) }"
+              >{{ item.shortcut }}</AppShortcutText
             >
           </ContextMenuItem>
         </template>
