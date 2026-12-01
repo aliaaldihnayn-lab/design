@@ -128,6 +128,8 @@ function skippedNotice(skipped: GoogleDocsSkipped[]): string | null {
   const notes = skipped.map((item) => {
     if (item.kind === 'pageField') return t.value.googleSkippedPageField
     if (item.kind === 'image') return t.value.googleSkippedImages({ count: item.count })
+    if (item.kind === 'footnotes') return t.value.googleSkippedFootnotes({ count: item.count })
+    if (item.kind === 'sections') return t.value.googleSkippedSections
     return t.value.googleSkippedSuggestions
   })
   return notes.length ? notes.join(' ') : null
@@ -354,8 +356,9 @@ onBeforeUnmount(() => editor.value?.destroy())
           :sheets="sheets"
           :pages="pages.pages"
           :watermark="writerDocument.watermark?.text"
+          :defaults="writerDocument.defaults"
         >
-          <template #header><WriterRegion kind="header" /></template>
+          <template #header><WriterRegion kind="header" :body="editor" /></template>
           <template #footnotes><WriterFootnotes :editor="editor" /></template>
           <template #footer><WriterRegion kind="footer" /></template>
         </WriterPaper>

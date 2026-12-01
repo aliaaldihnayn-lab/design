@@ -10,10 +10,17 @@ import {
   regionContentType,
   watermarkXML
 } from '#core/writer/docx/parts'
-import { newInlineState, openDocx, readDocx, readSourcedBlocks } from '#core/writer/docx/read'
+import {
+  inheritRegions,
+  newInlineState,
+  openDocx,
+  readDocx,
+  readSourcedBlocks
+} from '#core/writer/docx/read'
 import { footnoteXML, PartWriter } from '#core/writer/docx/write'
 import { attrOf, DOCUMENT_NAMESPACES, kid, kids, NS, parseXML, REL } from '#core/writer/docx/xml'
 import type { WriterDocument, WriterNode } from '#core/writer/model'
+import { writerSections } from '#core/writer/sections'
 
 import { chunksOf, patchBody, setSectionPage } from './body'
 import { canonical, sameNode } from './canonical'
@@ -83,11 +90,14 @@ function patchRegion(
   sectPr: Element,
   kind: 'header' | 'footer',
   node: WriterNode | null,
-  watermark: string
+  watermark: string,
+  previous: WriterNode | null
 ): void {
   const references = kids(sectPr, `${kind}Reference`)
   const reference = references.find((ref) => attrOf(ref, 'type') === 'default') ?? references.at(0)
-  if (!node?.content?.length && !watermark) {
+  // Without a reference Word shows the previous section's region, so one is removed only when
+  // the previous section has none either.
+  if (!node?.content?.length && !watermark && !previous?.content?.length) {
     if (reference) sectPr.removeChild(reference)
     return
   }
@@ -194,14 +204,15 @@ function patchLastSection(
   }
   if (canonical(original.page) !== canonical(model.page)) setSectionPage(sectPr, model.page)
   const watermarkChanged = canonical(original.watermark) !== canonical(model.watermark)
+  const previous = writerSections(model).at(-2) ?? null
   if (!sameNode(original.header, model.header) || watermarkChanged) {
     const watermark = model.watermark
       ? watermarkXML(model.watermark.text, model.watermark.color)
       : ''
-    patchRegion(state, sectPr, 'header', model.header, watermark)
+    patchRegion(state, sectPr, 'header', model.header, watermark, previous?.header ?? null)
   }
   if (!sameNode(original.footer, model.footer)) {
-    patchRegion(state, sectPr, 'footer', model.footer, '')
+    patchRegion(state, sectPr, 'footer', model.footer, '', previous?.footer ?? null)
   }
 }
 
@@ -232,6 +243,18 @@ function patchSharedParts(
   }
 }
 
+/** The highest `w:id` of the tracked changes in `root`, which kept blocks carry on. */
+function highestRevisionId(root: Element): number {
+  let highest = 0
+  for (const name of ['ins', 'del']) {
+    for (const element of Array.from(root.getElementsByTagNameNS(NS.w, name))) {
+      const id = Number(attrOf(element, 'id'))
+      if (Number.isFinite(id)) highest = Math.max(highest, id)
+    }
+  }
+  return highest
+}
+
 export interface PatchDocxOptions {
   creator?: string
 }
@@ -255,7 +278,8 @@ export function patchDocx(
     ...numberingBases(files, numberingPath),
     mediaPrefix: 'lawha-image',
     keepNumbers: true,
-    existingParts: new Set(Object.keys(files))
+    existingParts: new Set(Object.keys(files)),
+    revisionBase: highestRevisionId(opened.root)
   })
   const documentRelsBefore = readRelationships(files, opened.documentPath)
   const state: PatchState = {
@@ -267,7 +291,11 @@ export function patchDocx(
     generated: []
   }
 
-  const chunks = chunksOf(readSourcedBlocks(opened.body, newInlineState(opened.context)))
+  const sourced = readSourcedBlocks(opened.body, newInlineState(opened.context))
+  // As `readDocx` does, so a section that continues the previous one's header or footer reads
+  // the same as the model and is kept.
+  inheritRegions(sourced.map((block) => block.node))
+  const chunks = chunksOf(sourced)
   const blocks = model.body.content ?? []
   state.generated.push(
     patchBody(opened.body, chunks, blocks, state.documentRels, textWidthOf(model))

@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { corePackagePath, FIXTURES } from '#core-tests/helpers/paths'
-import { PDFArray, PDFDict, PDFDocument, PDFName } from '@cantoo/pdf-lib'
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  type PDFObject,
+  PDFRawStream
+} from '@cantoo/pdf-lib'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '@lawha/core/io'
 import {
@@ -41,7 +49,21 @@ const paragraph = (dir: 'rtl' | 'ltr', ...content: WriterNode[]): WriterNode => 
   content
 })
 
-/** Each page's text as written, from the ActualText of its spans. */
+/** Each page's content stream operators. */
+async function pageContents(pdf: Uint8Array): Promise<string[]> {
+  const loaded = await PDFDocument.load(pdf)
+  return loaded.getPages().map((page) => {
+    const contents = page.node.Contents()
+    const streams: PDFObject[] = contents instanceof PDFArray ? contents.asArray() : []
+    if (contents && !(contents instanceof PDFArray)) streams.push(contents)
+    return streams
+      .map((entry) => loaded.context.lookup(entry))
+      .filter((stream): stream is PDFRawStream => stream instanceof PDFRawStream)
+      .map((stream) => new TextDecoder().decode(decodePDFRawStream(stream).decode()))
+      .join('\n')
+  })
+}
+
 /**
  * The text of each page as Lawha reads the PDF back, which follows its ActualText spans: what
  * copying the text out gives, in logical order.
@@ -191,6 +213,51 @@ describe('PDF export', () => {
     written.forEach((page) => expect(page).toContain('ترويسة'))
     expect(written[0]).toContain('عقد خدمات')
     expect(written.at(-1)).toContain('الصفحة الأخيرة')
+  })
+
+  test('breaks a table row taller than a page between pages, keeping every line', async () => {
+    const lines = Array.from({ length: 90 }, (_, index) => paragraph('ltr', text(`Line ${index}`)))
+    const cell = (content: WriterNode[]): WriterNode => ({
+      type: 'tableCell',
+      attrs: { colspan: 1, rowspan: 1 },
+      content
+    })
+    const table: WriterNode = {
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [cell(lines), cell([paragraph('ltr', text('Short'))])] },
+        { type: 'tableRow', content: [cell([paragraph('ltr', text('Next row'))])] }
+      ]
+    }
+    const body: WriterNode = { type: 'doc', content: [table, paragraph('ltr', text('After'))] }
+    const pdf = await exportWriterPDF(createWriterDocument({ body }), { fonts })
+    // Each word and space is a span of its own; the text reads with single spaces.
+    const pages = (await writtenTexts(pdf)).map((page) => page.replace(/\s+/g, ' '))
+    expect(pages.length).toBeGreaterThan(1)
+    const written = pages.join(' ')
+    for (let index = 0; index < 90; index += 1) expect(written).toContain(`Line ${index} `)
+    expect(pages.at(-1)).toContain('Next row')
+    expect(pages.at(-1)).toContain('After')
+    // Every line is drawn on its page, none below the bottom edge.
+    for (const content of await pageContents(pdf)) {
+      const baselines = [...content.matchAll(/ (-?[\d.]+) Tm/g)].map(([, y = '']) => Number(y))
+      expect(Math.min(...baselines)).toBeGreaterThan(0)
+    }
+  })
+
+  test('closes each text span while its font is set, so readers place its text', async () => {
+    const body: WriterNode = {
+      type: 'doc',
+      content: [paragraph('ltr', text('Hello world', [{ type: 'bold' }]), text(' again'))]
+    }
+    const [content = ''] = await pageContents(
+      await exportWriterPDF(createWriterDocument({ body }), { fonts })
+    )
+    const spans = [...content.matchAll(/BDC([\s\S]*?)EMC/g)].map(([, inside = '']) => inside)
+    expect(spans.length).toBeGreaterThan(0)
+    // Text extractors such as Poppler set a span's ActualText with the state at its `EMC`; a
+    // `Q` before it restores a state with no font, and the text would have no size.
+    for (const inside of spans) expect(inside.split(/\s+/)).not.toContain('Q')
   })
 
   test('embeds the fonts it draws in, falling back for characters a face lacks', async () => {
