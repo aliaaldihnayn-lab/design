@@ -13,13 +13,13 @@ import {
 } from '@cantoo/pdf-lib'
 import forge from 'node-forge'
 
-import { cadesDetachedSignature, verifyCadesDetached } from './cms'
+import { cadesDetachedSignature, derElement, verifyCadesDetached } from './cms'
 import {
   summarizeCertificate,
   type CertificateSummary,
   type SigningCredentials
 } from './credentials'
-import { findField, markAcroForm, snapshotOf, uniqueFieldName } from './fields'
+import { addPageAnnotation, findField, markAcroForm, snapshotOf, uniqueFieldName } from './fields'
 
 /**
  * Signs a PDF the way Adobe Acrobat validates: a signature field whose dictionary is
@@ -146,8 +146,7 @@ async function addSignatureField(target: PDFDocument, options: SignPDFOptions): 
     widget.set(PDFName.of('AP'), context.obj({ N: ap }))
   }
   const widgetRef = context.register(widget)
-  page.node.addAnnot(widgetRef)
-  snapshotOf(target).markRefForSave(page.ref)
+  addPageAnnotation(target, page, widgetRef)
   const acroForm = markAcroForm(target)
   acroForm.addField(widgetRef)
 }
@@ -204,7 +203,9 @@ export function verifyPDFSignatures(pdf: Uint8Array): PDFSignatureCheck[] {
   for (const match of text.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)) {
     const [a, b, c, d] = match.slice(1, 5).map(Number)
     const contents = text.slice(a + b, c).replace(/^<|>$/g, '')
-    const der = forge.util.hexToBytes(contents.replace(/(00)+$/, ''))
+    // The CMS is padded with zeros to the placeholder's size; its own length says where it ends,
+    // since the signature value may itself end in a zero byte.
+    const der = derElement(forge.util.hexToBytes(contents))
     const md = forge.md.sha256.create()
     md.update(text.slice(a, a + b))
     md.update(text.slice(c, c + d))
