@@ -248,3 +248,16 @@ test('prefers an installed Arabic fallback to the bundled one', async () => {
 
   expect(fallbacks.arabic).toEqual(['Geeza Pro'])
 })
+
+test('Arabic falls back to the bundled Noto Naskh Arabic when nothing is installed or online', async () => {
+  const manager = offlineManager()
+  manager.setFallbackUserAgent('Linux')
+  // Nothing installed, and no web font answers.
+  manager.setHostFontLoader(async () => null)
+  manager.setOnlineFontProviders({})
+
+  const families = await manager.ensureArabicFallback()
+
+  expect(families).toContain('Noto Naskh Arabic')
+  expect(manager.loadedData('Noto Naskh Arabic', 'Regular')).not.toBeNull()
+})

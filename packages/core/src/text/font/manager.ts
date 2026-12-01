@@ -700,16 +700,8 @@ export class FontManager {
 
     for (const family of manifest.localFamilies) {
       signal?.throwIfAborted()
-      const buffer =
-        (await this.loadHostFont(family, 'Regular')) ?? (await this.localFonts.read(family))
-      signal?.throwIfAborted()
-      if (
-        buffer &&
-        this.registerAndCache(family, 'Regular', buffer, 'fallback') &&
-        !targetFamilies.includes(family)
-      ) {
-        targetFamilies.push(family)
-      }
+      const loaded = await this.loadLocalFallback(family, signal)
+      if (loaded && !targetFamilies.includes(family)) targetFamilies.push(family)
     }
 
     if (targetFamilies.length === 0 || characters) {
@@ -744,8 +736,20 @@ export class FontManager {
   }
 
   /**
-   * Offline, or where no installed font covers a script, a fallback Lawha ships (Noto Naskh
-   * Arabic) still draws its letters instead of missing-glyph boxes.
+   * Registers a fallback family installed on this machine; true when it loaded. A cancelled
+   * preparation registers nothing it read late.
+   */
+  private async loadLocalFallback(family: string, signal?: AbortSignal): Promise<boolean> {
+    const buffer =
+      (await this.loadHostFont(family, 'Regular')) ?? (await this.localFonts.read(family))
+    signal?.throwIfAborted()
+    return buffer !== null && this.registerAndCache(family, 'Regular', buffer, 'fallback') !== null
+  }
+
+  /**
+   * Offline, or where no installed or downloadable font covers a script, a fallback Lawha ships
+   * (Noto Naskh Arabic) still draws its letters instead of missing-glyph boxes. A cancelled
+   * preparation registers nothing it read late.
    */
   private async addBundledFallbacks(
     families: string[],
@@ -754,9 +758,15 @@ export class FontManager {
   ): Promise<void> {
     for (const family of families) {
       signal?.throwIfAborted()
-      const data = await this.loadBundledFont(family, 'Regular')
+      const file = this.bundled.file(family, 'Regular')
+      if (!file) continue
+      const data = await this.fetchBundledFont(file).catch((error: unknown) => {
+        console.warn(`Bundled font load failed for "${family}":`, error)
+        return null
+      })
       signal?.throwIfAborted()
-      if (data && !targetFamilies.includes(family)) targetFamilies.push(family)
+      if (!data || !this.registerAndCache(family, 'Regular', data, 'bundled')) continue
+      if (!targetFamilies.includes(family)) targetFamilies.push(family)
     }
   }
 
