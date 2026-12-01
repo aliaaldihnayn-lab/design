@@ -448,6 +448,7 @@ function runMarkup(run: Run): string | null {
   const spacing = letterSpacing ? ` letter-spacing="${n(letterSpacing)}"` : ''
   // The length the PDF drew the text at, which sizes the layer until its fonts can measure it.
   const length = ` textLength="${n(right - left + letterSpacing)}"`
-  const anchor = rtl ? ' text-anchor="end" direction="rtl"' : ''
+  // In right-to-left SVG text, `start` is the right edge, where the line starts.
+  const anchor = rtl ? ' text-anchor="start" direction="rtl"' : ''
   return `<text transform="${matrixAttr(m)}" font-size="${n(run.size)}"${base}${italic}${spacing}${length}${anchor}${run.paint.attrs}>${textContent(ordered, base)}</text>`
 }

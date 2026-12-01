@@ -3,12 +3,9 @@ import { expect, test } from 'bun:test'
 import { expectDefined } from '#core-tests/helpers/assert'
 
 import { SkiaRenderer } from '@lawha/core/canvas'
-import {
-  computeContentBounds,
-  initCanvasKit,
-  renderNodesToImage
-} from '@lawha/core/io/formats/raster'
+import { initCanvasKit, renderNodesToImage } from '@lawha/core/io/formats/raster'
 import { SceneGraph, type Effect } from '@lawha/scene-graph'
+import { computeGraphVisualBounds } from '@lawha/scene-graph/geometry'
 
 const ck = await initCanvasKit()
 
@@ -228,7 +225,7 @@ test('a turned or reflected layer exports whole, its image the box it covers', (
     })
     const at = exportedRgba(graph, page.id, box.id)
     // The box's centre is the image's centre, and the box reaches each of its edges.
-    const bounds = expectDefined(computeContentBounds(graph, [box.id]))
+    const bounds = expectDefined(computeGraphVisualBounds(graph, [box.id]))
     const width = Math.ceil(bounds.maxX - bounds.minX)
     const height = Math.ceil(bounds.maxY - bounds.minY)
     expect(at(Math.floor(width / 2), Math.floor(height / 2))).toEqual([255, 0, 0, 255])

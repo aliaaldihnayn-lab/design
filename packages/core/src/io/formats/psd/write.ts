@@ -2,9 +2,10 @@ import { writePsdUint8Array, type Layer } from 'ag-psd'
 import type { CanvasKit } from 'canvaskit-wasm'
 
 import type { SceneGraph } from '@lawha/scene-graph'
+import { computeGraphVisualBounds } from '@lawha/scene-graph/geometry'
 
 import { getCanvasKit } from '#core/canvaskit'
-import { computeContentBounds, createCanvasKitRasterCodec } from '#core/io/formats/raster'
+import { createCanvasKitRasterCodec } from '#core/io/formats/raster'
 
 import { preparePSDRuntime } from './runtime'
 
@@ -48,10 +49,10 @@ export async function writePSDDocument(input: PSDWriteInput): Promise<Uint8Array
     let pixels: ReturnType<typeof decode> = null
     // A render starts where what the layer draws starts, shadows and turned corners included,
     // which need not be around its box evenly.
-    let drawn: ReturnType<typeof computeContentBounds> = null
+    let drawn: ReturnType<typeof computeGraphVisualBounds> = null
     try {
       pixels = decode(await input.rasterize([id]))
-      drawn = computeContentBounds(graph, [id])
+      drawn = computeGraphVisualBounds(graph, [id])
     } finally {
       graph.updateNode(id, restore)
     }
