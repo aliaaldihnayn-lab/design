@@ -88,14 +88,12 @@ function relink(
   linkFor: (key: string) => JiraLink | undefined
 ): void {
   const apply = <T extends JiraLink & { id: string }>(items: T[], kind: string) => {
-    let changed = false
     const next = items.map((item) => {
       const link = linkFor(`${kind}:${item.id}`)
       if (!link || isEqual(linkOf(item), link)) return item
-      changed = true
       return { ...item, ...link }
     })
-    return changed ? next : null
+    return next.some((item, index) => item !== items[index]) ? next : null
   }
   for (const nodeId of nodeIds) {
     const stories = apply(readNodeStories(graph.getNode(nodeId)), 'story')

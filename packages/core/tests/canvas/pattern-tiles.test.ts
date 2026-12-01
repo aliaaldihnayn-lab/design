@@ -77,7 +77,8 @@ function colorsAt(fill: Partial<Fill>, points: [number, number][]): string[] {
       if (r > 200 && g < 60 && b < 60) return 'red'
       if (r > 200 && g > 200 && b > 200) return 'white'
       if (r < 60 && g < 60 && b < 60) return 'black'
-      return `rgb(${r},${g},${b})`
+      // Any other colour, by its channels, so a failure says what was drawn.
+      return `${r},${g},${b}`
     })
   } finally {
     image.delete()

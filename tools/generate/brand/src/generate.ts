@@ -32,12 +32,10 @@ export async function ensureBrandAssets(
     let web: Awaited<ReturnType<typeof generateWeb>> | undefined
     for (const target of selected) {
       if (!options.force && (await isCached(root, target, key))) continue
-      const files =
-        target === 'desktop'
-          ? await generateDesktop(root)
-          : target === 'android'
-            ? await generateAndroid(root)
-            : (web ??= await generateWeb(root))
+      let files: Awaited<ReturnType<typeof generateWeb>>
+      if (target === 'desktop') files = await generateDesktop(root)
+      else if (target === 'android') files = await generateAndroid(root)
+      else files = web ??= await generateWeb(root)
       await validateFiles(files, target)
       await publish(root, target, key, files)
       console.info(`Generated ${target} brand assets`)

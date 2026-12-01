@@ -225,7 +225,9 @@ describe('running a plugin', () => {
     const command = startPlugin({ figma, bundle: sampleBundle(), host, command: 'three' })
     await command.done
     // The turn's end follows the close within the same task.
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
     expect(ended).toEqual(['turn'])
   })
 

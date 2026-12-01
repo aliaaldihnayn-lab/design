@@ -15,7 +15,10 @@ function editorCountingRenders() {
   return { editor, renders: () => renders }
 }
 
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+const pause = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
 
 describe('renders during an async mutation', () => {
   test('changes made across awaits ask for one render, when the mutation ends', async () => {

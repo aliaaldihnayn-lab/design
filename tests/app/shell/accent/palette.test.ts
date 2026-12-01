@@ -14,6 +14,8 @@ import {
 } from '@/app/shell/accent/palette'
 import { ACCENT_PRESETS } from '@/app/shell/accent/schema'
 
+import { repoPath } from '#tests/helpers/paths'
+
 const THEMES: AccentTheme[] = ['dark', 'light']
 
 function palette(color: string, theme: AccentTheme) {
@@ -22,7 +24,7 @@ function palette(color: string, theme: AccentTheme) {
 
 /** The custom properties a block of `src/theme/tokens.css` sets, by name, in upper-case hex. */
 function stylesheetTokens(theme: AccentTheme): Record<string, string> {
-  const css = readFileSync(new URL('../../../../src/theme/tokens.css', import.meta.url), 'utf8')
+  const css = readFileSync(repoPath('src', 'theme', 'tokens.css'), 'utf8')
   const block =
     theme === 'dark'
       ? /@theme \{([\s\S]*?)\n\}/.exec(css)?.[1]
