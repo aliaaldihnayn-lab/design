@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { CanvasHelper } from '#tests/helpers/canvas'
 import { cloudHomeStorage } from '#tests/helpers/cloud/ai'
 import { routeCloudJira } from '#tests/helpers/cloud/jira'
+import { openPropertiesTab } from '#tests/helpers/properties'
 
 // On the web, Jira is reached through a Lawha Cloud server, which a build without Cloud lacks.
 test.skip(process.env.VITE_LAWHA_CLOUD !== 'on', 'Needs a build with Lawha Cloud')
@@ -52,7 +53,7 @@ test('stories become Jira issues, show their status on the pin, and say why a sy
     return frame.id
   })
 
-  await page.getByTestId('properties-tab-stories').click()
+  await openPropertiesTab(page, 'stories')
   const panel = page.getByTestId('stories-panel')
   const row = panel.locator('[data-slot="jira"]')
   await row.getByRole('button', { name: 'Jira project' }).click()

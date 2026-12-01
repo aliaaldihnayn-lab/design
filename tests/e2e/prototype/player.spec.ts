@@ -203,6 +203,7 @@ test('a mouse enter and a drag navigate in the player, as the screen runs live',
     },
     { button: ids.button, home: ids.home, tab: ids.tab, profile: ids.profile }
   )
+  await openPropertiesTab(page, 'prototype')
   await page.getByTestId('prototype-present').click()
   const name = page.getByTestId('prototype-screen-name')
   await expect(name).toHaveText('Sign in')

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { CanvasHelper } from '#tests/helpers/canvas'
+import { openDevView } from '#tests/helpers/properties'
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
 
@@ -11,7 +12,7 @@ test('the Inspect tab names bound variables, shows gradients, and copies the cod
   const canvas = new CanvasHelper(page)
   await canvas.waitForInit()
   await canvas.clearCanvas()
-  await page.getByTestId('properties-tab-inspect').click()
+  await openDevView(page, 'inspect')
 
   await page.evaluate(() => {
     const store = window.lawha?.getStore?.()
