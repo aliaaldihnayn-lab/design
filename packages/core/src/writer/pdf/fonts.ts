@@ -1,4 +1,4 @@
-import { glyphFaceMetrics, type PDFGlyphFace } from '#core/io/formats/pdf/glyphs'
+import { glyphFaceMetrics, type PDFGlyphFace, type PDFRunGlyph } from '#core/io/formats/pdf/glyphs'
 import { harfBuzzFont, loadHarfBuzz, shapeText, type HarfBuzzFont } from '#core/text/font/harfbuzz'
 import { staticFontInstance } from '#core/text/font/instance'
 import { fontAxes, fontTableView } from '#core/text/font/variation'
@@ -25,14 +25,8 @@ export interface Face extends PDFGlyphFace {
   font: HarfBuzzFont
 }
 
-export interface ShapedGlyph {
-  glyph: number
-  /** The UTF-16 offset in the shaped text of the character the glyph starts. */
-  cluster: number
-  advance: number
-  offsetX: number
-  offsetY: number
-}
+/** A shaped glyph, placed as a PDF glyph run places it. */
+export type ShapedGlyph = PDFRunGlyph
 
 const faceKey = (family: string, bold: boolean, italic: boolean) =>
   `${family}|${bold ? 'b' : ''}${italic ? 'i' : ''}`

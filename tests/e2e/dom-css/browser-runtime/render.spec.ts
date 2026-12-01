@@ -2,6 +2,7 @@ import { compileTailwindCSS, jsxToDesignDocument, type DesignDocument } from '@l
 import { jsx } from '@lawha/dom-css/browser'
 import { designDocumentToSceneGraph } from '@lawha/dom-css/scene-graph'
 
+import { expect, test } from '#tests/e2e/fixtures'
 import {
   DOM_CSS_COLORS,
   fixtureMatrixCSS,
@@ -20,8 +21,6 @@ import {
   publicBrowserTextNode,
   setStyledContent
 } from '#tests/helpers/dom-css-browser'
-
-import { expect, test } from '../fixtures'
 
 test.describe('@lawha/dom-css browser CSS runtime oracle', () => {
   test('resolves Tailwind card variables and calc values in a real browser', async ({ page }) => {

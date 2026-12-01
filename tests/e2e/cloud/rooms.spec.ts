@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
+import type { CloudAccountCredentials } from '@/app/cloud/sessions/account-form'
+
 import {
   CLOUD_TEST_DATABASE_URL,
   startCloudTestServer,
@@ -14,7 +16,7 @@ const PREFERENCES = {
   value: JSON.stringify({ version: 1, onboarding: { aiSetup: 'done' } })
 }
 
-type Person = { name: string; email: string; password: string }
+type Person = CloudAccountCredentials
 const alice: Person = { name: 'Alice', email: 'alice@example.test', password: 'alice-password-1' }
 const bob: Person = { name: 'Bob', email: 'bob@example.test', password: 'bob-password-1' }
 

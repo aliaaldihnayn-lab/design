@@ -1,14 +1,13 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 
+import type { Vector } from '@lawha/scene-graph/primitives'
+
 import { expectDefined } from '#tests/helpers/assert'
 import { CanvasHelper } from '#tests/helpers/canvas'
 
 test.use({ hasTouch: true })
 
-interface Point {
-  x: number
-  y: number
-}
+type Point = Vector
 
 function touch(session: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', at: Point[]) {
   return session.send('Input.dispatchTouchEvent', {

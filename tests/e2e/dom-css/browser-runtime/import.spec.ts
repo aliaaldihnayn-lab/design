@@ -1,11 +1,10 @@
 import type { DesignDocument } from '@lawha/dom-css'
 
+import { expect, test } from '#tests/e2e/fixtures'
 import {
   browserRuntimeComputeStyles,
   publicBrowserHTMLLayers
 } from '#tests/helpers/dom-css-browser'
-
-import { expect, test } from '../fixtures'
 
 test.describe('@lawha/dom-css browser import', () => {
   test('imports a right-to-left page by its dir and its body font', async ({ page }) => {
