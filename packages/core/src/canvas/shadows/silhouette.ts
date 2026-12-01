@@ -228,21 +228,7 @@ function childBox(graph: SceneGraph, childId: string): Rect | null {
   const local = silhouetteBounds(graph, child, true)
   if (!local) return null
   const matrix = Matrix.multiply(Matrix.translated(child.x, child.y), nodeOrientationMatrix(child))
-  const points = Matrix.mapPoints(matrix, [
-    local.x,
-    local.y,
-    local.x + local.width,
-    local.y,
-    local.x + local.width,
-    local.y + local.height,
-    local.x,
-    local.y + local.height
-  ])
-  const xs = [points[0], points[2], points[4], points[6]]
-  const ys = [points[1], points[3], points[5], points[7]]
-  const x = Math.min(...xs)
-  const y = Math.min(...ys)
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+  return Matrix.mapRect(matrix, local)
 }
 
 function childrenBounds(graph: SceneGraph, node: SceneNode): Rect | null {

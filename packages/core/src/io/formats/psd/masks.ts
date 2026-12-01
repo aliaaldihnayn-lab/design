@@ -3,6 +3,8 @@ import type { LayerMaskData, PixelData } from 'ag-psd'
 import type { Fill, SceneGraph, SceneNode } from '@lawha/scene-graph'
 import type { Rect } from '@lawha/scene-graph/primitives'
 
+import { intersectRects } from '#core/geometry/rect'
+
 /**
  * Photoshop's layer (raster) masks as luminance masks. A mask covers only its own box; beyond it
  * every pixel is its default colour, white showing the layer and black hiding it. So the mask
@@ -14,12 +16,10 @@ function densityGrey(value: number, density: number): number {
   return Math.round(255 - density * (255 - value))
 }
 
+/** Where two boxes overlap, or `null` when they share no area. */
 function intersect(a: Rect, b: Rect): Rect | null {
-  const x = Math.max(a.x, b.x)
-  const y = Math.max(a.y, b.y)
-  const right = Math.min(a.x + a.width, b.x + b.width)
-  const bottom = Math.min(a.y + a.height, b.y + b.height)
-  return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null
+  const overlap = intersectRects(a, b)
+  return overlap && overlap.width > 0 && overlap.height > 0 ? overlap : null
 }
 
 /** A rectangle grown out to whole pixels. */

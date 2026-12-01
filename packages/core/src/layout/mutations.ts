@@ -11,6 +11,21 @@ import {
 import { computeAllLayouts, computeLayout } from '#core/layout'
 
 /** Lays out a layer's subtree, then every auto-layout frame above it, which may hug it. */
+/** The candidates no other candidate holds: a root inside another is laid out with it. */
+export function outermostLayoutRoots(
+  graph: Pick<SceneGraph, 'getNode'>,
+  candidates: ReadonlySet<string>
+): string[] {
+  return [...candidates].filter((id) => {
+    let parentId = graph.getNode(id)?.parentId ?? null
+    while (parentId) {
+      if (candidates.has(parentId)) return false
+      parentId = graph.getNode(parentId)?.parentId ?? null
+    }
+    return true
+  })
+}
+
 export function layoutNodeAndAncestors(graph: SceneGraph, id: string): void {
   const node = graph.getNode(id)
   if (!node) return
@@ -33,15 +48,10 @@ export function createLayoutRunner(getGraph: () => SceneGraph) {
 
   function compactLayoutScope(impact: SceneMutationImpact): string[] {
     const graph = getGraph()
-    const candidates = new Set(mutationLayoutScopeIds(impact).filter((id) => graph.getNode(id)))
-    return [...candidates].filter((id) => {
-      let parentId = graph.getNode(id)?.parentId ?? null
-      while (parentId) {
-        if (candidates.has(parentId)) return false
-        parentId = graph.getNode(parentId)?.parentId ?? null
-      }
-      return true
-    })
+    return outermostLayoutRoots(
+      graph,
+      new Set(mutationLayoutScopeIds(impact).filter((id) => graph.getNode(id)))
+    )
   }
 
   async function runMutationWithLayout<T>(

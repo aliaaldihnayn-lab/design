@@ -20,6 +20,7 @@ import {
   type SceneGeometry,
   type ViewportTransform
 } from '#core/geometry'
+import { intersectRects } from '#core/geometry/rect'
 
 import type { DesignIssueMarker, DesignIssueSeverity, PlacedIssueMarker } from './types'
 
@@ -73,15 +74,6 @@ export function issueMarkerLabel(count: number): string {
 export function issueMarkerWidth(count: number, measureText: (text: string) => number): number {
   const textWidth = measureText(issueMarkerLabel(count))
   return Math.max(ISSUE_MARKER_HEIGHT, Math.ceil(textWidth + ISSUE_MARKER_PADDING_X * 2))
-}
-
-function intersect(a: Rect, b: Rect): Rect | null {
-  const x = Math.max(a.x, b.x)
-  const y = Math.max(a.y, b.y)
-  const right = Math.min(a.x + a.width, b.x + b.width)
-  const bottom = Math.min(a.y + a.height, b.y + b.height)
-  if (right < x || bottom < y) return null
-  return { x, y, width: right - x, height: bottom - y }
 }
 
 function overlaps(a: Rect, b: Rect, gap: number): boolean {
@@ -158,7 +150,7 @@ function stageTargets(
   for (let index = chain.length - 1; index >= 0; index--) {
     const layer = chain[index]
     const bounds = worldBounds(layer, geometry)
-    const clipped: Rect | null = clip ? intersect(bounds, clip) : bounds
+    const clipped: Rect | null = clip ? intersectRects(bounds, clip) : bounds
     visible[index] = clipped
     if (!layer.clipsContent) continue
     if (!clipped) return null
@@ -358,7 +350,7 @@ export function placeIssueMarkers(
   }
   for (const { marker, targets } of staged) {
     const bounds = markerTarget(targets, view)
-    if (intersect(bounds, viewport)) {
+    if (intersectRects(bounds, viewport)) {
       candidates.push({ marker, anchor: { x: bounds.x + bounds.width, y: bounds.y } })
       continue
     }

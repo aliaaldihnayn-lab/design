@@ -2,7 +2,7 @@ import { PDFString, type PDFDocument, type PDFRef } from '@cantoo/pdf-lib'
 
 import { fontTableView, hasTrueTypeOutlines } from '#core/text/font/variation'
 
-import { hex4, utf16Hex } from './numbers'
+import { hex4, subsetTag, utf16Hex } from './numbers'
 
 /**
  * Fonts PDF text is shown in by glyph ID: each face a Type 0 font with Identity-H encoding over
@@ -107,17 +107,6 @@ export class PDFGlyphFonts {
     }
     return refs
   }
-}
-
-/** A six-letter tag from a number, as PDF marks a font file it embeds only part of. */
-function subsetTag(index: number): string {
-  let tag = ''
-  let rest = index
-  for (let i = 0; i < 6; i++) {
-    tag = String.fromCharCode(65 + (rest % 26)) + tag
-    rest = Math.floor(rest / 26)
-  }
-  return tag
 }
 
 function writeFont(pdf: PDFDocument, font: PDFGlyphFont, file: ArrayBuffer, tag: string): PDFRef {

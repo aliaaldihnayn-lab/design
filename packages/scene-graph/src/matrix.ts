@@ -1,4 +1,4 @@
-import type { Vector } from './primitives'
+import type { Rect, Vector } from './primitives'
 
 export type Mat3 = number[]
 
@@ -112,5 +112,27 @@ const mapPoint = (m: Mat3, p: Vector): Vector => {
   return { x: arr[0], y: arr[1] }
 }
 
-const Matrix = { identity, multiply, translated, rotated, scaled, invert, mapPoints, mapPoint }
+/** The axis-aligned box around a rectangle's corners once `m` maps them. */
+const mapRect = (m: Mat3, rect: Rect): Rect => {
+  const right = rect.x + rect.width
+  const bottom = rect.y + rect.height
+  const points = mapPoints(m, [rect.x, rect.y, right, rect.y, right, bottom, rect.x, bottom])
+  const xs = [points[0], points[2], points[4], points[6]]
+  const ys = [points[1], points[3], points[5], points[7]]
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+const Matrix = {
+  identity,
+  multiply,
+  translated,
+  rotated,
+  scaled,
+  invert,
+  mapPoints,
+  mapPoint,
+  mapRect
+}
 export default Matrix

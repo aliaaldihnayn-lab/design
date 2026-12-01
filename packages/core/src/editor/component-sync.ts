@@ -1,6 +1,6 @@
 import type { SceneGraph, SceneNode } from '@lawha/scene-graph'
 
-import { layoutNodeAndAncestors } from '#core/layout/mutations'
+import { layoutNodeAndAncestors, outermostLayoutRoots } from '#core/layout/mutations'
 
 const isComponent = (node: SceneNode) => node.type === 'COMPONENT'
 
@@ -48,15 +48,7 @@ function syncedLayoutRoots(graph: SceneGraph, componentIds: Iterable<string>): s
     candidates.add(componentId)
     for (const instance of graph.getInstances(componentId)) candidates.add(instance.id)
   }
-  // A root inside another root is laid out with it.
-  return [...candidates].filter((id) => {
-    let parentId = graph.getNode(id)?.parentId ?? null
-    while (parentId) {
-      if (candidates.has(parentId)) return false
-      parentId = graph.getNode(parentId)?.parentId ?? null
-    }
-    return true
-  })
+  return outermostLayoutRoots(graph, candidates)
 }
 
 export function createComponentSyncScheduler(

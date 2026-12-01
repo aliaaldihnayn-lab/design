@@ -20,7 +20,7 @@ import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import { fromUint8Array, toUint8Array } from 'js-base64'
-import type { ExpressionBuilder, Kysely, Selectable } from 'kysely'
+import type { ExpressionBuilder, Kysely, Selectable, Updateable } from 'kysely'
 import * as v from 'valibot'
 
 import { randomHex } from '@lawha/scene-graph/random'
@@ -177,6 +177,24 @@ export function createSignatureService(
   }
 
   /** The signer a link names, when its secret matches. */
+  /**
+   * Records a signer's answer while they have yet to give one and their envelope is still open;
+   * false when either has changed since.
+   */
+  async function answerOpen(
+    signer: { id: string; envelopeId: string },
+    answer: Updateable<CloudDatabase['signatureSigner']>
+  ): Promise<boolean> {
+    const updated = await database
+      .updateTable('signatureSigner')
+      .set(answer)
+      .where('id', '=', signer.id)
+      .where('status', 'in', ['pending', 'viewed'])
+      .where((builder) => openEnvelope(builder, signer.envelopeId))
+      .executeTakeFirst()
+    return updated.numUpdatedRows > 0n
+  }
+
   async function signerFor(signerId: string, secret: string) {
     if (!v.is(uuidSchema, signerId)) return null
     const signer = await database
@@ -437,14 +455,12 @@ export function createSignatureService(
       if (!signer) return 'not_found'
       const png = toUint8Array(input.signature)
       if (!startsWith(png, PNG_MAGIC)) return 'invalid'
-      const updated = await database
-        .updateTable('signatureSigner')
-        .set({ status: 'signed', signaturePng: png, signedAt: now() })
-        .where('id', '=', signer.id)
-        .where('status', 'in', ['pending', 'viewed'])
-        .where((builder) => openEnvelope(builder, signer.envelopeId))
-        .executeTakeFirst()
-      if (!updated.numUpdatedRows) return 'closed'
+      const answered = await answerOpen(signer, {
+        status: 'signed',
+        signaturePng: png,
+        signedAt: now()
+      })
+      if (!answered) return 'closed'
       await record(database, signer.envelopeId, 'signed', signer.id, context)
       await completeIfSigned(signer.envelopeId, context)
       return 'done'
@@ -457,14 +473,12 @@ export function createSignatureService(
     ): Promise<SigningOutcome> {
       const signer = await signerFor(signerId, input.secret)
       if (!signer) return 'not_found'
-      const updated = await database
-        .updateTable('signatureSigner')
-        .set({ status: 'declined', declinedAt: now(), declineReason: input.reason || null })
-        .where('id', '=', signer.id)
-        .where('status', 'in', ['pending', 'viewed'])
-        .where((builder) => openEnvelope(builder, signer.envelopeId))
-        .executeTakeFirst()
-      if (!updated.numUpdatedRows) return 'closed'
+      const answered = await answerOpen(signer, {
+        status: 'declined',
+        declinedAt: now(),
+        declineReason: input.reason || null
+      })
+      if (!answered) return 'closed'
       await database
         .updateTable('signatureEnvelope')
         .set({ status: 'declined' })

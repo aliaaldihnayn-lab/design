@@ -12,3 +12,14 @@ export function utf16Hex(text: string): string {
   for (let i = 0; i < text.length; i += 1) out += hex4(text.charCodeAt(i))
   return out
 }
+
+/** A six-letter tag from a number, as PDF marks a font file it embeds only part of. */
+export function subsetTag(index: number): string {
+  let tag = ''
+  let rest = index
+  for (let i = 0; i < 6; i++) {
+    tag = String.fromCharCode(65 + (rest % 26)) + tag
+    rest = Math.floor(rest / 26)
+  }
+  return tag
+}

@@ -7,6 +7,8 @@ import { drawnFontVariations } from '#core/text/font/families'
 import { fontInstanceVariations, staticFontInstance } from '#core/text/font/instance'
 import { hasTrueTypeOutlines, isVariableFont } from '#core/text/font/variation'
 
+import { subsetTag } from './glyphs/numbers'
+
 /**
  * jsPDF draws text in its standard fonts and in the static TrueType files registered with it, and
  * keeps only a normal and a bold face per family. Every embedded face is therefore registered
@@ -280,17 +282,6 @@ export function registerEmbeddedFonts(doc: PDFFontTarget, embedding: PDFFontEmbe
 export interface PDFFontNaming {
   setFont(fontName: string, fontStyle?: string): unknown
   getFont(): { fontName: string }
-}
-
-/** A six-letter subset tag from a number, as PDF marks a font file it embeds only part of. */
-function subsetTag(index: number): string {
-  let tag = ''
-  let rest = index
-  for (let i = 0; i < 6; i++) {
-    tag = String.fromCharCode(65 + (rest % 26)) + tag
-    rest = Math.floor(rest / 26)
-  }
-  return tag
 }
 
 /**

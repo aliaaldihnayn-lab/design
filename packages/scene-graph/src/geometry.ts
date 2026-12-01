@@ -447,24 +447,8 @@ function transformedLocalBounds(node: LocalPlacement, local: Rect, abs: Vector):
 
 /** The world box of a rect in a layer's own space, through the layer's world matrix. */
 function worldBoundsOfLocal(matrix: Mat3, local: Rect): VisualBounds {
-  const points = Matrix.mapPoints(matrix, [
-    local.x,
-    local.y,
-    local.x + local.width,
-    local.y,
-    local.x + local.width,
-    local.y + local.height,
-    local.x,
-    local.y + local.height
-  ])
-  const xs = [points[0], points[2], points[4], points[6]]
-  const ys = [points[1], points[3], points[5], points[7]]
-  return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys)
-  }
+  const { x, y, width, height } = Matrix.mapRect(matrix, local)
+  return { minX: x, minY: y, maxX: x + width, maxY: y + height }
 }
 
 /**
