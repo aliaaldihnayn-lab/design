@@ -1,4 +1,5 @@
 import { serializeHTML } from '../export/html'
+import { directionFromAttribute } from '../import/direction'
 import type {
   CSSComputeOptions,
   CSSRuntime,
@@ -38,6 +39,7 @@ const DEFAULT_COMPUTED_PROPERTIES = [
   'box-sizing',
   'color',
   'column-gap',
+  'direction',
   'display',
   'align-self',
   'bottom',
@@ -132,11 +134,15 @@ function parseHTMLWithDocument(browserDocument: Document, html: string): DesignD
   if (!Parser) throw new TypeError('Browser CSS runtime requires DOMParser')
   const parser = new Parser()
   const parsed = parser.parseFromString(html, 'text/html')
+  const dir =
+    directionFromAttribute(parsed.body.getAttribute('dir') ?? undefined) ??
+    directionFromAttribute(parsed.documentElement.getAttribute('dir') ?? undefined)
   return {
     type: 'document',
     children: Array.from(parsed.body.childNodes)
       .map(domNodeToDesignNode)
-      .filter((node): node is DesignNode => node !== null)
+      .filter((node): node is DesignNode => node !== null),
+    ...(dir ? { dir } : {})
   }
 }
 
@@ -214,6 +220,7 @@ async function computeStylesInShadowRoot(
   shadow.append(style)
 
   const content = browserDocument.createElement('div')
+  if (designDocument.dir) content.dir = designDocument.dir
   content.innerHTML = serializeHTML(designDocument)
   shadow.append(content)
   browserDocument.body.append(host)
@@ -247,6 +254,8 @@ async function computeStylesInIframe(
     style.textContent = cssText
     iframeDocument.head.append(style)
 
+    // The page's `dir` sits on its `<html>` or `<body>`, which the content is parsed without.
+    if (designDocument.dir) iframeDocument.body.dir = designDocument.dir
     const content = iframeDocument.createElement('div')
     content.innerHTML = serializeHTML(designDocument)
     iframeDocument.body.append(content)
@@ -255,6 +264,38 @@ async function computeStylesInIframe(
     return copyComputedStyles(designDocument, content, options)
   } finally {
     iframe.remove()
+  }
+}
+
+/** Properties whose resolved value is the size the browser laid out rather than the one set. */
+const LAID_OUT_SIZES = new Set(['width', 'height'])
+
+/**
+ * Leaves a width or height the page does not set to the import, as the headless runtime does.
+ * The browser resolves them to the sizes it laid out, in the fonts it had, so every box came in
+ * fixed at that size and text that measures wider in the document's fonts wrapped or spilled out
+ * of it. Without a box, as under `display: none`, they read as set: `auto`, a length, or a percent.
+ */
+function keepAuthoredSizes(content: Element, pairs: [DesignElement, Element][]): void {
+  const view = content.ownerDocument.defaultView
+  if (!view || !(content instanceof view.HTMLElement)) return
+  const display = content.style.display
+  content.style.display = 'none'
+  try {
+    for (const [designElement, domElement] of pairs) {
+      const style = designElement.computedStyle
+      if (!style) continue
+      const authored = view.getComputedStyle(domElement)
+      designElement.computedStyle = Object.fromEntries(
+        Object.entries(style).flatMap(([property, value]): [string, string][] => {
+          if (!LAID_OUT_SIZES.has(property)) return [[property, value]]
+          const set = authored.getPropertyValue(property)
+          return !set || set === 'auto' ? [] : [[property, set]]
+        })
+      )
+    }
+  } finally {
+    content.style.display = display
   }
 }
 
@@ -277,6 +318,7 @@ function copyComputedStyles(
   for (const [designElement, domElement] of pairs) {
     designElement.computedStyle = computedStyleToRecord(view.getComputedStyle(domElement), options)
   }
+  keepAuthoredSizes(content, pairs)
 
   return nextDocument
 }
