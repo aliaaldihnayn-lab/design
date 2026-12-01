@@ -248,7 +248,11 @@ describe('PDF export', () => {
   test('closes each text span while its font is set, so readers place its text', async () => {
     const body: WriterNode = {
       type: 'doc',
-      content: [paragraph('ltr', text('Hello world', [{ type: 'bold' }]), text(' again'))]
+      // Ligatures and marks, which the PDF spells out in ActualText spans.
+      content: [
+        paragraph('ltr', text('Hello world', [{ type: 'bold' }]), text(' again')),
+        paragraph('rtl', text('القِمَّة للمُقاوَلات', [{ type: 'bold' }]), text(' لا إله إلا الله'))
+      ]
     }
     const [content = ''] = await pageContents(
       await exportWriterPDF(createWriterDocument({ body }), { fonts })
