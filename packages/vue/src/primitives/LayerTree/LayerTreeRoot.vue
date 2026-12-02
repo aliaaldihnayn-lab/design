@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { uniq } from 'es-toolkit'
 import { TreeRoot } from 'reka-ui'
-import { computed, nextTick, onScopeDispose, reactive, ref } from 'vue'
+import { computed, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
 
 import type { SceneNode } from '@lawha/scene-graph'
 
@@ -9,18 +10,22 @@ import { LAYER_OUTLINE_FIELDS, provideLayerTree } from '#vue/primitives/LayerTre
 import type {
   LayerNode,
   LayerSelectionMode,
+  LayerTreeFilter,
   LayerTreeVirtualizer
 } from '#vue/primitives/LayerTree/context'
 import {
   buildLayerTreeModel,
+  filterLayerItems,
   layerSelectionForTarget,
   patchLayerNode,
   visibleLayerRows
 } from '#vue/primitives/LayerTree/model'
 import { useLayerDrag } from '#vue/primitives/LayerTree/useLayerDrag'
 
-const { indentPerLevel = 16 } = defineProps<{
+const { indentPerLevel = 16, filter = null } = defineProps<{
   indentPerLevel?: number
+  /** Keeps only a filter's matches and the ancestors that place them, or lists matches flat. */
+  filter?: LayerTreeFilter | null
 }>()
 
 const emit = defineEmits<{
@@ -37,8 +42,15 @@ const expanded = ref<string[]>([])
 const treeVersion = ref(0)
 const selectedIds = computed(() => editor.state.selectedIds)
 const focused = ref(false)
-const visibleRows = computed(() => visibleLayerRows(items.value, new Set(expanded.value)))
 let nodesById = new Map<string, LayerNode>()
+/** The rows shown: every layer, or what the filter keeps. */
+const displayItems = computed(() => {
+  void treeVersion.value
+  if (!filter) return items.value
+  return filterLayerItems(editor.graph, items.value, nodesById, filter)
+})
+const visibleRows = computed(() => visibleLayerRows(displayItems.value, new Set(expanded.value)))
+const filterContext = computed<ReadonlySet<string>>(() => filter?.context ?? new Set())
 let virtualizer: LayerTreeVirtualizer | null = null
 let selectionAnchorId: string | null = null
 let applyingSelection = false
@@ -77,6 +89,38 @@ function scheduleTreeRebuild() {
 }
 
 rebuildTree()
+
+/**
+ * A filter opens the ancestors of its matches so they show; clearing it gives back the layers
+ * that were open before.
+ */
+let expandedBeforeFilter: string[] | null = null
+function parentIds(nodes: readonly LayerNode[], into: string[] = []): string[] {
+  for (const node of nodes) {
+    if (!node.children?.length) continue
+    into.push(node.id)
+    parentIds(node.children, into)
+  }
+  return into
+}
+watch(
+  () => filter,
+  (next) => {
+    if (!next) {
+      if (expandedBeforeFilter) {
+        expanded.value = expandedBeforeFilter.filter((id) => nodesById.has(id))
+        expandedBeforeFilter = null
+        // What was chosen while filtering stays in view.
+        expandSelectionAncestors([...editor.state.selectedIds])
+      }
+      return
+    }
+    expandedBeforeFilter ??= expanded.value
+    // Every kept layer with kept children opens, matches that hold matches included.
+    if (!next.flat) expanded.value = uniq([...expanded.value, ...parentIds(displayItems.value)])
+  },
+  { immediate: true }
+)
 
 const PATCHABLE_NODE_KEYS = new Set<keyof SceneNode>([
   'name',
@@ -176,7 +220,21 @@ function syncCanvasScope(nodeId: string) {
   editor.state.enteredContainerId = null
 }
 
+/** The page a layer is on. */
+function pageOf(id: string): string | null {
+  let node = editor.graph.getNode(id)
+  while (node && node.type !== 'CANVAS')
+    node = node.parentId ? editor.graph.getNode(node.parentId) : undefined
+  return node?.id ?? null
+}
+
 function select(id: string, selection: boolean | LayerSelectionMode) {
+  // A flat filter list can hold layers on other pages: choosing one goes to its page.
+  const pageId = pageOf(id)
+  if (pageId && pageId !== editor.state.currentPageId) {
+    void editor.switchPage(pageId).then(() => editor.select([id]))
+    return
+  }
   const mode = typeof selection === 'boolean' ? { additive: selection, range: false } : selection
   emit('select', id, mode.additive)
   const visibleIds = visibleRows.value.map((row) => row.node.id)
@@ -233,6 +291,7 @@ provideLayerTree({
   items,
   expanded,
   visibleRows,
+  filterContext,
   treeVersion,
   selectedIds,
   focused,
@@ -267,14 +326,15 @@ provideLayerTree({
     v-model:expanded="expanded"
     as="div"
     class="flex min-h-0 flex-1 flex-col overflow-hidden"
-    :items="items"
+    :items="displayItems"
     :get-key="getKey"
     :get-children="getChildren"
   >
     <slot
-      :items="items"
+      :items="displayItems"
       :flatten-items="flattenItems"
       :visible-rows="visibleRows"
+      :filter-context="filterContext"
       :expanded="expanded"
       :tree-version="treeVersion"
       :selected-ids="selectedIds"

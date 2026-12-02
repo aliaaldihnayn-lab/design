@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { tv } from 'tailwind-variants'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import { useI18n, usePageMessages } from '@lawha/vue/i18n'
 import { vTestId } from '@lawha/vue/testing'
 
+import { useLayersFilter } from '@/app/editor/layers-filter/use'
+import LayersFilter from '@/components/layers-filter/LayersFilter.vue'
 import AppMenu from '@/components/shell/AppMenu.vue'
 import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
 import splitterTheme from '@/theme/splitter'
@@ -37,6 +39,8 @@ const PANEL_TAB_TEST_IDS: Record<string, string> = {
 }
 const panelTabsUI = { root: 'w-full' }
 const splitterStyles = tv(splitterTheme)({ direction: 'vertical' })
+const layersFilter = useLayersFilter()
+const layerTree = useTemplateRef<InstanceType<typeof LayerTree>>('layerTree')
 </script>
 
 <template>
@@ -86,7 +90,12 @@ const splitterStyles = tv(splitterTheme)({ direction: 'vertical' })
         >
           {{ panels.layers }}
         </header>
-        <LayerTree data-test-id="layers-tree" />
+        <LayersFilter :filter="layersFilter" @focus-tree="layerTree?.focusFirstRow()" />
+        <LayerTree
+          ref="layerTree"
+          data-test-id="layers-tree"
+          :filter="layersFilter.treeFilter.value"
+        />
       </SplitterPanel>
     </SplitterGroup>
   </aside>

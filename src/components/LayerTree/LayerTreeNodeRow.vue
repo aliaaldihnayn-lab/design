@@ -17,19 +17,31 @@ import LayerTreeRowShell from './LayerTreeRowShell.vue'
 import type { LayerTreeChrome, LayerTreeItemActions } from './types'
 import { useLayerTreeUI } from './ui'
 
-const { node, level, hasChildren, selected, padLeft, expanded, actions, chrome, issue } =
-  defineProps<{
-    node: LayerNode
-    level: number
-    hasChildren: boolean
-    selected: boolean
-    padLeft: string
-    expanded: boolean
-    actions: LayerTreeItemActions
-    chrome: LayerTreeChrome
-    /** Design issues on the layer, or inside it, shown while it is collapsed. */
-    issue?: LayerIssueMarkData | null
-  }>()
+const {
+  node,
+  level,
+  hasChildren,
+  selected,
+  padLeft,
+  expanded,
+  actions,
+  chrome,
+  issue,
+  filterContext = false
+} = defineProps<{
+  node: LayerNode
+  level: number
+  hasChildren: boolean
+  selected: boolean
+  padLeft: string
+  expanded: boolean
+  actions: LayerTreeItemActions
+  chrome: LayerTreeChrome
+  /** Design issues on the layer, or inside it, shown while it is collapsed. */
+  issue?: LayerIssueMarkData | null
+  /** Whether the row only places a filter's matches, which draws it dimmed. */
+  filterContext?: boolean
+}>()
 
 const emit = defineEmits<{
   renameStart: [id: string, name: string]
@@ -58,6 +70,7 @@ const styles = computed(() =>
     visible: node.visible,
     component: COMPONENT_TYPES.has(node.type),
     slot: node.slot,
+    filterContext,
     childDropTarget:
       chrome.instructionTargetId === node.id && chrome.instruction?.type === 'make-child'
   })
@@ -73,6 +86,7 @@ const styles = computed(() =>
     :data-focused="chrome.focused || undefined"
     :data-dragging="chrome.draggingId === node.id || undefined"
     :data-hidden="!node.visible || undefined"
+    :data-filter-context="filterContext || undefined"
     :data-drop-position="
       chrome.instructionTargetId === node.id && chrome.instruction?.type === 'make-child'
         ? 'child'
@@ -102,6 +116,9 @@ const styles = computed(() =>
         class="shrink-0 rounded-full border border-current/40 px-1.5 text-[10px] leading-3.5"
       >
         {{ name }}
+      </span>
+      <span v-if="node.pageName" data-slot="page" :class="styles.page({ class: ui?.page })">
+        {{ node.pageName }}
       </span>
     </span>
     <LayerIssueMark v-if="issue && (issue.own || !expanded)" :mark="issue" />
