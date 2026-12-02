@@ -2,11 +2,15 @@ import { describe, expect, test } from 'bun:test'
 
 import { reactive } from 'vue'
 
-import { createShapeWithText } from '@lawha/scene-graph/generated'
 import { SceneGraph } from '@lawha/scene-graph'
-import { withIcon } from '@lawha/scene-graph/icons'
 import { colorToFill } from '@lawha/scene-graph/color'
-import { buildLayerTreeModel, patchLayerNode } from '@lawha/vue/primitives/LayerTree'
+import { createShapeWithText } from '@lawha/scene-graph/generated'
+import { withIcon } from '@lawha/scene-graph/icons'
+import {
+  buildLayerTreeModel,
+  filterLayerItems,
+  patchLayerNode
+} from '@lawha/vue/primitives/LayerTree'
 
 import { dropIndex } from '#vue/primitives/LayerTree/model'
 
@@ -154,5 +158,46 @@ describe('drop index', () => {
   test('a layer dragged up, or from another parent, keeps the target index', () => {
     expect(dropIndex(['A', 'B', 'C'], 'C', 1)).toBe(1)
     expect(dropIndex(['A', 'B', 'C'], 'X', 2)).toBe(2)
+  })
+})
+
+describe('filtered layer rows', () => {
+  function document() {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const card = graph.createNode('FRAME', pageId, { name: 'Card' })
+    const title = graph.createNode('TEXT', card.id, { name: 'Title' })
+    graph.createNode('RECTANGLE', card.id, { name: 'Background' })
+    graph.createNode('RECTANGLE', pageId, { name: 'Loose' })
+    const other = graph.addPage('Other')
+    const far = graph.createNode('TEXT', other.id, { name: 'Far' })
+    const model = buildLayerTreeModel(graph, pageId)
+    return { graph, model, card, title, far }
+  }
+
+  test('a tree keeps matches and their context ancestors, with only the children leading there', () => {
+    const { graph, model, card, title } = document()
+    const items = filterLayerItems(graph, model.items, model.byId, {
+      matches: [title.id],
+      context: new Set([card.id]),
+      flat: false
+    })
+    expect(items.map((item) => item.name)).toEqual(['Card'])
+    expect(items[0]?.children?.map((item) => item.name)).toEqual(['Title'])
+    // The model itself is left whole.
+    expect(model.byId.get(card.id)?.children).toHaveLength(2)
+  })
+
+  test('a flat list holds the matches alone, naming the page of those elsewhere', () => {
+    const { graph, model, title, far } = document()
+    const items = filterLayerItems(graph, model.items, model.byId, {
+      matches: [title.id, far.id],
+      context: new Set(),
+      flat: true
+    })
+    expect(items.map((item) => [item.name, item.pageName, item.children])).toEqual([
+      ['Title', undefined, undefined],
+      ['Far', 'Other', undefined]
+    ])
   })
 })
