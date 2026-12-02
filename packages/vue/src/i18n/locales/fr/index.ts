@@ -20,6 +20,7 @@ import fonts from './fonts.json'
 import framePresets from './frame-presets.json'
 import history from './history.json'
 import inspect from './inspect.json'
+import layers from './layers.json'
 import media from './media.json'
 import menu from './menu.json'
 import metrics from './metrics.json'
@@ -58,6 +59,7 @@ export default {
   designCheck,
   designSystem,
   inspect,
+  layers,
   plugins,
   diagnostics,
   editor,

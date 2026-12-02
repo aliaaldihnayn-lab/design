@@ -21,6 +21,7 @@ import { fontsMessageDefaults, fontsMessages } from '#vue/i18n/messages/fonts'
 import { framePresetMessageDefaults, framePresetMessages } from '#vue/i18n/messages/frame-presets'
 import { historyMessageDefaults, historyMessages } from '#vue/i18n/messages/history'
 import { inspectMessageDefaults, inspectMessages } from '#vue/i18n/messages/inspect'
+import { layersMessageDefaults, layersMessages } from '#vue/i18n/messages/layers'
 import { mediaMessageDefaults, mediaMessages } from '#vue/i18n/messages/media'
 import { menuMessageDefaults, menuMessages } from '#vue/i18n/messages/menu'
 import { metricsMessageDefaults, metricsMessages } from '#vue/i18n/messages/metrics'
@@ -63,6 +64,7 @@ export {
   designCheckMessages,
   designSystemMessages,
   inspectMessages,
+  layersMessages,
   pluginsMessages,
   diagnosticsMessages,
   editorMessages,
@@ -109,6 +111,7 @@ export const messageDefaults = {
   designCheck: designCheckMessageDefaults,
   designSystem: designSystemMessageDefaults,
   inspect: inspectMessageDefaults,
+  layers: layersMessageDefaults,
   plugins: pluginsMessageDefaults,
   diagnostics: diagnosticsMessageDefaults,
   editor: editorMessageDefaults,

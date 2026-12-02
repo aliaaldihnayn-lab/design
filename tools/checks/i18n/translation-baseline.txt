@@ -717,3 +717,9 @@ fr:panels.tabExport
 fr:panels.tabDev
 pl:panels.tabSystem
 pl:panels.tabDev
+de:layers.name
+de:layers.kindEllipse
+fr:layers.kindSection
+fr:layers.kindRectangle
+fr:layers.kindEllipse
+fr:layers.kindImage
