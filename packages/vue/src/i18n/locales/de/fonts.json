@@ -58,8 +58,9 @@
   "retryDownload": "Download wiederholen",
   "replaceFonts": "Schriften ersetzen…",
   "missingFontsTitle": "Fehlende Schriften",
-  "missingFontsDescription": "Schriften auf dieser Seite, die nicht in ihrer eigenen Schrift dargestellt werden. Ersetzen ändert sie auf allen Seiten.",
-  "missingFontsEmpty": "Alle Schriften auf dieser Seite werden in ihrer eigenen Schrift dargestellt.",
+  "missingFontsDescription": "Schriften in diesem Dokument, die nicht in ihrer eigenen Schrift dargestellt werden. Ersetzen ändert sie auf allen Seiten.",
+  "missingFontsEmpty": "Alle Schriften in diesem Dokument werden in ihrer eigenen Schrift dargestellt.",
+  "onPages": "Auf {pages}",
   "suggestedFonts": "Vorschläge",
   "replaceWith": "„{family}“ ersetzen durch",
   "replace": "Ersetzen"

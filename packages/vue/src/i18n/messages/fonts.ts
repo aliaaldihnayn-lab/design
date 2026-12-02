@@ -51,11 +51,15 @@ export const fontsMessageDefaults = {
   allowLocalFonts: 'Allow local fonts',
   fontStatus: 'Font status',
   statusMatchedInstalled: params('Drawn with the installed font “{installed}”.'),
-  statusNearestWeight: params('Drawn with the installed font “{installed}”, which lacks this weight.'),
+  statusNearestWeight: params(
+    'Drawn with the installed font “{installed}”, which lacks this weight.'
+  ),
   statusDownloaded: params('Downloaded “{family}” from {provider}.'),
   statusDownloadedFrom: params('Downloaded from {provider}.'),
   statusFromCache: 'Downloaded earlier and kept on this device.',
-  statusNotFree: params('“{family}” isn’t available from a free source, so it’s drawn with “{substitute}”. The document keeps “{family}”.'),
+  statusNotFree: params(
+    '“{family}” isn’t available from a free source, so it’s drawn with “{substitute}”. The document keeps “{family}”.'
+  ),
   statusSubstituted: params('“{family}” is missing, so it’s drawn with “{substitute}”.'),
   statusUnresolved: params('“{family}” is missing and nothing can draw it.'),
   chooseAnotherFont: 'Choose another font',
@@ -63,8 +67,10 @@ export const fontsMessageDefaults = {
   retryDownload: 'Retry download',
   replaceFonts: 'Replace fonts…',
   missingFontsTitle: 'Missing fonts',
-  missingFontsDescription: 'Fonts on this page that aren’t drawn in their own typeface. Replacing one changes it on every page.',
-  missingFontsEmpty: 'Every font on this page is drawn in its own typeface.',
+  missingFontsDescription:
+    'Fonts in this document that aren’t drawn in their own typeface. Replacing one changes it on every page.',
+  missingFontsEmpty: 'Every font in this document is drawn in its own typeface.',
+  onPages: params('On {pages}'),
   suggestedFonts: 'Suggested',
   replaceWith: params('Replace “{family}” with'),
   replace: 'Replace'

@@ -24,7 +24,10 @@ import { useHeldContent } from '@/components/ui/overlay/held'
  * replace its family with across the document: suggestions first, any family from the picker.
  */
 const { fonts } = useI18n()
-const { status, retrying, retry } = useDocumentFontStatus()
+const { status, retrying, retry, loadAllPageFonts, pageName } = useDocumentFontStatus(
+  'document',
+  missingFontsDialogOpen
+)
 const { replacing, replace } = useFontReplacement()
 
 function providerLabel(provider: string): string {
@@ -39,6 +42,7 @@ const families = computed(() => {
       family: string
       faces: { name: string; message: ReturnType<typeof fontStatusMessage> }[]
       layers: Set<string>
+      pages: Set<string>
       suggestions: string[]
     }
   >()
@@ -47,10 +51,15 @@ const families = computed(() => {
       family: face.family,
       faces: [],
       layers: new Set<string>(),
+      pages: new Set<string>(),
       suggestions: replacementSuggestions(face)
     }
     row.faces.push({ name: face.name, message: fontStatusMessage(face, providerLabel) })
-    for (const id of face.nodeIds) row.layers.add(id)
+    for (const id of face.nodeIds) {
+      row.layers.add(id)
+      const page = pageName(id)
+      if (page) row.pages.add(page)
+    }
     rows.set(face.family, row)
   }
   return [...rows.values()]
@@ -61,9 +70,17 @@ const shown = useHeldContent(families, missingFontsDialogOpen)
 /** The family picked for each row, by the family it replaces. */
 const picked = ref<Record<string, string>>({})
 
-watch(missingFontsDialogOpen, (open) => {
-  if (open) picked.value = {}
-})
+// Pages not opened yet have not loaded their fonts; they load as the dialog opens, so each row
+// says what this machine can draw rather than what is still unloaded.
+watch(
+  missingFontsDialogOpen,
+  (open) => {
+    if (!open) return
+    picked.value = {}
+    void loadAllPageFonts()
+  },
+  { immediate: true }
+)
 
 function choice(family: string, suggestions: string[]): string {
   return picked.value[family] ?? suggestions[0] ?? ''
@@ -106,6 +123,9 @@ async function apply(family: string, suggestions: string[]) {
             }}
           </span>
         </div>
+        <p data-test-id="missing-font-pages" class="text-muted">
+          {{ fonts.onPages({ pages: [...row.pages].join(', ') }) }}
+        </p>
         <ul class="grid gap-0.5 text-muted">
           <li v-for="face in row.faces" :key="face.name">
             {{ face.name }}:

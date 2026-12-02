@@ -57,8 +57,9 @@
   "retryDownload": "重试下载",
   "replaceFonts": "替换字体…",
   "missingFontsTitle": "缺失的字体",
-  "missingFontsDescription": "此页面上未以其自身字体显示的字体。替换后会在所有页面生效。",
-  "missingFontsEmpty": "此页面上的所有字体都以其自身字体显示。",
+  "missingFontsDescription": "此文档中未以其自身字体显示的字体。替换后会在所有页面生效。",
+  "missingFontsEmpty": "此文档中的所有字体都以其自身字体显示。",
+  "onPages": "所在页面：{pages}",
   "suggestedFonts": "建议",
   "replaceWith": "将“{family}”替换为",
   "replace": "替换"

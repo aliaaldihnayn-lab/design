@@ -59,8 +59,9 @@
   "retryDownload": "Ponów pobieranie",
   "replaceFonts": "Zastąp czcionki…",
   "missingFontsTitle": "Brakujące czcionki",
-  "missingFontsDescription": "Czcionki na tej stronie, które nie są wyświetlane własnym krojem. Zastąpienie zmienia je na wszystkich stronach.",
-  "missingFontsEmpty": "Wszystkie czcionki na tej stronie są wyświetlane własnym krojem.",
+  "missingFontsDescription": "Czcionki w tym dokumencie, które nie są wyświetlane własnym krojem. Zastąpienie zmienia je na wszystkich stronach.",
+  "missingFontsEmpty": "Wszystkie czcionki w tym dokumencie są wyświetlane własnym krojem.",
+  "onPages": "Na stronach: {pages}",
   "suggestedFonts": "Sugerowane",
   "replaceWith": "Zastąp „{family}” czcionką",
   "replace": "Zastąp"

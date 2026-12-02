@@ -58,8 +58,9 @@
   "retryDownload": "Reintentar descarga",
   "replaceFonts": "Reemplazar fuentes…",
   "missingFontsTitle": "Fuentes que faltan",
-  "missingFontsDescription": "Fuentes de esta página que no se muestran con su propio tipo de letra. Reemplazar una la cambia en todas las páginas.",
-  "missingFontsEmpty": "Todas las fuentes de esta página se muestran con su propio tipo de letra.",
+  "missingFontsDescription": "Fuentes de este documento que no se muestran con su propio tipo de letra. Reemplazar una la cambia en todas las páginas.",
+  "missingFontsEmpty": "Todas las fuentes de este documento se muestran con su propio tipo de letra.",
+  "onPages": "En {pages}",
   "suggestedFonts": "Sugeridas",
   "replaceWith": "Reemplazar «{family}» por",
   "replace": "Reemplazar"

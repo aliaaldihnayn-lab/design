@@ -58,8 +58,9 @@
   "retryDownload": "Relancer le téléchargement",
   "replaceFonts": "Remplacer les polices…",
   "missingFontsTitle": "Polices manquantes",
-  "missingFontsDescription": "Polices de cette page qui ne sont pas affichées dans leur propre caractère. En remplacer une la modifie sur toutes les pages.",
-  "missingFontsEmpty": "Toutes les polices de cette page sont affichées dans leur propre caractère.",
+  "missingFontsDescription": "Polices de ce document qui ne sont pas affichées dans leur propre caractère. En remplacer une la modifie sur toutes les pages.",
+  "missingFontsEmpty": "Toutes les polices de ce document sont affichées dans leur propre caractère.",
+  "onPages": "Sur {pages}",
   "suggestedFonts": "Suggestions",
   "replaceWith": "Remplacer « {family} » par",
   "replace": "Remplacer"

@@ -62,8 +62,9 @@
   "retryDownload": "إعادة محاولة التنزيل",
   "replaceFonts": "استبدال الخطوط…",
   "missingFontsTitle": "الخطوط المفقودة",
-  "missingFontsDescription": "خطوط هذه الصفحة التي لا تُرسَم بخطها الأصلي. استبدال أيٍّ منها يغيّره في جميع الصفحات.",
-  "missingFontsEmpty": "كل خطوط هذه الصفحة تُرسَم بخطوطها الأصلية.",
+  "missingFontsDescription": "خطوط هذا المستند التي لا تُرسَم بخطها الأصلي. استبدال أيٍّ منها يغيّره في جميع الصفحات.",
+  "missingFontsEmpty": "كل خطوط هذا المستند تُرسَم بخطوطها الأصلية.",
+  "onPages": "في {pages}",
   "suggestedFonts": "مقترحة",
   "replaceWith": "استبدال «{family}» بـ",
   "replace": "استبدال"

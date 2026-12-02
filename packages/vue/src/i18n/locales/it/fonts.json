@@ -58,8 +58,9 @@
   "retryDownload": "Riprova il download",
   "replaceFonts": "Sostituisci font…",
   "missingFontsTitle": "Font mancanti",
-  "missingFontsDescription": "Font di questa pagina che non sono visualizzati nel loro carattere. Sostituirne uno lo cambia in tutte le pagine.",
-  "missingFontsEmpty": "Tutti i font di questa pagina sono visualizzati nel loro carattere.",
+  "missingFontsDescription": "Font di questo documento che non sono visualizzati nel loro carattere. Sostituirne uno lo cambia in tutte le pagine.",
+  "missingFontsEmpty": "Tutti i font di questo documento sono visualizzati nel loro carattere.",
+  "onPages": "In {pages}",
   "suggestedFonts": "Suggeriti",
   "replaceWith": "Sostituisci «{family}» con",
   "replace": "Sostituisci"

@@ -57,8 +57,9 @@
   "retryDownload": "ダウンロードを再試行",
   "replaceFonts": "フォントを置換…",
   "missingFontsTitle": "見つからないフォント",
-  "missingFontsDescription": "このページで本来の書体で表示されていないフォントです。置換するとすべてのページで変更されます。",
-  "missingFontsEmpty": "このページのフォントはすべて本来の書体で表示されています。",
+  "missingFontsDescription": "このドキュメントで本来の書体で表示されていないフォントです。置換するとすべてのページで変更されます。",
+  "missingFontsEmpty": "このドキュメントのフォントはすべて本来の書体で表示されています。",
+  "onPages": "ページ: {pages}",
   "suggestedFonts": "候補",
   "replaceWith": "「{family}」を次に置換",
   "replace": "置換"
