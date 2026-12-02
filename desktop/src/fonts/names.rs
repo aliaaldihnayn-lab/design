@@ -21,11 +21,58 @@ pub struct NamedInstance {
     pub weight: Option<f32>,
 }
 
-/// A face's style name and, for a variable font, its named instances.
+/// A face's style name and, for a variable font, its named instances; with every other name its
+/// font gives it, so a document that names it otherwise still finds it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FaceNames {
     pub style: Option<String>,
     pub instances: Vec<NamedInstance>,
+    /// Its family's names: legacy (name ID 1), typographic (16) and WWS (21), in every language
+    /// the font names them in, Arabic included, each once.
+    pub family_names: Vec<String>,
+    /// Its full name (name ID 4), such as "Helvetica Neue LT Std 75 Bold".
+    pub full_name: Option<String>,
+    /// Its PostScript name (name ID 6), such as "HelveticaNeueLTStd-Bd".
+    pub postscript_name: Option<String>,
+}
+
+/// Name IDs a family is named by: legacy family, typographic family, and WWS family.
+const FAMILY_NAME_IDS: [NameId; 3] = [
+    NameId::FAMILY_NAME,
+    NameId::TYPOGRAPHIC_FAMILY_NAME,
+    NameId::WWS_FAMILY_NAME,
+];
+
+/// Every string the name records hold for `ids`, in any platform and language, each once in the
+/// order `name_string` would prefer them; blank and unreadable records are skipped.
+fn all_name_strings(name: &Name, ids: &[NameId]) -> Vec<String> {
+    let data = name.string_data();
+    let mut records: Vec<_> = name
+        .name_record()
+        .iter()
+        .filter(|record| ids.contains(&record.name_id()))
+        .collect();
+    records.sort_by_key(|record| {
+        let language = match (record.platform_id(), record.language_id()) {
+            (WINDOWS_PLATFORM, ENGLISH) => 0,
+            (MAC_PLATFORM, MAC_ENGLISH) => 1,
+            _ => 2,
+        };
+        let id = ids.iter().position(|id| *id == record.name_id());
+        (language, id)
+    });
+    let mut strings: Vec<String> = Vec::new();
+    for record in records {
+        let Ok(text) = record.string(data) else {
+            continue;
+        };
+        let text = text.to_string();
+        let text = text.trim();
+        if !text.is_empty() && !strings.iter().any(|known| known == text) {
+            strings.push(text.to_string());
+        }
+    }
+    strings
 }
 
 /// The string a name record holds for `id`: the Windows English record first, then the others
@@ -89,7 +136,13 @@ pub fn face_names(data: &[u8], index: u32) -> FaceNames {
             )
         })
         .unwrap_or_default();
-    FaceNames { style, instances }
+    FaceNames {
+        style,
+        instances,
+        family_names: all_name_strings(&name, &FAMILY_NAME_IDS),
+        full_name: name_string(&name, NameId::FULL_NAME),
+        postscript_name: name_string(&name, NameId::POSTSCRIPT_NAME),
+    }
 }
 
 /// A name compared without case or spaces, so "Semi Bold" and "SemiBold" name one face.
@@ -236,6 +289,55 @@ mod tests {
                     weight: Some(450.0)
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn reads_every_name_a_face_is_known_by() {
+        // A Linotype face as the owner's machine lists it: family "HelveticaNeueLT", typographic
+        // family "Helvetica Neue LT Std", its full and PostScript names.
+        let data = font(
+            &[
+                record(WINDOWS_ENGLISH, 1, "HelveticaNeueLT"),
+                record(WINDOWS_ENGLISH, 2, "Bold"),
+                record(WINDOWS_ENGLISH, 4, "Helvetica Neue LT Std 75 Bold"),
+                record(WINDOWS_ENGLISH, 6, "HelveticaNeueLTStd-Bd"),
+                record(WINDOWS_ENGLISH, 16, "Helvetica Neue LT Std"),
+                record(WINDOWS_ENGLISH, 17, "75 Bold"),
+                record(MAC_ROMAN, 1, "HelveticaNeueLT"),
+            ],
+            &[],
+        );
+        let names = face_names(&data, 0);
+        assert_eq!(
+            names.family_names,
+            ["HelveticaNeueLT", "Helvetica Neue LT Std"]
+        );
+        assert_eq!(
+            names.full_name.as_deref(),
+            Some("Helvetica Neue LT Std 75 Bold")
+        );
+        assert_eq!(
+            names.postscript_name.as_deref(),
+            Some("HelveticaNeueLTStd-Bd")
+        );
+        assert_eq!(names.style.as_deref(), Some("75 Bold"));
+    }
+
+    #[test]
+    fn reads_a_family_s_arabic_name_beside_its_english_one() {
+        const WINDOWS_ARABIC: (u16, u16, u16) = (3, 1, 0x0401);
+        let data = font(
+            &[
+                record(WINDOWS_ENGLISH, 1, "GE SS Two"),
+                record(WINDOWS_ARABIC, 1, "جي إي إس إس تو"),
+                record(WINDOWS_ENGLISH, 21, "GE SS Two"),
+            ],
+            &[],
+        );
+        assert_eq!(
+            face_names(&data, 0).family_names,
+            ["GE SS Two", "جي إي إس إس تو"]
         );
     }
 

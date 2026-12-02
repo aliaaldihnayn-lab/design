@@ -10,11 +10,15 @@ mod style;
 use serde::Serialize;
 use std::sync::OnceLock;
 
-/// A family and its faces, each by the name its font gives it, with its weight and slant.
+/// A family and its faces, each by the name its font gives it, with its weight and slant, and
+/// the family's other names (typographic, legacy, localized), which documents may use instead.
 #[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct FontFamily {
     family: String,
     faces: Vec<catalog::ListedFace>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    family_names: Vec<String>,
 }
 
 static FONT_CACHE: OnceLock<Vec<FontFamily>> = OnceLock::new();
@@ -22,8 +26,12 @@ static FONT_CACHE: OnceLock<Vec<FontFamily>> = OnceLock::new();
 fn enumerate_system_fonts() -> Vec<FontFamily> {
     let mut families: Vec<FontFamily> = catalog::families()
         .into_iter()
-        .filter(|(_, faces)| !faces.is_empty())
-        .map(|(family, faces)| FontFamily { family, faces })
+        .filter(|listed| !listed.faces.is_empty())
+        .map(|listed| FontFamily {
+            family: listed.family,
+            faces: listed.faces,
+            family_names: listed.family_names,
+        })
         .collect();
     families.sort_by(|a, b| a.family.cmp(&b.family));
     families

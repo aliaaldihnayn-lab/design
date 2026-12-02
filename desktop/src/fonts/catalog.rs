@@ -75,12 +75,18 @@ pub fn choose_face(faces: &[FaceTraits], weight: f32, italic: bool) -> Option<us
         })
 }
 
-/// A face as the frontend lists it: the name its font gives it, its weight, and its slant.
+/// A face as the frontend lists it: the name its font gives it, its weight, and its slant, with
+/// its full and PostScript names, which a document may name it by instead.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ListedFace {
     pub style: String,
     pub weight: f32,
     pub italic: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub postscript_name: Option<String>,
 }
 
 /// The faces a font file draws, by the names it gives them: each named instance of a variable
@@ -94,6 +100,8 @@ pub fn listed_faces(traits: &FaceTraits, names: &FaceNames) -> Vec<ListedFace> {
             style: instance.name.clone(),
             weight: instance.weight.unwrap_or(traits.weight),
             italic: traits.italic,
+            full_name: None,
+            postscript_name: None,
         })
         .collect();
     // The face the file draws by default, unless one of its instances already names it.
@@ -109,6 +117,8 @@ pub fn listed_faces(traits: &FaceTraits, names: &FaceNames) -> Vec<ListedFace> {
             style: own,
             weight: traits.weight,
             italic: traits.italic,
+            full_name: names.full_name.clone(),
+            postscript_name: names.postscript_name.clone(),
         });
     }
     faces
@@ -145,8 +155,16 @@ fn names_of(font: &FontInfo) -> FaceNames {
         .unwrap_or_default()
 }
 
+/// A family as the catalog lists it: its name, its faces, and the family's other names.
+pub struct ListedFamily {
+    pub family: String,
+    pub faces: Vec<ListedFace>,
+    /// The names its fonts give the family besides `family`, in every language, each once.
+    pub family_names: Vec<String>,
+}
+
 /// Visible family names with each face they list, by the names their fonts give them.
-pub fn families() -> Vec<(String, Vec<ListedFace>)> {
+pub fn families() -> Vec<ListedFamily> {
     with_catalog(|catalog| {
         let names: Vec<String> = catalog
             .collection
@@ -159,8 +177,15 @@ pub fn families() -> Vec<(String, Vec<ListedFace>)> {
             .filter_map(|name| {
                 let family = catalog.collection.family_by_name(&name)?;
                 let mut faces: Vec<ListedFace> = Vec::new();
+                let mut family_names: Vec<String> = Vec::new();
                 for font in family.fonts() {
-                    for face in listed_faces(&FaceTraits::of(font), &names_of(font)) {
+                    let names = names_of(font);
+                    for other in &names.family_names {
+                        if *other != name && !family_names.contains(other) {
+                            family_names.push(other.clone());
+                        }
+                    }
+                    for face in listed_faces(&FaceTraits::of(font), &names) {
                         // An upright and an italic file may each name an instance "Bold".
                         if !faces.iter().any(|listed| {
                             spelling(&listed.style) == spelling(&face.style)
@@ -170,7 +195,11 @@ pub fn families() -> Vec<(String, Vec<ListedFace>)> {
                         }
                     }
                 }
-                Some((name, faces))
+                Some(ListedFamily {
+                    family: name,
+                    faces,
+                    family_names,
+                })
             })
             .collect()
     })
@@ -253,7 +282,7 @@ mod tests {
     fn named(style: &str) -> FaceNames {
         FaceNames {
             style: Some(style.to_string()),
-            instances: Vec::new(),
+            ..FaceNames::default()
         }
     }
 
@@ -286,6 +315,7 @@ mod tests {
                     weight: Some(700.0),
                 },
             ],
+            ..FaceNames::default()
         };
         let faces = [(face(400.0, false), variable)];
         assert_eq!(choose_named_face(&faces, "Condensed Bold"), Some(0));
@@ -300,6 +330,7 @@ mod tests {
                 name: "Display".to_string(),
                 weight: Some(400.0),
             }],
+            ..FaceNames::default()
         };
         let faces = [(face(400.0, false), variable)];
         assert_eq!(choose_named_face(&faces, "Text"), Some(0));
@@ -315,6 +346,7 @@ mod tests {
                 name: "Display".to_string(),
                 weight: Some(700.0),
             }],
+            ..FaceNames::default()
         };
         let faces = [
             (face(400.0, false), variable),
@@ -331,6 +363,7 @@ mod tests {
                 name: "Display".to_string(),
                 weight: Some(400.0),
             }],
+            ..FaceNames::default()
         };
         let styles: Vec<String> = listed_faces(&face(400.0, false), &variable)
             .into_iter()
@@ -347,13 +380,16 @@ mod tests {
                 name: "Retina".to_string(),
                 weight: Some(450.0),
             }],
+            ..FaceNames::default()
         };
         assert_eq!(
             listed_faces(&face(400.0, false), &variable),
             [ListedFace {
                 style: "Retina".to_string(),
                 weight: 450.0,
-                italic: false
+                italic: false,
+                full_name: None,
+                postscript_name: None,
             }]
         );
         assert_eq!(
@@ -361,7 +397,9 @@ mod tests {
             [ListedFace {
                 style: "Book".to_string(),
                 weight: 350.0,
-                italic: false
+                italic: false,
+                full_name: None,
+                postscript_name: None,
             }]
         );
         assert_eq!(
@@ -369,7 +407,9 @@ mod tests {
             [ListedFace {
                 style: "Bold Italic".to_string(),
                 weight: 700.0,
-                italic: true
+                italic: true,
+                full_name: None,
+                postscript_name: None,
             }]
         );
     }
