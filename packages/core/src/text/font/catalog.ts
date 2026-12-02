@@ -1,15 +1,26 @@
+import { parseFontStyle } from '@lawha/scene-graph/font-style'
+
 import {
   facesFromStyles,
   hasFamilyFace,
   standardFaces,
   type FamilyFace
 } from '#core/text/font/faces'
+import { FontNameIndex, type FontFaceMatch, type NamedFontFace } from '#core/text/font/match'
 import type { FontInfo } from '#core/text/font/sources'
+
+/** A face a desktop host lists, with the full and PostScript names its font gives it. */
+export interface HostFontFace extends FamilyFace {
+  fullName?: string
+  postscriptName?: string
+}
 
 /** A family a desktop host has installed, with its faces by the names their fonts give them. */
 export interface HostFontFamily {
   family: string
-  faces: readonly FamilyFace[]
+  faces: readonly HostFontFace[]
+  /** The family's other names: its legacy and typographic names, and its names in other languages. */
+  familyNames?: readonly string[]
 }
 
 /** Where a family's faces come from besides the host's catalog. */
@@ -25,6 +36,10 @@ export interface FamilyFaceSources {
 /** The faces each family has, as its installed, web, or bundled fonts list them. */
 export class FamilyFaceCatalog {
   private hostFaces = new Map<string, readonly FamilyFace[]>()
+  private hostFamilies: readonly HostFontFamily[] = []
+  private index: FontNameIndex<NamedFontFace> | null = null
+  /** The local fonts list the index was built from; a new list builds it again. */
+  private indexedLocalFonts: FontInfo[] | null = null
   private lookups = new Map<string, Promise<FamilyFace[] | null>>()
   private found = new Map<string, FamilyFace[] | null>()
   private listeners = new Set<() => void>()
@@ -34,6 +49,8 @@ export class FamilyFaceCatalog {
   /** The system fonts a desktop host lists, by family, with their faces. */
   setHostCatalog(fonts: readonly HostFontFamily[]): void {
     this.hostFaces = new Map(fonts.map((font) => [font.family, [...font.faces]]))
+    this.hostFamilies = fonts
+    this.index = null
     this.forget()
   }
 
@@ -66,7 +83,19 @@ export class FamilyFaceCatalog {
    * Fonts' names, which a provider would give them too.
    */
   facesSync(family: string): FamilyFace[] | null {
-    return this.found.get(family) ?? this.installedFaces(family) ?? this.bundledFaces(family)
+    return (
+      this.found.get(family) ??
+      this.installedFaces(family) ??
+      this.matchedFaces(family) ??
+      this.bundledFaces(family)
+    )
+  }
+
+  /** The faces of the installed family another spelling of `family` names, if any. */
+  private matchedFaces(family: string): FamilyFace[] | null {
+    const match = this.matchInstalled(family, 'Regular')
+    if (!match) return null
+    return this.installedFaces(match.face.family)
   }
 
   /** Whether a family has this face, or nothing found so far says it has not. */
@@ -84,15 +113,55 @@ export class FamilyFaceCatalog {
     return () => this.listeners.delete(listener)
   }
 
+  /**
+   * The installed face a family and style name, however the family is written: a family
+   * installed under that very name is left to the host, which loads it by name; null when no
+   * installed family is related (`FontNameIndex`).
+   */
+  matchInstalled(family: string, style: string): FontFaceMatch<NamedFontFace> | null {
+    const match = this.installedIndex().match(family, style, parseFontStyle(style))
+    return match && match.face.family !== family ? match : null
+  }
+
+  /** Every installed face, by every name its font gives it, as the host or browser lists them. */
+  private installedIndex(): FontNameIndex<NamedFontFace> {
+    const local = this.sources.localFonts()
+    if (this.index && local === this.indexedLocalFonts) return this.index
+    const faces: NamedFontFace[] = this.hostFamilies.flatMap((font) =>
+      font.faces.map((face) => ({
+        family: font.family,
+        style: face.style,
+        weight: face.weight,
+        italic: face.italic,
+        familyNames: font.familyNames,
+        fullName: face.fullName,
+        postscriptName: face.postscriptName
+      }))
+    )
+    for (const font of local ?? []) {
+      faces.push({
+        family: font.family,
+        style: font.style,
+        ...parseFontStyle(font.style),
+        fullName: font.fullName,
+        postscriptName: font.postscriptName
+      })
+    }
+    this.index = new FontNameIndex(faces)
+    this.indexedLocalFonts = local
+    return this.index
+  }
+
   /** Forgets the faces found so far, whose sources changed. */
   forget(): void {
+    this.index = null
     this.lookups.clear()
     this.found.clear()
     for (const listener of this.listeners) listener()
   }
 
   private async lookUp(family: string): Promise<FamilyFace[] | null> {
-    const installed = this.installedFaces(family)
+    const installed = this.installedFaces(family) ?? this.matchedFaces(family)
     if (installed) return installed
     const web = await this.sources.webFaces(family)
     if (web.length > 0) return web

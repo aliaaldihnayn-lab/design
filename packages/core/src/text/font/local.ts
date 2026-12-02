@@ -18,6 +18,23 @@ export class LocalFonts {
     return this.fonts
   }
 
+  /**
+   * Lists the installed fonts without asking, when this site was already allowed to read them,
+   * so a document's fonts are matched against them before anyone opens the font picker.
+   */
+  async listIfGranted(): Promise<FontInfo[] | null> {
+    if (this.fonts) return this.fonts
+    if (!IS_BROWSER || !window.queryLocalFonts || this.state !== 'prompt') return null
+    try {
+      // `local-fonts` is a Chromium permission name the DOM typings do not list.
+      const status = await navigator.permissions.query({ name: 'local-fonts' as PermissionName })
+      if (status.state !== 'granted') return null
+    } catch {
+      return null
+    }
+    return this.requestAccess()
+  }
+
   /** Asks for access and lists the installed fonts, one entry per family and style. */
   async requestAccess(): Promise<FontInfo[]> {
     if (!IS_BROWSER || !window.queryLocalFonts) {

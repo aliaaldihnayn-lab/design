@@ -1,3 +1,4 @@
+import type { FontMatchKind } from '#core/text/font/match'
 import type { WebFontProviderId } from '#core/text/web-font/resolver'
 
 export interface FontInfo {
@@ -11,6 +12,30 @@ export type LocalFontAccessState = 'unsupported' | 'prompt' | 'granted' | 'denie
 export type FontFamilySource = 'local' | 'bundled' | 'fallback' | WebFontProviderId
 /** Where a loaded face came from; `stand-in` is an open font drawn in a missing family's place. */
 export type FontLoadedSource = FontFamilySource | 'cache' | 'registered' | 'stand-in'
+
+/**
+ * How a face the document names came to be drawn when not by that very name: an installed font
+ * that spells it otherwise, a family downloaded from a provider, or an open font drawn in place
+ * of one nobody may ship. The document keeps the name it gave.
+ */
+export type FontResolution =
+  | {
+      kind: 'installed'
+      /** The installed family and face that drew it. */
+      family: string
+      style: string
+      match: FontMatchKind
+      /** Whether that face has the weight and slant asked for, not only the nearest. */
+      sameFace: boolean
+    }
+  | { kind: 'downloaded'; family: string; style: string; provider: WebFontProviderId }
+  | {
+      kind: 'substituted'
+      /** The open family drawn in its place. */
+      family: string
+      /** Why: no free source has the family, or nothing could be loaded. */
+      reason: 'not-free' | 'unavailable'
+    }
 
 export interface FontFamilyOption {
   family: string
