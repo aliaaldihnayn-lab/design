@@ -6,12 +6,19 @@ import {
   type BehaviourSpec
 } from '@lawha/scene-graph/behaviours'
 import type { OkHCLColor, OkHCLPayload } from '@lawha/scene-graph/color'
+import { standardStyleName } from '@lawha/scene-graph/font-style'
 import { parseVariableFormula } from '@lawha/scene-graph/variables'
 
 import { exposeInstanceSwap } from '#core/figma-api/components'
 import type { FigmaAPI, FigmaNodeProxy } from '#core/figma-api/index'
 import { writeVariableValue } from '#core/figma-api/variables'
-import { documentFontStatus, type DocumentFontStatus } from '#core/text/font/status'
+import { replaceGraphFont, type FontReplacementResult } from '#core/text/font/replace'
+import {
+  documentFontStatus,
+  type DocumentFontStatus,
+  type MissingFont
+} from '#core/text/font/status'
+import { fontReplacementSuggestions } from '#core/text/font/suggestions'
 
 import {
   getBehaviour,
@@ -203,6 +210,59 @@ export class LawhaAPI {
    */
   getFontStatus(): DocumentFontStatus {
     return documentFontStatus(this.figma.graph, this.figma.currentPageId)
+  }
+
+  /**
+   * The faces on the current page that are not drawn in their own font: each with what draws it
+   * instead and why, the layers set in it, and families to replace it with, likeliest first.
+   */
+  getMissingFonts(): MissingFont[] {
+    return this.getFontStatus().issues.flatMap((issue) =>
+      issue.status === 'available'
+        ? []
+        : [
+            {
+              family: issue.family,
+              style: issue.name,
+              status: issue.status,
+              drawnWith: issue.substituteFamily,
+              resolution: issue.resolution,
+              nodeIds: issue.nodeIds,
+              suggestions: fontReplacementSuggestions(issue.family, issue.style)
+            }
+          ]
+    )
+  }
+
+  /**
+   * Sets `to` wherever text is set in the family `from` (only in its face `style` when given), on
+   * every page or only the current one. Each text keeps its weight and slant. Throws when no
+   * text is set in `from`.
+   */
+  replaceFont(
+    from: string,
+    to: string,
+    options: { style?: string; scope?: 'document' | 'page' } = {}
+  ): FontReplacementResult {
+    const graph = this.figma.graph
+    const roots =
+      options.scope === 'page'
+        ? [this.figma.currentPageId]
+        : graph.getPages().map((page) => page.id)
+    const result = replaceGraphFont(
+      graph,
+      roots,
+      { from, to, style: options.style },
+      standardStyleName
+    )
+    if (result.nodeIds.length === 0) {
+      const used = this.getFontStatus().faces.map((face) => face.family)
+      throw new Error(
+        `No text is set in "${from}"${options.style ? ` ${options.style}` : ''}. ` +
+          `Families on this page: ${[...new Set(used)].join(', ') || 'none'}.`
+      )
+    }
+    return result
   }
 
   /** A fill's OkHCL color, which the color picker keeps beside its RGB, or null. */

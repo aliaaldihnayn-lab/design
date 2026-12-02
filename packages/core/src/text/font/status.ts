@@ -3,7 +3,11 @@ import type { SceneGraph, SceneNode } from '@lawha/scene-graph'
 import { DEFAULT_FONT_FAMILY } from '#core/constants'
 import { fontManager, type FontManager } from '#core/text/font/manager'
 import { collectNamedNodeFontFaces } from '#core/text/font/names'
-import type { FontLoadedSource, FontUnavailableReason } from '#core/text/font/sources'
+import type {
+  FontLoadedSource,
+  FontResolution,
+  FontUnavailableReason
+} from '#core/text/font/sources'
 import { fontStandIn } from '#core/text/font/stand-in'
 
 export type FontFaceStatus = 'available' | 'substituted' | 'unresolved'
@@ -19,8 +23,24 @@ export interface DocumentFontFaceStatus {
   substituteFamily: string | null
   /** Why the requested face could not be loaded, when the host reported a reason. */
   reason: FontUnavailableReason | null
+  /** How it is drawn when not by its own name: another spelling, a download, or a stand-in. */
+  resolution: FontResolution | null
   nodeIds: string[]
   nodeNames: string[]
+}
+
+/** A face not drawn in its own font, as `lawha.getMissingFonts()` and `list_missing_fonts` report it. */
+export interface MissingFont {
+  family: string
+  /** The face's name, as its text names it. */
+  style: string
+  status: Exclude<FontFaceStatus, 'available'>
+  /** The family that draws it instead, if any. */
+  drawnWith: string | null
+  resolution: FontResolution | null
+  nodeIds: string[]
+  /** Families to replace it with, likeliest first. */
+  suggestions: string[]
 }
 
 export interface DocumentFontStatus {
@@ -141,61 +161,38 @@ export class DocumentFontUses {
 
 function faceStatus(use: MutableFontFaceUse, manager: FontManager): DocumentFontFaceStatus {
   const exactSource = manager.loadedFontSource(use.family, use.style)
-  // A family nobody may ship is drawn by an open font in its place, which still substitutes it.
-  const standIn = exactSource === 'stand-in' ? fontStandIn(use.family) : null
-  if (standIn) {
-    return {
-      family: use.family,
-      style: use.style,
-      name: use.name,
-      status: 'substituted',
-      source: exactSource,
-      substituteFamily: standIn.family,
-      reason: manager.unavailableReason(use.family, use.style),
-      nodeIds: [...use.nodeIds],
-      nodeNames: [...use.nodeNames]
-    }
-  }
-  if (exactSource) {
-    return {
-      family: use.family,
-      style: use.style,
-      name: use.name,
-      status: 'available',
-      source: exactSource,
-      substituteFamily: null,
-      reason: null,
-      nodeIds: [...use.nodeIds],
-      nodeNames: [...use.nodeNames]
-    }
-  }
-
-  if (manager.isLoaded(use.family)) {
-    return {
-      family: use.family,
-      style: use.style,
-      name: use.name,
-      status: 'substituted',
-      source: null,
-      substituteFamily: use.family,
-      reason: manager.unavailableReason(use.family, use.style),
-      nodeIds: [...use.nodeIds],
-      nodeNames: [...use.nodeNames]
-    }
-  }
-
-  const defaultSource = manager.loadedFontSource(DEFAULT_FONT_FAMILY, 'Regular')
-  return {
+  const resolution = manager.fontResolution(use.family, use.style)
+  const face = (
+    status: FontFaceStatus,
+    source: FontLoadedSource | null,
+    substituteFamily: string | null
+  ): DocumentFontFaceStatus => ({
     family: use.family,
     style: use.style,
     name: use.name,
-    status: defaultSource ? 'substituted' : 'unresolved',
-    source: null,
-    substituteFamily: defaultSource ? DEFAULT_FONT_FAMILY : null,
-    reason: manager.unavailableReason(use.family, use.style),
+    status,
+    source,
+    substituteFamily,
+    reason: status === 'available' ? null : manager.unavailableReason(use.family, use.style),
+    resolution,
     nodeIds: [...use.nodeIds],
     nodeNames: [...use.nodeNames]
+  })
+  // A family nobody may ship is drawn by an open font in its place, which still substitutes it.
+  if (exactSource === 'stand-in') {
+    const substitute = resolution?.kind === 'substituted' ? resolution.family : null
+    return face('substituted', exactSource, substitute ?? fontStandIn(use.family)?.family ?? null)
   }
+  // Another spelling of an installed family draws it; only its nearest weight substitutes it.
+  if (exactSource && resolution?.kind === 'installed' && !resolution.sameFace) {
+    return face('substituted', exactSource, resolution.family)
+  }
+  if (exactSource) return face('available', exactSource, null)
+  if (manager.isLoaded(use.family)) return face('substituted', null, use.family)
+  const defaultSource = manager.loadedFontSource(DEFAULT_FONT_FAMILY, 'Regular')
+  return defaultSource
+    ? face('substituted', null, DEFAULT_FONT_FAMILY)
+    : face('unresolved', null, null)
 }
 
 export function documentFontStatus(

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import { MIXED, type MixedValue } from '@lawha/vue/controls/node-props'
 import { useI18n } from '@lawha/vue/i18n'
@@ -14,6 +14,7 @@ import SharedStyleField from '@/components/properties/shared-style/SharedStyleFi
 import FontAxisField from '@/components/properties/typography/FontAxisField.vue'
 import LetterSpacingField from '@/components/properties/typography/LetterSpacingField.vue'
 import LineHeightField from '@/components/properties/typography/LineHeightField.vue'
+import TypographyFontStatus from '@/components/properties/typography/TypographyFontStatus.vue'
 import VariableNumberField from '@/components/properties/VariableNumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
@@ -70,6 +71,13 @@ const commonFeatures = computed(() => [
   { tag: 'KERN', label: panels.value.kerning }
 ])
 
+const familyRow = useTemplateRef<HTMLElement>('familyRow')
+
+/** Opens the font picker, whose trigger is the row's first button, to choose another family. */
+function openFontPicker() {
+  familyRow.value?.querySelector('button')?.click()
+}
+
 /** Empty when the text layers differ, so selects and segmented controls show no choice. */
 function picked<T>(value: MixedValue<T>): T | '' {
   return value === MIXED ? '' : value
@@ -81,7 +89,7 @@ function picked<T>(value: MixedValue<T>): T | '' {
     <PanelSection v-if="ctx.node.value" :label="panels.typography" data-test-id="typography">
       <SharedStyleField kind="text" :label="panels.textStyle" />
 
-      <div class="mb-1.5 flex min-w-0 items-center gap-1.5">
+      <div ref="familyRow" class="mb-1.5 flex min-w-0 items-center gap-1.5">
         <FontPicker
           class="min-w-0 flex-1"
           :model-value="picked(ctx.merged('fontFamily'))"
@@ -98,26 +106,10 @@ function picked<T>(value: MixedValue<T>): T | '' {
         >
           <icon-lucide-settings class="size-3.5" />
         </IconButton>
-        <Tip
-          v-if="ctx.hasMissingFonts.value"
-          :label="
-            'Missing font' +
-            (ctx.missingFonts.value.length > 1 ? 's' : '') +
-            ': ' +
-            ctx.missingFonts.value.join(', ')
-          "
-        >
-          <icon-lucide-alert-triangle
-            role="img"
-            :aria-label="
-              'Missing font' +
-              (ctx.missingFonts.value.length > 1 ? 's' : '') +
-              ': ' +
-              ctx.missingFonts.value.join(', ')
-            "
-            class="size-3.5 shrink-0 text-warning-action"
-          />
-        </Tip>
+        <TypographyFontStatus
+          :node-ids="ctx.nodes.value.map((text) => text.id)"
+          @choose="openFontPicker"
+        />
       </div>
 
       <PanelGrid :columns="2" class="mb-3">

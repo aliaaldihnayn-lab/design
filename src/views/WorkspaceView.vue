@@ -53,6 +53,7 @@ import CommandPalette from '@/components/commands/CommandPalette.vue'
 import EditorWorkspace from '@/components/editor/EditorWorkspace.vue'
 import FileApiBanner from '@/components/FileApiBanner.vue'
 import FontStatusBanner from '@/components/font-status/FontStatusBanner.vue'
+import MissingFontsDialog from '@/components/font-status/MissingFontsDialog.vue'
 import HistoryVersionDialog from '@/components/history/HistoryVersionDialog.vue'
 import HomeWorkspace from '@/components/home/HomeWorkspace.vue'
 import RenameSelectionDialog from '@/components/selection/RenameSelectionDialog.vue'
@@ -303,6 +304,7 @@ onUnmounted(() => {
     <FileApiBanner />
     <ColorSpaceBanner />
     <FontStatusBanner />
+    <MissingFontsDialog />
     <RenameSelectionDialog />
     <CommandPalette />
     <TabBar />

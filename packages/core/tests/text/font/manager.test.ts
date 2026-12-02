@@ -1,10 +1,11 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
 
 import { FIXTURES } from '#core-tests/helpers/paths'
 import type { CanvasKit, TypefaceFontProvider } from 'canvaskit-wasm'
 
-import { FontManager, facesFromStyles } from '@lawha/core/text'
+import { documentFontStatus, FontManager, facesFromStyles } from '@lawha/core/text'
+import { SceneGraph } from '@lawha/scene-graph'
 
 /** A font manager that asks no web provider, so a family's faces come from its catalog. */
 function offlineManager() {
@@ -272,4 +273,79 @@ test('Arabic falls back to the bundled Noto Naskh Arabic when nothing is install
 
   expect(families).toContain('Noto Naskh Arabic')
   expect(manager.loadedData('Noto Naskh Arabic', 'Regular')).not.toBeNull()
+})
+
+describe('fonts named otherwise than their installed family', () => {
+  const HELVETICA = [
+    { style: 'Regular', weight: 400, italic: false, postscriptName: 'HelveticaNeueLT-Regular' },
+    { style: 'Bold', weight: 700, italic: false, postscriptName: 'HelveticaNeueLT-Bold' }
+  ]
+
+  /** A desktop host that has installed HelveticaNeueLT and reads its faces by their own names. */
+  function hostWithHelvetica() {
+    const manager = offlineManager()
+    const reads: string[] = []
+    const files = new Map([
+      ['HelveticaNeueLT|Regular', new Uint8Array(16).fill(1).buffer],
+      ['HelveticaNeueLT|Bold', new Uint8Array(16).fill(2).buffer]
+    ])
+    manager.setHostFontCatalog([{ family: 'HelveticaNeueLT', faces: HELVETICA }])
+    manager.setHostFontLoader(async (family, style) => {
+      reads.push(`${family}|${style}`)
+      return files.get(`${family}|${style}`) ?? null
+    })
+    return { manager, reads, files }
+  }
+
+  test('draws "Helvetica Neue LT" with the installed HelveticaNeueLT, under the name asked for', async () => {
+    const { manager, files } = hostWithHelvetica()
+    const data = await manager.loadFont('Helvetica Neue LT', 'Bold')
+    expect(data).toBe(files.get('HelveticaNeueLT|Bold') ?? null)
+    expect(manager.isStyleLoaded('Helvetica Neue LT', 'Bold')).toBe(true)
+    expect(manager.loadedFontSource('Helvetica Neue LT', 'Bold')).toBe('local')
+    expect(manager.fontResolution('Helvetica Neue LT', 'Bold')).toEqual({
+      kind: 'installed',
+      family: 'HelveticaNeueLT',
+      style: 'Bold',
+      match: 'normalized',
+      sameFace: true
+    })
+  })
+
+  test('reads the face a PostScript name gives from its installed family', async () => {
+    const { manager, files } = hostWithHelvetica()
+    expect(await manager.loadFont('HelveticaNeueLTStd-Bd', 'Regular')).toBe(
+      files.get('HelveticaNeueLT|Bold') ?? null
+    )
+    expect(manager.fontResolution('HelveticaNeueLTStd-Bd', 'Regular')).toMatchObject({
+      family: 'HelveticaNeueLT',
+      style: 'Bold',
+      match: 'family'
+    })
+  })
+
+  test("offers the installed family's faces for the name the document gives it", async () => {
+    const { manager } = hostWithHelvetica()
+    expect(await manager.familyFaces('Helvetica Neue LT')).toEqual(HELVETICA)
+  })
+
+  test('the status counts a face drawn by its installed spelling as available', async () => {
+    const { manager } = hostWithHelvetica()
+    await manager.loadFont('Helvetica Neue LT', 'Regular')
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0]?.id ?? graph.rootId
+    graph.createNode('TEXT', pageId, { fontFamily: 'Helvetica Neue LT', text: 'Hi' })
+    const status = documentFontStatus(graph, pageId, manager)
+    expect(status.issues).toEqual([])
+    expect(status.faces[0]?.resolution).toMatchObject({
+      kind: 'installed',
+      family: 'HelveticaNeueLT'
+    })
+  })
+
+  test('never draws an unrelated installed family', async () => {
+    const { manager, reads } = hostWithHelvetica()
+    expect(await manager.loadFont('Helvetica Now', 'Regular')).toBeNull()
+    expect(reads).not.toContain('HelveticaNeueLT|Regular')
+  })
 })

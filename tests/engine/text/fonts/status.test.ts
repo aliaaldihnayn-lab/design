@@ -35,6 +35,7 @@ describe('documentFontStatus', () => {
           source: 'bundled',
           substituteFamily: null,
           reason: null,
+          resolution: null,
           nodeIds: [expect.any(String)],
           nodeNames: ['Title']
         }
@@ -82,6 +83,7 @@ describe('documentFontStatus', () => {
         source: null,
         substituteFamily: 'Inter',
         reason: null,
+        resolution: null,
         nodeIds: [node.id],
         nodeNames: ['Unavailable label']
       }
@@ -117,6 +119,7 @@ describe('documentFontStatus', () => {
         source: null,
         substituteFamily: 'Example Sans',
         reason: null,
+        resolution: null,
         nodeIds: [node.id],
         nodeNames: ['Mixed text']
       },
@@ -128,6 +131,7 @@ describe('documentFontStatus', () => {
         source: null,
         substituteFamily: null,
         reason: null,
+        resolution: null,
         nodeIds: [node.id],
         nodeNames: ['Mixed text']
       }
@@ -160,6 +164,7 @@ describe('documentFontStatus', () => {
         source: null,
         substituteFamily: 'Inter',
         reason: 'unsupported-format',
+        resolution: null,
         nodeIds: [node.id],
         nodeNames: ['Chinese label']
       }

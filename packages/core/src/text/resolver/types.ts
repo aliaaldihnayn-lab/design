@@ -8,7 +8,14 @@ export type FontResolutionListener = (
   snapshot: FontResolutionSnapshot
 ) => void
 
-export type FontCandidateSource = 'registered' | 'local' | 'cache' | 'remote' | 'fallback'
+/** `stand-in` is the open font drawn in place of a family no free source has. */
+export type FontCandidateSource =
+  | 'registered'
+  | 'local'
+  | 'cache'
+  | 'remote'
+  | 'stand-in'
+  | 'fallback'
 
 export interface FontResolutionCandidate {
   id: string

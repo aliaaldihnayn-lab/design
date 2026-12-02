@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 import { useI18n } from '@lawha/vue/i18n'
 
+import { openMissingFontsDialog } from '@/app/editor/fonts/missing'
 import { useDocumentFontStatus } from '@/app/editor/fonts/status'
 import Tip from '@/components/ui/overlay/Tip.vue'
 
@@ -35,6 +36,14 @@ const issues = computed(() => status.value.issues)
         @click="selectAffectedNodes"
       >
         {{ fonts.selectAffectedLayers }}
+      </button>
+      <button
+        type="button"
+        data-test-id="font-status-replace"
+        class="shrink-0 rounded px-1.5 py-0.5 font-medium text-warning-action transition-colors hover:bg-warning/20"
+        @click="openMissingFontsDialog()"
+      >
+        {{ fonts.replaceFonts }}
       </button>
       <button
         type="button"

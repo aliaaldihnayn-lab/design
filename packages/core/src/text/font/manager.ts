@@ -9,6 +9,7 @@ import {
   namesWeight,
   normalizeFontFamily,
   parseFontStyle,
+  standardStyleName,
   styleToWeight
 } from '@lawha/scene-graph/font-style'
 
@@ -19,6 +20,7 @@ import { FamilyFaceCatalog, type HostFontFamily } from '#core/text/font/catalog'
 import { fontFaceRenderFamily, type FamilyFace } from '#core/text/font/faces'
 import { loadHarfBuzz } from '#core/text/font/harfbuzz'
 import { LocalFonts } from '#core/text/font/local'
+import { matchFontFamily, requestedFace } from '#core/text/font/match'
 import { sameFontFile, SharedReads, withHarfBuzz } from '#core/text/font/reads'
 import {
   UnsupportedFontFormatError,
@@ -26,6 +28,7 @@ import {
   type FontFamilyOption,
   type FontInfo,
   type FontLoadedSource,
+  type FontResolution,
   type FontUnavailableReason,
   type HostFontLoader,
   type LocalFontAccessState
@@ -42,7 +45,7 @@ import {
 import { sfntFont } from '#core/text/font/woff2'
 import { collectGraphFontKeys } from '#core/text/requirements/collect'
 import { normalizedCoverageText, WebFontResolver } from '#core/text/web-font/resolver'
-import type { WebFontFetch, WebFontProviderId } from '#core/text/web-font/resolver'
+import type { ResolvedWebFont, WebFontFetch, WebFontProviderId } from '#core/text/web-font/resolver'
 
 export type { BundledFontLocator } from '#core/text/font/bundled'
 
@@ -50,6 +53,8 @@ export class FontManager {
   private loadedFamilies = new Map<string, ArrayBuffer>()
   private loadedFamilySources = new Map<string, FontLoadedSource>()
   private unavailableFaces = new Map<string, FontUnavailableReason>()
+  /** How faces loaded under another name than their own came to be drawn, by `family|style`. */
+  private faceResolutions = new Map<string, FontResolution>()
   private supplementalFamilyData = new Map<string, ArrayBuffer[]>()
   /** The name each file of a family loaded from several files is registered under. */
   private fileFamilies = new Map<ArrayBuffer, string>()
@@ -295,12 +300,51 @@ export class FontManager {
     )
   }
 
-  /** The face installed on this machine, from the host or the browser's local fonts. */
+  /**
+   * The face installed on this machine, from the host or the browser's local fonts: by its own
+   * name, else the installed face another spelling of its family names ("Helvetica Neue LT" for
+   * an installed "HelveticaNeueLT"), registered under the name the document gave.
+   */
   private async loadInstalledFont(family: string, style: string): Promise<ArrayBuffer | null> {
     const hostBuffer = await this.loadHostFont(family, style)
     if (hostBuffer) return this.registerAndCache(family, style, hostBuffer, 'local')
     const localBuffer = await this.localFonts.read(family, style)
-    return localBuffer ? this.registerAndCache(family, style, localBuffer, 'local') : null
+    if (localBuffer) return this.registerAndCache(family, style, localBuffer, 'local')
+    return this.loadMatchedInstalledFont(family, style)
+  }
+
+  private async loadMatchedInstalledFont(
+    family: string,
+    style: string
+  ): Promise<ArrayBuffer | null> {
+    await this.localFonts.listIfGranted()
+    const match = this.faces.matchInstalled(family, style)
+    if (!match) return null
+    const { face } = match
+    const data =
+      (await this.loadHostFont(face.family, face.style)) ??
+      (await this.localFonts.read(face.family, face.style))
+    if (!data) return null
+    const wanted = requestedFace(family, style, parseFontStyle(style))
+    const registered = this.registerAndCache(family, style, data, 'local')
+    this.faceResolutions.set(`${family}|${style}`, {
+      kind: 'installed',
+      family: face.family,
+      style: face.style,
+      match: match.kind,
+      sameFace: match.byFaceName || (face.weight === wanted.weight && face.italic === wanted.italic)
+    })
+    return registered
+  }
+
+  /** The installed families, from the host's catalogue and the browser's local fonts. */
+  installedFamilies(): string[] {
+    return this.faces.installedFamilies()
+  }
+
+  /** How a face came to be drawn when not by its own name; null when it was, or is not loaded. */
+  fontResolution(family: string, style: string): FontResolution | null {
+    return this.faceResolutions.get(`${family}|${style}`) ?? null
   }
 
   private async loadBundledFont(family: string, style: string): Promise<ArrayBuffer | null> {
@@ -344,27 +388,96 @@ export class FontManager {
       const requestedCharacters = normalizedCoverageText(
         `${coverage ? Array.from(coverage).join('') : ''}${characters}`
       )
-      const normalized = normalizeFontFamily(family)
-      const families = normalized === family ? [family] : [family, normalized]
-      const resolved = await this.webFonts.fetchFont(families, style, requestedCharacters, signal)
+      const { resolved, listed } = await this.fetchWebFont(
+        family,
+        style,
+        requestedCharacters,
+        signal
+      )
       if (!resolved || resolved.buffers.length === 0) return null
       const primary = resolved.buffers[0]
+      const fetchedStyle = listed?.style ?? style
       // Providers serve faces by weight; a named face comes only from a variable file that has it.
-      if (!namesWeight(style) && !hasNamedInstance(primary, style)) return null
-      await this.writeDownloadedFont(family, style, primary, requestedCharacters)
-      const registered = this.registerAndCache(family, style, primary, resolved.provider)
-      const loadedCoverage = this.remoteCoverage.get(`${family}|${style}`) ?? new Set<string>()
-      for (const character of requestedCharacters) loadedCoverage.add(character)
-      this.remoteCoverage.set(`${family}|${style}`, loadedCoverage)
-      for (const supplemental of resolved.buffers.slice(1)) {
-        this.registerSupplemental(family, style, supplemental)
-      }
-      return registered
+      if (!namesWeight(fetchedStyle) && !hasNamedInstance(primary, fetchedStyle)) return null
+      return await this.registerDownloaded(family, style, resolved, listed, requestedCharacters)
     } catch (e) {
       if (signal?.aborted) throw e
       console.warn(`Web font fetch failed for "${family}" ${style}:`, e)
       return null
     }
+  }
+
+  /** Keeps and registers a downloaded face under the name asked for, with the characters it has. */
+  private async registerDownloaded(
+    family: string,
+    style: string,
+    resolved: ResolvedWebFont,
+    listed: { family: string; style: string } | null,
+    characters: string
+  ): Promise<ArrayBuffer | null> {
+    const primary = resolved.buffers.at(0)
+    if (!primary) return null
+    const shards = resolved.buffers.slice(1)
+    await this.writeDownloadedFont(family, style, primary, characters)
+    const registered = this.registerAndCache(family, style, primary, resolved.provider)
+    if (listed) {
+      this.faceResolutions.set(`${family}|${style}`, {
+        kind: 'downloaded',
+        family: listed.family,
+        style: listed.style,
+        provider: resolved.provider
+      })
+    }
+    const loadedCoverage = this.remoteCoverage.get(`${family}|${style}`) ?? new Set<string>()
+    for (const character of characters) loadedCoverage.add(character)
+    this.remoteCoverage.set(`${family}|${style}`, loadedCoverage)
+    for (const shard of shards) this.registerSupplemental(family, style, shard)
+    return registered
+  }
+
+  /**
+   * The files of a face from the enabled providers: by its own name, else the family a
+   * provider's catalogue lists for another spelling of it ("OpenSans-SemiBold" is its "Open Sans"
+   * at 600), which `listed` then names.
+   */
+  private async fetchWebFont(
+    family: string,
+    style: string,
+    characters: string,
+    signal?: AbortSignal
+  ): Promise<{
+    resolved: ResolvedWebFont | null
+    listed: { family: string; style: string } | null
+  }> {
+    const normalized = normalizeFontFamily(family)
+    const families = normalized === family ? [family] : [family, normalized]
+    const resolved = await this.webFonts.fetchFont(families, style, characters, signal)
+    if (resolved) return { resolved, listed: null }
+    const listed = await this.listedWebFamily(family, style)
+    if (!listed) return { resolved: null, listed: null }
+    return {
+      resolved: await this.webFonts.fetchFont([listed.family], listed.style, characters, signal),
+      listed
+    }
+  }
+
+  /**
+   * The family an enabled provider's catalogue lists for another spelling of `family`, and the
+   * style its name asks for; null when none lists it, or lists it by that very name.
+   */
+  private async listedWebFamily(
+    family: string,
+    style: string
+  ): Promise<{ family: string; style: string } | null> {
+    for (const provider of this.enabledOnlineFontProviders()) {
+      const listed = matchFontFamily(family, await this.webFonts.listFamilies(provider), {
+        fuzzy: false
+      })
+      if (!listed || listed.family === family) continue
+      const face = requestedFace(family, style, parseFontStyle(style))
+      return { family: listed.family, style: faceLoadKey(face.weight, face.italic) }
+    }
+    return null
   }
 
   loadFont(
@@ -410,6 +523,11 @@ export class FontManager {
     )
   }
 
+  /** Loads the open font drawn in place of a family no free source has; null when it has none. */
+  loadStandInFont(family: string, style = 'Regular'): Promise<ArrayBuffer | null> {
+    return withHarfBuzz(this.loadStandIn(family, style))
+  }
+
   /**
    * The open font that draws a family nobody may ship, made to the family's widths and line box,
    * under the family's own name, so text is laid out and drawn alike wherever it is read from.
@@ -417,20 +535,42 @@ export class FontManager {
   private async loadStandIn(family: string, style: string): Promise<ArrayBuffer | null> {
     const standIn = fontStandIn(family)
     if (!standIn) return null
-    if (standIn.metricCompatible) {
-      // Its open twin has the family's own widths and line box, so it is drawn as it is.
-      const twin = await this.loadRemoteFont(standIn.metricCompatible, style).catch(() => null)
-      if (twin) return this.registerAndCache(family, style, twin.slice(0), 'stand-in')
+    const face = requestedFace(family, style, parseFontStyle(style))
+    const twinStyle = standardStyleName(face.weight, face.italic)
+    // Its open twin has the family's own widths and line box, so it is drawn as it is; an open
+    // family of its design is drawn as it is too.
+    for (const twinFamily of [standIn.metricCompatible, standIn.similar]) {
+      if (!twinFamily) continue
+      const twin = await this.loadRemoteFont(twinFamily, twinStyle).catch(() => null)
+      if (twin) return this.registerStandIn(family, style, twin.slice(0), twinFamily)
     }
     try {
       const file = await this.fetchBundledFont(standIn.file)
       if (!file) return null
-      const font = standInFont(await sfntFont(file), standIn)
-      return font ? this.registerAndCache(family, style, font, 'stand-in') : null
+      const font = standIn.similar
+        ? await sfntFont(file)
+        : standInFont(await sfntFont(file), standIn)
+      return font ? this.registerStandIn(family, style, font, standIn.family) : null
     } catch (e) {
       console.warn(`Stand-in font load failed for "${family}" ${style}:`, e)
       return null
     }
+  }
+
+  /** Registers an open font drawn in place of a family no free source has. */
+  private registerStandIn(
+    family: string,
+    style: string,
+    data: ArrayBuffer,
+    drawnFamily: string
+  ): ArrayBuffer | null {
+    const registered = this.registerAndCache(family, style, data, 'stand-in')
+    this.faceResolutions.set(`${family}|${style}`, {
+      kind: 'substituted',
+      family: drawnFamily,
+      reason: 'not-free'
+    })
+    return registered
   }
 
   /**
@@ -852,6 +992,8 @@ export class FontManager {
     source?: FontLoadedSource
   ): ArrayBuffer | null {
     const key = `${family}|${style}`
+    // Whatever drew the face before, it is drawn now by the file registered here.
+    this.faceResolutions.delete(key)
     const existing = this.loadedFamilies.get(key)
     if (existing && sameFontFile(existing, buffer)) {
       if (source) this.loadedFamilySources.set(key, source)

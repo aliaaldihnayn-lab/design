@@ -163,6 +163,8 @@ export async function ensureGraphFonts(
 ): Promise<boolean> {
   fontManager.blockNodesUntilFontsResolve(nodeIds)
   try {
+    // Fonts named otherwise than their installed family are found in the host's catalogue.
+    if (isTauri()) await getTauriFonts()
     const generationBefore = fontManager.generation()
     const fontKeys = fontManager.collectFontKeys(graph, nodeIds)
     const requirements = collectGraphFontRequirements(graph, nodeIds)
@@ -219,5 +221,6 @@ export async function loadFont(
   signal?: AbortSignal
 ): Promise<ArrayBuffer | null> {
   configureTauriFontCache()
+  if (isTauri()) await getTauriFonts()
   return fontManager.loadFont(family, style, characters, signal)
 }
