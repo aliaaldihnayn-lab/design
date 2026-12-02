@@ -22,8 +22,9 @@ async function openFontPicker(page: Page) {
   await page.getByTestId('font-picker-trigger').click()
 }
 
+/** The picker's search field, by the start of its name, which ends in "…" or "...". */
 async function searchFonts(page: Page, query: string) {
-  await page.getByRole('combobox', { name: 'Search fonts…' }).fill(query)
+  await page.getByRole('combobox', { name: /^Search fonts/ }).fill(query)
 }
 
 test('font picker selects local fonts without browser web-font access', async ({ page }) => {
