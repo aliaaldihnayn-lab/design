@@ -11,7 +11,7 @@ const stores: ReturnType<typeof createEditorStore>[] = []
 afterEach(() => {
   for (const store of stores.splice(0)) store.dispose()
   // The progress and result toasts stay up after the action; later files expect none.
-  for (const entry of [...toast.toasts.value]) toast.remove(entry.id)
+  for (const entry of toast.toasts.value.slice()) toast.remove(entry.id)
 })
 
 function imageFill(imageHash: string): Fill {
