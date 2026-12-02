@@ -92,6 +92,7 @@ import {
 } from '#core/tools/publisher'
 import {
   getComponents,
+  findLayers,
   getCurrentPage,
   getFontStatus,
   getPageTree,
@@ -248,6 +249,7 @@ export const EXTENDED_TOOLS: ToolDef[] = [
   listPages,
   selectNodes,
   queryNodes,
+  findLayers,
   getComponents,
   listLibraries,
   insertLibraryComponent,
