@@ -1,8 +1,9 @@
 import { useEditorCommands, type EditorCommandId } from '@lawha/vue/editor/commands'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import { isArrangeCommand, runArrange } from '@/app/editor/selection/arrange'
 import { clearRecentFiles, forgetRecentFile, recentLocalFileAt } from '@/app/recent-files'
-import { runFocusedCommand } from '@/app/shell/commands/focused'
+import { onCanvasSelection, runFocusedCommand } from '@/app/shell/commands/focused'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
 import { watchNativeMenuFeatures } from '@/app/shell/menu/features'
@@ -107,6 +108,11 @@ export function useEditorMenu() {
     const pluginAction = plugins.nativeAction(id)
     if (pluginAction) {
       pluginAction()
+      return
+    }
+    // Arrange answers an instance's own layers with the reason, as its keys do.
+    if (isArrangeCommand(id)) {
+      onCanvasSelection(() => runArrange(store, id))()
       return
     }
     if (COMMAND_MENU_IDS.has(id as EditorCommandId)) {

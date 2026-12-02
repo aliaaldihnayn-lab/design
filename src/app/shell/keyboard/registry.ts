@@ -13,6 +13,7 @@ import {
   copySelectionProperties,
   pasteClipboardProperties
 } from '@/app/editor/clipboard/properties'
+import { runArrange } from '@/app/editor/selection/arrange'
 import { requestRenameSelection } from '@/app/editor/selection/rename-dialog'
 import { TOOL_SHORTCUTS } from '@/app/editor/session'
 import { openSettingsDialog } from '@/app/settings/dialog'
@@ -50,6 +51,24 @@ function commandShortcuts(...commands: EditorCommandId[]): ShortcutDefinition[] 
   return commands.flatMap((command) => {
     const shortcut = commandShortcut(command)
     return shortcut ? [shortcut] : []
+  })
+}
+
+/**
+ * Arrange runs even while its menu items are off for an instance's own layers, so the key says
+ * why nothing moved and how to move them.
+ */
+function arrangeShortcuts(): ShortcutDefinition[] {
+  return (
+    [
+      'selection.bringForward',
+      'selection.bringToFront',
+      'selection.sendBackward',
+      'selection.sendToBack'
+    ] as const
+  ).flatMap((command) => {
+    const keys = editorCommandMetadata(command).keybinding
+    return keys ? [{ id: command, keys, run: ({ store }) => runArrange(store, command) }] : []
   })
 }
 
@@ -382,12 +401,7 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       keys: 'Alt+Shift+KeyA',
       run: ({ actions }) => actions.removeAutoLayout()
     },
-    ...commandShortcuts(
-      'selection.bringForward',
-      'selection.bringToFront',
-      'selection.sendBackward',
-      'selection.sendToBack'
-    ),
+    ...arrangeShortcuts(),
     { id: 'delete-backspace', keys: 'Backspace', run: ({ actions }) => actions.smartDelete(false) },
     { id: 'delete', keys: 'Delete', run: ({ actions }) => actions.smartDelete(false) },
     { id: 'delete-alt', keys: 'Alt+Delete', run: ({ actions }) => actions.smartDelete(true) },

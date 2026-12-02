@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "Dostęp do schowka jest zablokowany w tym kontekście przeglądarki.",
   "copiedAs": "Skopiowano jako {format}.",
   "copiedProperties": "Skopiowano właściwości.",
+  "arrangeInsideInstance": "Ta warstwa jest wewnątrz instancji {component}. Zmień jej kolejność w komponencie głównym albo odłącz instancję.",
   "pngClipboardUnavailable": "Eksport PNG do schowka nie jest dostępny w tej przeglądarce.",
   "openFileFailed": "Nie udało się otworzyć „{name}”: {error}",
   "viewDiagnostics": "Pokaż diagnostykę",

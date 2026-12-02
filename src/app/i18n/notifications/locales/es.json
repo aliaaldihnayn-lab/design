@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "El acceso al portapapeles está bloqueado en este contexto del navegador.",
   "copiedAs": "Copiado como {format}.",
   "copiedProperties": "Propiedades copiadas.",
+  "arrangeInsideInstance": "Esta capa está dentro de una instancia de {component}. Reordénala en el componente principal o desvincula la instancia.",
   "pngClipboardUnavailable": "La exportación PNG al portapapeles no está disponible en este navegador.",
   "openFileFailed": "No se pudo abrir «{name}»: {error}",
   "viewDiagnostics": "Ver diagnóstico",

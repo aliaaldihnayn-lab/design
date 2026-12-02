@@ -15,6 +15,7 @@ const {
   progress = null,
   progressLabel,
   actionLabel,
+  secondaryActionLabel,
   duration,
   copyable = false,
   copyLabel,
@@ -23,7 +24,7 @@ const {
   ui
 } = defineProps<ToastProps>()
 
-const emit = defineEmits<{ close: []; action: [] }>()
+const emit = defineEmits<{ close: []; action: []; secondaryAction: [] }>()
 
 const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 const state = computed(() => toastProgressState(progress))
@@ -37,6 +38,7 @@ const styles = computed(() => {
     count: theme.count({ class: ui?.count }),
     progress: theme.progress({ class: ui?.progress }),
     action: theme.action({ class: ui?.action }),
+    actions: theme.actions({ class: ui?.actions }),
     control: theme.control({ class: ui?.control })
   }
 })
@@ -74,8 +76,26 @@ const styles = computed(() => {
         :class="styles.progress"
       />
       <slot />
+      <!-- Two ways forward sit under the message, so a long one keeps its width. -->
+      <div
+        v-if="actionLabel && secondaryActionLabel"
+        data-slot="toast-actions"
+        :class="styles.actions"
+      >
+        <button type="button" :class="styles.action" @click="emit('action')">
+          {{ actionLabel }}
+        </button>
+        <button type="button" :class="styles.action" @click="emit('secondaryAction')">
+          {{ secondaryActionLabel }}
+        </button>
+      </div>
     </div>
-    <button v-if="actionLabel" type="button" :class="styles.action" @click="emit('action')">
+    <button
+      v-if="actionLabel && !secondaryActionLabel"
+      type="button"
+      :class="styles.action"
+      @click="emit('action')"
+    >
       {{ actionLabel }}
     </button>
     <template v-if="copyable">

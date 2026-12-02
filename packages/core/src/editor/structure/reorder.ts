@@ -4,9 +4,11 @@ import { TRANSFORM_FIELDS } from '@lawha/scene-graph/fields'
 import { createsComponentCycle } from '@lawha/scene-graph/instances'
 
 import { assertNodeEditable } from '#core/editor/capabilities'
-import { prepareSlotEdits } from '#core/editor/components/slots'
+import { acceptsChildren, prepareSlotEdits } from '#core/editor/components/slots'
 import type { EditorContext } from '#core/editor/types'
 import { computeLayout } from '#core/layout'
+
+import { arrangeRefusal, zOrderedChildIds, type ZOrderMove } from './z-order'
 
 export function createStructureReorderActions(ctx: EditorContext) {
   function doReorderChild(nodeId: string, parentId: string, insertIndex: number) {
@@ -127,10 +129,7 @@ export function createStructureReorderActions(ctx: EditorContext) {
     })
   }
 
-  function moveSelectionInZOrder(
-    label: string,
-    reorder: (childIds: readonly string[], selectedIds: ReadonlySet<string>) => string[]
-  ) {
+  function moveSelectionInZOrder(label: string, move: ZOrderMove) {
     const selectedIds = ctx.state.selectedIds
     for (const id of selectedIds) assertNodeEditable(ctx.graph, id)
     const parentIds = new Set<string>()
@@ -139,78 +138,50 @@ export function createStructureReorderActions(ctx: EditorContext) {
       if (parentId) parentIds.add(parentId)
     }
 
+    const refusal = [...selectedIds]
+      .map((id) => arrangeRefusal(ctx.graph, id))
+      .find((found) => found !== null)
+    // Front ends say why, and offer the main component or detaching the instance.
+    if (refusal) ctx.emitEditorEvent('arrange:refused', refusal)
+
     const before = new Map<string, string[]>()
     const after = new Map<string, string[]>()
     for (const parentId of parentIds) {
+      // As in Figma, an instance's own layers keep the component's order; slots are its content.
+      if (!acceptsChildren(ctx, parentId)) continue
       const childIds = ctx.graph.getNode(parentId)?.childIds
       if (!childIds) continue
-      const next = reorder(childIds, selectedIds)
+      const next = zOrderedChildIds(childIds, selectedIds, move)
       if (next.every((id, index) => id === childIds[index])) continue
       before.set(parentId, [...childIds])
       after.set(parentId, next)
-      applyChildOrder(parentId, next)
     }
     if (after.size === 0) return
 
-    ctx.undo.push({
-      label,
-      forward: () => {
-        for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
-      },
-      inverse: () => {
-        for (const [parentId, childIds] of before) applyChildOrder(parentId, childIds)
-      }
+    // One step: a slot the instance did not own yet is claimed first, so the new order is its own.
+    ctx.undo.runBatch(label, () => {
+      if (!prepareSlotEdits(ctx, after.keys())) return
+      for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
+      ctx.undo.push({
+        label,
+        forward: () => {
+          for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
+        },
+        inverse: () => {
+          for (const [parentId, childIds] of before) applyChildOrder(parentId, childIds)
+        }
+      })
     })
   }
 
-  function moveAdjacent(
-    childIds: readonly string[],
-    selectedIds: ReadonlySet<string>,
-    direction: 'forward' | 'backward'
-  ) {
-    const result = [...childIds]
-    const start = direction === 'forward' ? result.length - 2 : 1
-    const end = direction === 'forward' ? -1 : result.length
-    const step = direction === 'forward' ? -1 : 1
-    for (let index = start; index !== end; index += step) {
-      const neighborIndex = index - step
-      const current = result[index]
-      const neighbor = result[neighborIndex]
-      if (current && neighbor && selectedIds.has(current) && !selectedIds.has(neighbor)) {
-        result[index] = neighbor
-        result[neighborIndex] = current
-      }
-    }
-    return result
-  }
-
-  function bringForward() {
-    moveSelectionInZOrder('Bring forward', (childIds, selectedIds) =>
-      moveAdjacent(childIds, selectedIds, 'forward')
-    )
-  }
-
-  function sendBackward() {
-    moveSelectionInZOrder('Send backward', (childIds, selectedIds) =>
-      moveAdjacent(childIds, selectedIds, 'backward')
-    )
-  }
-
-  function bringToFront() {
-    moveSelectionInZOrder('Bring to front', (childIds, selectedIds) => [
-      ...childIds.filter((id) => !selectedIds.has(id)),
-      ...childIds.filter((id) => selectedIds.has(id))
-    ])
-  }
-
-  function sendToBack() {
-    moveSelectionInZOrder('Send to back', (childIds, selectedIds) => [
-      ...childIds.filter((id) => selectedIds.has(id)),
-      ...childIds.filter((id) => !selectedIds.has(id))
-    ])
-  }
+  const bringForward = () => moveSelectionInZOrder('Bring forward', 'forward')
+  const sendBackward = () => moveSelectionInZOrder('Send backward', 'backward')
+  const bringToFront = () => moveSelectionInZOrder('Bring to front', 'front')
+  const sendToBack = () => moveSelectionInZOrder('Send to back', 'back')
 
   return {
+    /** Why Arrange leaves `nodeId` in place, or null when it moves it. */
+    arrangeRefusal: (nodeId: string) => arrangeRefusal(ctx.graph, nodeId),
     reorderInAutoLayout,
     setChildOrder,
     reorderChildWithUndo,

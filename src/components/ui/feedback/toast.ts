@@ -28,6 +28,8 @@ export interface ToastProps {
   progressLabel?: string
   /** Renders an inline action that emits `action` when pressed. */
   actionLabel?: string
+  /** Renders a second action after the first, which emits `secondaryAction` when pressed. */
+  secondaryActionLabel?: string
   /** Milliseconds before auto-dismissal; 0 keeps a reported-progress toast open. */
   duration?: number
   copyable?: boolean

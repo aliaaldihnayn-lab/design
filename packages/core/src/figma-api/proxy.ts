@@ -420,6 +420,10 @@ export class FigmaNodeProxy {
     )
     prepareSlotMove(this[INTERNAL_GRAPH], this[INTERNAL_ID], child[INTERNAL_ID], 'appendChild')
     this._reparentAndFit(child[INTERNAL_ID])
+    // A child already here moves to the end, on top of its siblings, as in Figma.
+    const siblings = this[INTERNAL_GRAPH].getNode(this[INTERNAL_ID])?.childIds ?? []
+    if (siblings.at(-1) !== child[INTERNAL_ID])
+      this[INTERNAL_GRAPH].insertChildAt(child[INTERNAL_ID], this[INTERNAL_ID], siblings.length)
   }
 
   /**

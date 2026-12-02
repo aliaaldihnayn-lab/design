@@ -31,6 +31,7 @@ import type { ConnectorTarget } from '#core/editor/connectors/attach'
 import type { PixelOverlay, PixelToolSettings } from '#core/editor/pixels/types'
 import type { SnappingPreferences } from '#core/editor/preferences'
 import type { ShaderRasterizer } from '#core/editor/shaders/types'
+import type { ArrangeRefusal } from '#core/editor/structure/z-order'
 import type { CanvasView, EditorRestrictions } from '#core/editor/views/types'
 import type { RotationPreview, ShapeHandleKind } from '#core/geometry'
 import type { IconProvider } from '#core/icons/provider'
@@ -257,6 +258,8 @@ export interface EditorEvents extends SceneGraphEvents {
   'page:changed': (pageId: string, previousPageId: string) => void
   'guides:changed': (ownerId: string, guides: readonly CanvasGuide[]) => void
   'clipboard:images-missing': (resolution: ClipboardImageResolution) => void
+  /** Arrange left one of an instance's own layers in place, as Figma does. */
+  'arrange:refused': (refusal: ArrangeRefusal) => void
   'font:resolution-changed': (event: FontResolutionEvent, snapshot: FontResolutionSnapshot) => void
   /** A font face finished loading, however it was asked for. */
   'font:loaded': (family: string, style: string) => void

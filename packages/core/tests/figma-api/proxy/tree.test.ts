@@ -26,6 +26,23 @@ describe('tree operations', () => {
     expect(parent.children.map((c) => c.id)).toEqual([a.id, c.id, b.id])
   })
 
+  // Figma's documented idiom for bringing a layer to the front: appending moves an existing child.
+  test('appendChild moves a child already in the parent to the top', () => {
+    const api = createAPI()
+    const parent = api.createFrame()
+    const [a, b, c] = [api.createRectangle(), api.createRectangle(), api.createRectangle()]
+    for (const child of [a, b, c]) parent.appendChild(child)
+    parent.appendChild(a)
+    expect(parent.children.map((child) => child.id)).toEqual([b.id, c.id, a.id])
+
+    const page = api.currentPage
+    const top = api.createRectangle()
+    const below = api.createRectangle()
+    page.appendChild(top)
+    expect(page.children.at(-1)?.id).toBe(top.id)
+    expect(page.children.map((child) => child.id)).toContain(below.id)
+  })
+
   test('remove deletes node', () => {
     const api = createAPI()
     const frame = api.createFrame()

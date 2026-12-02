@@ -20,6 +20,7 @@ const { common, settings } = useI18n()
       :progress="t.progress"
       :progress-label="t.progressLabel"
       :action-label="t.action?.label"
+      :secondary-action-label="t.secondaryAction?.label"
       :duration="toastDuration(t)"
       :copyable="t.variant !== 'default'"
       :copy-label="common.copyMessage"
@@ -27,6 +28,7 @@ const { common, settings } = useI18n()
       :close-label="common.close"
       @close="toast.remove(t.id)"
       @action="t.action?.run()"
+      @secondary-action="t.secondaryAction?.run()"
     />
     <ToastViewport
       :label="`${settings.notifications} (F8)`"

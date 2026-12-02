@@ -28,6 +28,12 @@ export function useSelectionCapabilities() {
     return nodes.length > 0 && nodes.every((node) => canMakeBooleanSourceNode(node, editor.graph))
   })
 
+  // Arrange has nothing to move when every selected layer is one of an instance's own.
+  const canArrange = useSceneComputed(
+    () =>
+      hasSelection.value && [...selectedIds.value].some((id) => editor.arrangeRefusal(id) === null)
+  )
+
   return {
     selectedIds,
     selectedNode,
@@ -47,8 +53,8 @@ export function useSelectionCapabilities() {
     canDetachIcon: computed(() => selection.isIcon.value),
     canWrapInAutoLayout: computed(() => hasSelection.value),
     canToggleMask: computed(() => hasSelection.value),
-    canBringToFront: computed(() => hasSelection.value),
-    canSendToBack: computed(() => hasSelection.value),
+    canBringToFront: canArrange,
+    canSendToBack: canArrange,
     canToggleVisibility: computed(() => hasSelection.value),
     canToggleLock: computed(() => hasSelection.value),
     canFlip: computed(() => hasSelection.value),
