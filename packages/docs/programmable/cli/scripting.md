@@ -177,6 +177,8 @@ Layer features Figma's API has no member for:
 - `lawha.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` and the `Stroke` pair read and set a paint's color in OkHCL, `{ h, c, l, a? }`; its RGB follows in the document's color space.
 - `lawha.exposeInstanceSwap(instances, candidates, name?)` exposes swapping those instances as one instance swap property offering the candidate components, and returns the layer that holds it.
 - `lawha.getFontStatus()` reports whether the current page's fonts are available: the faces asked for, where each loaded from, substitutions, and the layers affected.
+- `lawha.getMissingFonts()` lists the current page's faces that are not drawn in their own font, with what draws each instead and why (another spelling installed, a download, or an open stand-in for a commercial family), the layers set in it, and families to replace it with.
+- `lawha.replaceFont(from, to, { style?, scope? })` sets `to` wherever text is set in `from` on every page (or only the current one with `scope: 'page'`), in ranges too, keeping each weight and slant.
 
 ## Supported API surface
 

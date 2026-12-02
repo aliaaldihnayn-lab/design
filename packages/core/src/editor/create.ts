@@ -67,6 +67,7 @@ import { createStoryActions } from './stories'
 import { createStructureActions } from './structure'
 import { createTextActions } from './text'
 import { createPendingTextLayout } from './text/pending-layout'
+import { createFontReplaceActions } from './text/replace-font'
 import { createTextSelectionStyle } from './text/selection-style'
 import { createFigJamTextActions } from './text/typeface'
 import type {
@@ -333,6 +334,7 @@ export function createEditor(options?: EditorOptions) {
   const stickies = createStickyActions(ctx, nodes)
   const shapesWithText = createShapeWithTextActions(ctx, nodes)
   const figJamText = createFigJamTextActions(ctx, nodes, { ...stickies, ...shapesWithText })
+  const fontReplace = createFontReplaceActions(ctx)
   const figJamColors = createFigJamColorActions(ctx, nodes)
   const statuses = createStatusActions(ctx)
   const stories = createStoryActions(ctx)
@@ -527,6 +529,7 @@ export function createEditor(options?: EditorOptions) {
     ...stickies,
     ...shapesWithText,
     ...figJamText,
+    ...fontReplace,
     ...figJamColors,
     statusWorkflow: statuses.statusWorkflow,
     getShownStatus: statuses.getShownStatus,

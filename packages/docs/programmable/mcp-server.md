@@ -231,6 +231,7 @@ Settings tools never expose credentials, AI models, MCP connections, storage, or
 | `list_fonts`           | List fonts used in the current page                                                                                         |
 | `list_available_fonts` | List font families the current host can render                                                                              |
 | `get_font_status`      | Report requested faces, loaded sources, active substitutions, why an installed face could not be loaded, and affected nodes |
+| `list_missing_fonts`   | List faces not drawn in their own font, what draws each and why, affected nodes, and replacement suggestions                |
 | `page_bounds`          | Get bounding box of all objects on the current page                                                                         |
 | `node_bounds`          | Get bounding box of a node                                                                                                  |
 | `node_ancestors`       | Get ancestor chain of a node                                                                                                |
@@ -272,6 +273,7 @@ Settings tools never expose credentials, AI models, MCP connections, storage, or
 | `set_text`            | Set text content of a `TEXT` node                                                                                                                                |
 | `set_font`            | Set font family and weight                                                                                                                                       |
 | `set_font_range`      | Set font properties on a character range                                                                                                                         |
+| `replace_font`        | Replace a font family wherever text is set in it, on every page or one, keeping weights                                                                          |
 | `set_text_resize`     | Set text auto-resize mode (fixed/auto-width/auto-height)                                                                                                         |
 | `set_visible`         | Show or hide a node                                                                                                                                              |
 | `set_blend`           | Set blend mode                                                                                                                                                   |

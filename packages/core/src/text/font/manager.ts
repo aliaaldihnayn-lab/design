@@ -337,6 +337,11 @@ export class FontManager {
     return registered
   }
 
+  /** The installed families, from the host's catalogue and the browser's local fonts. */
+  installedFamilies(): string[] {
+    return this.faces.installedFamilies()
+  }
+
   /** How a face came to be drawn when not by its own name; null when it was, or is not loaded. */
   fontResolution(family: string, style: string): FontResolution | null {
     return this.faceResolutions.get(`${family}|${style}`) ?? null

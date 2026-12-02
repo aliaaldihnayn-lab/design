@@ -123,6 +123,11 @@ export class FamilyFaceCatalog {
     return match && match.face.family !== family ? match : null
   }
 
+  /** The installed families, by the names they are loaded by. */
+  installedFamilies(): string[] {
+    return this.installedIndex().families()
+  }
+
   /** Every installed face, by every name its font gives it, as the host or browser lists them. */
   private installedIndex(): FontNameIndex<NamedFontFace> {
     const local = this.sources.localFonts()

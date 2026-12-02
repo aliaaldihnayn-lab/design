@@ -74,3 +74,19 @@ export const listAvailableFonts = defineTool({
     return { count: families.length, fonts: families }
   }
 })
+
+export const listMissingFonts = defineTool({
+  name: 'list_missing_fonts',
+  description:
+    'List the font faces on the current page that are not drawn in their own font: each with ' +
+    'its status (substituted or unresolved), the family drawing it instead and why (another ' +
+    'spelling installed, a download, or an open stand-in for a commercial family), the affected ' +
+    'node IDs, and families to replace it with, likeliest first. Use replace_font to replace one.',
+  execution: { kind: 'sync', mutation: 'none' },
+  exposure: { webmcp: false },
+  input: v.strictObject({}),
+  execute: (figma) => {
+    const fonts = new LawhaAPI(figma).getMissingFonts()
+    return { count: fonts.length, fonts }
+  }
+})

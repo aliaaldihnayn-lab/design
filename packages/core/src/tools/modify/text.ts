@@ -275,3 +275,34 @@ export const setTextProperties = defineTool({
     return { id: args.id, updated }
   }
 })
+
+export const replaceFont = defineTool({
+  name: 'replace_font',
+  description:
+    'Replace a font family wherever text is set in it, as the Missing fonts dialog does: the ' +
+    "text's own family and every character range's, keeping each one's weight and slant. " +
+    'Replaces across every page unless scope is "page". list_missing_fonts suggests families.',
+  execution: { kind: 'sync', mutation: 'document' },
+  input: v.strictObject({
+    from: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description('Family to replace, as the text names it')
+    ),
+    to: v.pipe(v.string(), v.minLength(1), v.description('Family to set instead')),
+    style: v.optional(
+      v.pipe(v.string(), v.description('Only text in this face of the family, such as "Bold"'))
+    ),
+    scope: v.optional(
+      v.pipe(v.picklist(['document', 'page']), v.description('Every page (default) or this page'))
+    )
+  }),
+  execute: (figma, { from, to, style, scope }) => {
+    try {
+      const result = new LawhaAPI(figma).replaceFont(from, to, { style, scope })
+      return { replaced: result.nodeIds.length, ranges: result.ranges, nodeIds: result.nodeIds }
+    } catch (error) {
+      return toolFailure(error)
+    }
+  }
+})

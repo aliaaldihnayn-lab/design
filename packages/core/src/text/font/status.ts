@@ -29,6 +29,20 @@ export interface DocumentFontFaceStatus {
   nodeNames: string[]
 }
 
+/** A face not drawn in its own font, as `lawha.getMissingFonts()` and `list_missing_fonts` report it. */
+export interface MissingFont {
+  family: string
+  /** The face's name, as its text names it. */
+  style: string
+  status: Exclude<FontFaceStatus, 'available'>
+  /** The family that draws it instead, if any. */
+  drawnWith: string | null
+  resolution: FontResolution | null
+  nodeIds: string[]
+  /** Families to replace it with, likeliest first. */
+  suggestions: string[]
+}
+
 export interface DocumentFontStatus {
   faithful: boolean
   faces: DocumentFontFaceStatus[]
