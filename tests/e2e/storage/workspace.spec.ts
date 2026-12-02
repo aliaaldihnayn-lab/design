@@ -179,9 +179,13 @@ test('Save to uploads the open document to storage and lists it in the workspace
   const canvas = new CanvasHelper(page)
   await canvas.waitForInit()
 
-  // Before storage is configured, the command opens storage settings.
+  // Before any destination is set up, the command opens Settings: at Cloud in a build with Lawha
+  // Cloud, which then offers signing in, and at Storage otherwise.
   let file = await openAppMenu(page, 'File')
   await file.getByRole('menuitem', { name: 'Save to…' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings).toBeVisible()
+  await settings.getByRole('tab', { name: 'Storage', exact: true }).click()
   const panel = page.getByTestId('settings-storage-panel')
   await expect(panel).toBeVisible()
   await panel.getByRole('button', { name: /S3 storage/ }).click()
