@@ -4,7 +4,7 @@ import { TRANSFORM_FIELDS } from '@lawha/scene-graph/fields'
 import { createsComponentCycle } from '@lawha/scene-graph/instances'
 
 import { assertNodeEditable } from '#core/editor/capabilities'
-import { prepareSlotEdits } from '#core/editor/components/slots'
+import { acceptsChildren, prepareSlotEdits } from '#core/editor/components/slots'
 import type { EditorContext } from '#core/editor/types'
 import { computeLayout } from '#core/layout'
 
@@ -142,24 +142,30 @@ export function createStructureReorderActions(ctx: EditorContext) {
     const before = new Map<string, string[]>()
     const after = new Map<string, string[]>()
     for (const parentId of parentIds) {
+      // As in Figma, an instance's own layers keep the component's order; slots are its content.
+      if (!acceptsChildren(ctx, parentId)) continue
       const childIds = ctx.graph.getNode(parentId)?.childIds
       if (!childIds) continue
       const next = reorder(childIds, selectedIds)
       if (next.every((id, index) => id === childIds[index])) continue
       before.set(parentId, [...childIds])
       after.set(parentId, next)
-      applyChildOrder(parentId, next)
     }
     if (after.size === 0) return
 
-    ctx.undo.push({
-      label,
-      forward: () => {
-        for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
-      },
-      inverse: () => {
-        for (const [parentId, childIds] of before) applyChildOrder(parentId, childIds)
-      }
+    // One step: a slot the instance did not own yet is claimed first, so the new order is its own.
+    ctx.undo.runBatch(label, () => {
+      if (!prepareSlotEdits(ctx, after.keys())) return
+      for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
+      ctx.undo.push({
+        label,
+        forward: () => {
+          for (const [parentId, childIds] of after) applyChildOrder(parentId, childIds)
+        },
+        inverse: () => {
+          for (const [parentId, childIds] of before) applyChildOrder(parentId, childIds)
+        }
+      })
     })
   }
 
