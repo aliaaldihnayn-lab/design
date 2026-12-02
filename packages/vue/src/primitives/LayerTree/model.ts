@@ -12,7 +12,8 @@ import type {
   LayerNode,
   LayerOutline,
   LayerRow,
-  LayerSelectionMode
+  LayerSelectionMode,
+  LayerTreeFilter
 } from '#vue/primitives/LayerTree/context'
 
 function explicitModeIds(node: SceneNode): string[] | undefined {
@@ -47,7 +48,7 @@ function sameOutline(target: LayerOutline | undefined, source: LayerOutline | un
   return LAYER_OUTLINE_FIELDS.every((field) => toRaw(target[field]) === source[field])
 }
 
-function nodeToLayerNode(node: SceneNode): LayerNode {
+export function nodeToLayerNode(node: SceneNode): LayerNode {
   return {
     id: node.id,
     name: node.name,
@@ -198,4 +199,38 @@ export function layerSelectionForTarget(
 export function dropIndex(childIds: readonly string[], sourceId: string, index: number): number {
   const sourceIndex = childIds.indexOf(sourceId)
   return sourceIndex !== -1 && sourceIndex < index ? index - 1 : index
+}
+
+/**
+ * The rows a filter keeps. In a tree, matches and the ancestors that place them, each with only
+ * the children that lead to a match; flat, the matches alone in their order, with rows for
+ * matches on other pages built from the graph and named by their page.
+ */
+export function filterLayerItems(
+  graph: SceneGraph,
+  items: readonly LayerNode[],
+  byId: ReadonlyMap<string, LayerNode>,
+  filter: LayerTreeFilter
+): LayerNode[] {
+  if (filter.flat) {
+    return filter.matches.flatMap((id): LayerNode[] => {
+      const known = byId.get(id)
+      if (known) return [{ ...known, children: undefined }]
+      const node = graph.getNode(id)
+      if (!node) return []
+      let page = node
+      while (page.parentId && page.type !== 'CANVAS') page = graph.getNode(page.parentId) ?? page
+      return [
+        { ...nodeToLayerNode(node), pageName: page.type === 'CANVAS' ? page.name : undefined }
+      ]
+    })
+  }
+  const matches = new Set(filter.matches)
+  const keep = (nodes: readonly LayerNode[]): LayerNode[] =>
+    nodes.flatMap((node) => {
+      if (!matches.has(node.id) && !filter.context.has(node.id)) return []
+      const children = node.children ? keep(node.children) : []
+      return [{ ...node, children: children.length > 0 ? children : undefined }]
+    })
+  return keep(items)
 }

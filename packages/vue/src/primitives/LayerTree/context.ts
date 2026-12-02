@@ -48,7 +48,19 @@ export interface LayerNode {
   locked: boolean
   /** The variable modes set on the layer itself, which Figma tags its row with. */
   modeIds?: string[]
+  /** The page a filtered row is on, when that is not the current page. */
+  pageName?: string
   children?: LayerNode[]
+}
+
+/**
+ * Which layers a filter keeps: its matches, the unmatched ancestors that place them, and whether
+ * the matches are listed flat. Matches on other pages appear only in the flat list.
+ */
+export interface LayerTreeFilter {
+  matches: readonly string[]
+  context: ReadonlySet<string>
+  flat: boolean
 }
 
 export interface LayerRow {
@@ -75,6 +87,8 @@ export interface LayerTreeContext {
   items: Ref<LayerNode[]>
   expanded: Ref<string[]>
   visibleRows: ComputedRef<LayerRow[]>
+  /** The unmatched ancestors a filter shows for context, which rows draw dimmed. */
+  filterContext: ComputedRef<ReadonlySet<string>>
   treeVersion: Ref<number>
   selectedIds: ComputedRef<Set<string>>
   focused: Ref<boolean>

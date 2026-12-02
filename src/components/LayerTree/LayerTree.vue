@@ -19,6 +19,7 @@ import {
   type LayerNode,
   type LayerRow,
   type LayerSelectionMode,
+  type LayerTreeFilter,
   type LayerTreeVirtualizer
 } from '@lawha/vue/primitives/LayerTree'
 
@@ -52,7 +53,11 @@ interface LayerTreeSlotScope {
 
 defineOptions({ inheritAttrs: false })
 
-const { ui } = defineProps<{ ui?: LayerTreeUI }>()
+const { ui, filter = null } = defineProps<{
+  ui?: LayerTreeUI
+  /** What the layers filter keeps; every layer shows without one. */
+  filter?: LayerTreeFilter | null
+}>()
 
 const INDENT = 16
 const attrs = useAttrs()
@@ -63,6 +68,12 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 /** How far the rows are scrolled, for the pinned top-level row. */
 const { y: scrollTop } = useScroll(viewport)
 const rename = useInlineRename((id, name) => store.renameNode(id, name))
+
+/** Moves keyboard focus onto the first row, as the search box's Down arrow does. */
+function focusFirstRow() {
+  viewport.value?.querySelector<HTMLElement>('[role="treeitem"]')?.focus()
+}
+defineExpose({ focusFirstRow })
 
 /** Issue marks follow the canvas markers' View → Design issues toggle. */
 const issueMarks = computed(() => {
@@ -203,7 +214,7 @@ function onFocusOut(event: FocusEvent, actions: LayerTreeRootActions) {
 </script>
 
 <template>
-  <LayerTreeRoot v-slot="scope" :indent-per-level="INDENT">
+  <LayerTreeRoot v-slot="scope" :indent-per-level="INDENT" :filter="filter">
     <ContextMenuRoot :modal="false">
       <!-- The trigger covers the pinned row too, so right-clicking it opens the layer menu. -->
       <ContextMenuTrigger as-child @contextmenu="onLayerRightClick">
@@ -274,6 +285,7 @@ function onFocusOut(event: FocusEvent, actions: LayerTreeRootActions) {
                       :expanded="isExpanded"
                       :actions="actions"
                       :issue="issueMarks?.get(node.id) ?? null"
+                      :filter-context="scope.filterContext.has(node.id)"
                       :chrome="
                         chrome({
                           ...scope,

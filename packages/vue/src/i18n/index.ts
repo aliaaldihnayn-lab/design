@@ -25,6 +25,7 @@ export {
   useDesignSystemMessages,
   usePathMessages,
   useInspectMessages,
+  useLayersMessages,
   usePluginMessages,
   usePhotoMessages,
   usePrintMessages,

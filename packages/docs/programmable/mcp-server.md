@@ -224,6 +224,7 @@ Settings tools never expose credentials, AI models, MCP connections, storage, or
 | `get_current_page`     | Get the current page name and ID                                                                                            |
 | `get_node`             | Get detailed properties of a node by ID                                                                                     |
 | `find_nodes`           | Find nodes by name pattern and/or type                                                                                      |
+| `find_layers`          | Find layers as the layers panel filter does: name or pattern, kinds, fonts, fill colours, styles, appearance, and state     |
 | `get_components`       | List all components in the document                                                                                         |
 | `list_pages`           | List all pages                                                                                                              |
 | `list_variables`       | List design variables                                                                                                       |

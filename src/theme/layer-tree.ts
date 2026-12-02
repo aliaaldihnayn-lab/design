@@ -12,6 +12,7 @@ const layerTreeTheme = {
       'flex size-4 items-center justify-center rounded text-current outline-none hover:bg-white/15 focus-visible:ring-1 focus-visible:ring-panel-focus',
     actionIcon: 'size-3',
     dropIndicator: 'pointer-events-none absolute bg-accent',
+    page: 'ms-auto shrink-0 truncate text-[10px] opacity-60',
     renameRow: 'group/row relative flex w-full items-center gap-1 pr-1 text-[11px] text-surface',
     renameIcon: 'size-3 shrink-0 opacity-70',
     renameInput:
@@ -57,6 +58,10 @@ const layerTreeTheme = {
       false: {
         actionIcon: 'opacity-0 group-hover/row:opacity-70 group-focus-within/row:opacity-70'
       }
+    },
+    filterContext: {
+      true: { label: 'opacity-50', icon: 'opacity-40' },
+      false: {}
     },
     childDropTarget: {
       true: {
