@@ -124,6 +124,11 @@
       "import": "./dist/library/index.js",
       "default": "./dist/library/index.js"
     },
+    "./layers/filter": {
+      "types": "./dist/layers/filter/index.d.ts",
+      "import": "./dist/layers/filter/index.js",
+      "default": "./dist/layers/filter/index.js"
+    },
     "./lint": {
       "types": "./dist/lint/index.d.ts",
       "import": "./dist/lint/index.js",
