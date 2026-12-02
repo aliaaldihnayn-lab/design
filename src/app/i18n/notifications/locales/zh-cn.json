@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "当前浏览器环境阻止了剪贴板访问。",
   "copiedAs": "已复制为 {format}。",
   "copiedProperties": "已复制属性。",
+  "arrangeInsideInstance": "此图层位于 {component} 的实例中。请在主组件中调整顺序，或分离该实例。",
   "pngClipboardUnavailable": "此浏览器不支持将 PNG 导出到剪贴板。",
   "openFileFailed": "无法打开“{name}”：{error}",
   "viewDiagnostics": "查看诊断",

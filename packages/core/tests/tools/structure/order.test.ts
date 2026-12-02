@@ -35,14 +35,16 @@ describe('reorder_nodes', () => {
     expect(names()).toEqual(['A', 'C', 'B', 'D'])
   })
 
-  test('refuses the layers of an instance and leaves them in place', () => {
+  test('refuses the layers of an instance, naming its main component', () => {
     const { figma, frame } = setup()
     const component = figma.createComponentFromNode(frame)
     const instance = component.createInstance()
     const [first] = instance.children
 
     const result = reorderNodes.execute(figma, { ids: [first.id], to: 'front' })
-    expect(result).toHaveProperty('error')
+    // The same reason and ways forward the editor offers.
+    expect(result).toMatchObject({ instance_id: instance.id, main_component_id: component.id })
+    expect(result).toHaveProperty('error', expect.stringContaining(component.name))
     expect(instance.children.map((child) => child.name)).toEqual(['A', 'B', 'C', 'D'])
   })
 })

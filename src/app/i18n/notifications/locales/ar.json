@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "الوصول إلى الحافظة محظور في سياق هذا المتصفح.",
   "copiedAs": "تم النسخ بصيغة {format}.",
   "copiedProperties": "تم نسخ الخصائص.",
+  "arrangeInsideInstance": "هذه الطبقة داخل نسخة من {component}. غيّر ترتيبها في المكوّن الرئيسي، أو افصل النسخة.",
   "tokensLeftOut": "لم تُضمَّن في ورقة الأنماط: {names}.",
   "designTokensLeftOut": "لم تُضمَّن في رموز التصميم: {names}.",
   "designTokensImported": "رموز التصميم المستوردة: {count}.",

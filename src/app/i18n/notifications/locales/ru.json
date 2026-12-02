@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "Доступ к буферу обмена заблокирован в этом контексте браузера.",
   "copiedAs": "Скопировано как {format}.",
   "copiedProperties": "Свойства скопированы.",
+  "arrangeInsideInstance": "Этот слой находится внутри экземпляра {component}. Измените порядок в главном компоненте или отсоедините экземпляр.",
   "pngClipboardUnavailable": "Экспорт PNG в буфер обмена недоступен в этом браузере.",
   "openFileFailed": "Не удалось открыть «{name}»: {error}",
   "viewDiagnostics": "Открыть диагностику",

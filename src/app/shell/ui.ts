@@ -23,6 +23,8 @@ export interface Toast {
   /** Number of times this message has been raised since it appeared. */
   count: number
   action?: ToastAction
+  /** A second way forward, shown after `action`. */
+  secondaryAction?: ToastAction
   /** Present while a long-running operation behind this toast reports progress. */
   progress?: ProgressAmount
   /** Measurement text beside the progress bar, formatted by the producing domain. */
@@ -56,7 +58,12 @@ let nextId = 0
 let errorHandlersInitialized = false
 
 /** Returns the toast's ID, which `remove` takes, also when it merged into a visible one. */
-function push(message: string, variant: ToastVariant, action?: ToastAction): number {
+function push(
+  message: string,
+  variant: ToastVariant,
+  action?: ToastAction,
+  secondaryAction?: ToastAction
+): number {
   // Dedupe: if the same message+variant is already visible, increment
   // its repeat count instead of stacking a duplicate. Prevents the
   // cascade-on-every-frame failure mode where a single unhealthy
@@ -68,10 +75,11 @@ function push(message: string, variant: ToastVariant, action?: ToastAction): num
   if (existing) {
     existing.count += 1
     existing.action = action
+    existing.secondaryAction = secondaryAction
     return existing.id
   }
   const id = ++nextId
-  toasts.value.push({ id, message, variant, count: 1, action })
+  toasts.value.push({ id, message, variant, count: 1, action, secondaryAction })
   trim()
   return id
 }
@@ -86,7 +94,9 @@ function trim() {
 export function toastDuration(entry: Toast): number {
   if (entry.progress) return 0
   // A toast that offers an action stays long enough to reach it.
-  return entry.variant === 'error' || entry.action ? ERROR_TOAST_DURATION : TOAST_DURATION
+  return entry.variant === 'error' || entry.action || entry.secondaryAction
+    ? ERROR_TOAST_DURATION
+    : TOAST_DURATION
 }
 
 function startProgress(
@@ -119,12 +129,12 @@ function startProgress(
   }
 }
 
-function info(message: string, action?: ToastAction) {
-  push(message, 'default', action)
+function info(message: string, action?: ToastAction, secondaryAction?: ToastAction) {
+  push(message, 'default', action, secondaryAction)
 }
 
-function warning(message: string) {
-  push(message, 'warning')
+function warning(message: string, action?: ToastAction, secondaryAction?: ToastAction) {
+  push(message, 'warning', action, secondaryAction)
 }
 
 function error(message: string, action?: ToastAction): number {

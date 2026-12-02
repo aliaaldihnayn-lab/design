@@ -135,10 +135,18 @@ describe('z-order actions', () => {
     if (!instance) throw new Error('No instance')
     const [instanceLayer] = editor.graph.getChildren(instance.id)
     editor.select([instanceLayer?.id ?? ''])
+    const refusals: unknown[] = []
+    editor.onEditorEvent('arrange:refused', (refusal) => refusals.push(refusal))
 
     editor.bringToFront()
     expect(childNames(editor, instance.id)).toEqual(['A', 'B', 'C'])
     expect(editor.undo.canUndo).toBe(false)
+    // Front ends are told why, and which instance to open or detach.
+    expect(refusals).toEqual([{ layerId: instanceLayer?.id, instanceId: instance.id }])
+    expect(editor.arrangeRefusal(instanceLayer?.id ?? '')).toEqual({
+      layerId: instanceLayer?.id ?? '',
+      instanceId: instance.id
+    })
 
     // The component's own layers reorder, and its instances follow.
     editor.select([editor.graph.getChildren(component.id)[0]?.id ?? ''])
@@ -146,6 +154,7 @@ describe('z-order actions', () => {
     await Promise.resolve()
     expect(childNames(editor, component.id)).toEqual(['B', 'C', 'A'])
     expect(childNames(editor, instance.id)).toEqual(['B', 'C', 'A'])
+    expect(refusals).toHaveLength(1)
   })
 
   test('reorders a slot’s content as the instance’s own, undone in one step', () => {
@@ -166,7 +175,9 @@ describe('z-order actions', () => {
     const instance = editor.graph.createInstance(card.id, pageId)
     const slot = editor.graph.getChildren(instance?.id ?? '').find((child) => slotPropertyId(child))
     if (!slot) throw new Error('Missing slot')
-    editor.select([editor.graph.getChildren(slot.id)[0]?.id ?? ''])
+    const [content] = editor.graph.getChildren(slot.id)
+    expect(editor.arrangeRefusal(content?.id ?? '')).toBeNull()
+    editor.select([content?.id ?? ''])
 
     editor.bringForward()
     expect(childNames(editor, slot.id)).toEqual(['Two', 'One'])

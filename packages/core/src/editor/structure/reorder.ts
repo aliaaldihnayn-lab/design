@@ -8,7 +8,7 @@ import { acceptsChildren, prepareSlotEdits } from '#core/editor/components/slots
 import type { EditorContext } from '#core/editor/types'
 import { computeLayout } from '#core/layout'
 
-import { zOrderedChildIds, type ZOrderMove } from './z-order'
+import { arrangeRefusal, zOrderedChildIds, type ZOrderMove } from './z-order'
 
 export function createStructureReorderActions(ctx: EditorContext) {
   function doReorderChild(nodeId: string, parentId: string, insertIndex: number) {
@@ -138,6 +138,12 @@ export function createStructureReorderActions(ctx: EditorContext) {
       if (parentId) parentIds.add(parentId)
     }
 
+    const refusal = [...selectedIds]
+      .map((id) => arrangeRefusal(ctx.graph, id))
+      .find((found) => found !== null)
+    // Front ends say why, and offer the main component or detaching the instance.
+    if (refusal) ctx.emitEditorEvent('arrange:refused', refusal)
+
     const before = new Map<string, string[]>()
     const after = new Map<string, string[]>()
     for (const parentId of parentIds) {
@@ -174,6 +180,8 @@ export function createStructureReorderActions(ctx: EditorContext) {
   const sendToBack = () => moveSelectionInZOrder('Send to back', 'back')
 
   return {
+    /** Why Arrange leaves `nodeId` in place, or null when it moves it. */
+    arrangeRefusal: (nodeId: string) => arrangeRefusal(ctx.graph, nodeId),
     reorderInAutoLayout,
     setChildOrder,
     reorderChildWithUndo,

@@ -224,3 +224,123 @@ test.describe('in Arabic', () => {
     expect(await stackOrder(page)).toEqual(['A', 'C', 'D', 'B'])
   })
 })
+
+test.describe('an instance’s own layers', () => {
+  const editor = useEditorSetup()
+
+  /** Driver: a Card component with layers A and B, and an instance of it with its A selected. */
+  async function selectInstanceLayer() {
+    return editor.page.evaluate(() => {
+      const store = window.lawha?.getStore?.()
+      if (!store) throw new Error('Lawha store not initialized')
+      const pageId = store.state.currentPageId
+      for (const node of store.graph.getChildren(pageId)) store.graph.deleteNode(node.id)
+      const component = store.graph.createNode('COMPONENT', pageId, {
+        name: 'Card',
+        width: 200,
+        height: 200
+      })
+      for (const name of ['A', 'B'])
+        store.graph.createNode('RECTANGLE', component.id, { name, width: 50, height: 50 })
+      const instance = store.graph.createInstance(component.id, pageId, { x: 300 })
+      if (!instance) throw new Error('No instance')
+      const [layer] = store.graph.getChildren(instance.id)
+      store.select([layer?.id ?? ''])
+      store.requestRender()
+      return { component: component.id, instance: instance.id }
+    })
+  }
+
+  /** Probe: the instance's layers bottom first, its type, and what is selected. */
+  function instanceState(instanceId: string) {
+    return editor.page.evaluate((id) => {
+      const store = window.lawha?.getStore?.()
+      if (!store) throw new Error('Lawha store not initialized')
+      return {
+        type: store.graph.getNode(id)?.type,
+        layers: store.graph.getChildren(id).map((node) => node.name),
+        selected: [...store.state.selectedIds]
+      }
+    }, instanceId)
+  }
+
+  const notice = () => editor.page.locator('[data-slot="toast"]').filter({ hasText: 'Card' })
+
+  test.afterEach(async () => {
+    await editor.page.evaluate(() => {
+      // Each test starts without the previous one's notice.
+      document
+        .querySelectorAll('[data-slot="toast"] [data-slot="toast-close"]')
+        .forEach((close) => {
+          if (close instanceof HTMLElement) close.click()
+        })
+    })
+  })
+
+  test('the Object menu offers no Arrange, and the key says why and offers the main component', async () => {
+    const ids = await selectInstanceLayer()
+    const menu = await openAppMenu(editor.page, 'Object')
+    await expect(menu.getByRole('menuitem', { name: /^Bring to front/ })).toBeDisabled()
+    await editor.page.keyboard.press('Escape')
+
+    await editor.page.keyboard.press('BracketRight')
+    expect((await instanceState(ids.instance)).layers).toEqual(['A', 'B'])
+    await expect(notice()).toBeVisible()
+
+    await notice().getByRole('button', { name: 'Go to main component' }).click()
+    await expect
+      .poll(async () => (await instanceState(ids.instance)).selected)
+      .toEqual([ids.component])
+  })
+
+  test('detaching the instance from the notice lets the layer move', async () => {
+    const ids = await selectInstanceLayer()
+    await editor.page.keyboard.press('ControlOrMeta+BracketRight')
+    await notice().getByRole('button', { name: 'Detach instance' }).click()
+    expect((await instanceState(ids.instance)).type).toBe('FRAME')
+
+    const [first] = await editor.page.evaluate((id) => {
+      const store = window.lawha?.getStore?.()
+      return store?.graph.getChildren(id).map((node) => node.id) ?? []
+    }, ids.instance)
+    await editor.page.evaluate((id) => window.lawha?.getStore?.()?.select([id]), first ?? '')
+    await editor.page.keyboard.press('ControlOrMeta+BracketRight')
+    expect((await instanceState(ids.instance)).layers).toEqual(['B', 'A'])
+  })
+})
+
+test.describe('an instance’s own layers in Arabic', () => {
+  test.use({
+    storageState: async ({ baseURL }, use) => {
+      if (!baseURL) throw new Error('Browser test baseURL is required')
+      await use({
+        cookies: [],
+        origins: [
+          { origin: new URL(baseURL).origin, localStorage: [{ name: 'lawha-locale', value: 'ar' }] }
+        ]
+      })
+    }
+  })
+
+  test('the notice and its actions are in Arabic', async ({ page }) => {
+    await page.goto('/?test')
+    await new CanvasHelper(page).waitForInit()
+    await page.evaluate(() => {
+      const store = window.lawha?.getStore?.()
+      if (!store) throw new Error('Lawha store not initialized')
+      const pageId = store.state.currentPageId
+      const component = store.graph.createNode('COMPONENT', pageId, { name: 'Card' })
+      for (const name of ['A', 'B']) store.graph.createNode('RECTANGLE', component.id, { name })
+      const instance = store.graph.createInstance(component.id, pageId, { x: 300 })
+      store.select([store.graph.getChildren(instance?.id ?? '')[0]?.id ?? ''])
+    })
+    await page.keyboard.press('BracketLeft')
+    const notice = page.locator('[data-slot="toast"]').filter({ hasText: 'Card' })
+    await expect(notice).toBeVisible()
+    // Arabic copy around the component's name, and both ways forward, none left in English.
+    await expect(notice.locator('[data-slot="toast-content"]')).toHaveText(/[\u0600-\u06FF]/)
+    const actions = notice.locator('[data-slot="toast-actions"]').getByRole('button')
+    await expect(actions).toHaveCount(2)
+    await expect(actions.filter({ hasText: /[\u0600-\u06FF]/ })).toHaveCount(2)
+  })
+})

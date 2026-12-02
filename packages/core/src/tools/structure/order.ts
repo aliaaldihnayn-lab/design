@@ -1,8 +1,6 @@
 import * as v from 'valibot'
 
-import { slotScope } from '@lawha/scene-graph/slots'
-
-import { Z_ORDER_MOVES, zOrderedChildIds } from '#core/editor/structure/z-order'
+import { arrangeRefusal, Z_ORDER_MOVES, zOrderedChildIds } from '#core/editor/structure/z-order'
 import { defineTool, requireNodes } from '#core/tools/schema'
 
 export const reorderNodes = defineTool({
@@ -25,10 +23,16 @@ export const reorderNodes = defineTool({
     const parents = new Map(
       nodes.flatMap((node) => (node.parent ? [[node.parent.id, node.parent]] : []))
     )
-    for (const parent of parents.values()) {
-      // Figma keeps an instance's own layers in its component's order.
-      if (slotScope(figma.graph, parent.id).kind === 'locked')
-        return { error: `The layers of ${parent.name} belong to an instance and keep its order` }
+    for (const node of nodes) {
+      const refusal = arrangeRefusal(figma.graph, node.id)
+      if (!refusal) continue
+      const mainComponent = figma.graph.getMainComponent(refusal.instanceId)
+      const instance = figma.graph.getNode(refusal.instanceId)
+      return {
+        error: `${node.name} is inside an instance of ${mainComponent?.name ?? instance?.name ?? 'a component'}. Reorder it in the main component, or detach the instance.`,
+        instance_id: refusal.instanceId,
+        main_component_id: mainComponent?.id ?? null
+      }
     }
     const moved: Record<string, string[]> = {}
     for (const parent of parents.values()) {

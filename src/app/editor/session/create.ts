@@ -25,6 +25,7 @@ import {
   type EditorPreparationEvents
 } from '@/app/editor/preparation/events'
 import { pageProgressUnit, type EditorPreparationHandle } from '@/app/editor/preparation/types'
+import { bindArrangeNotifications } from '@/app/editor/selection/arrange'
 import {
   createEditorComputedRefs,
   createEditorStoreModules,
@@ -66,6 +67,7 @@ function buildEditorStore(initialGraph?: SceneGraph) {
   const canvasReadiness = createDeferred<undefined>()
   const io = new IORegistry(BUILTIN_IO_FORMATS)
   bindClipboardNotifications(editor)
+  bindArrangeNotifications(editor)
 
   if (initialGraph) {
     editor.subscribeToGraph()

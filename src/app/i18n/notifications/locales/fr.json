@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "L’accès au presse-papiers est bloqué dans ce contexte de navigateur.",
   "copiedAs": "Copié au format {format}.",
   "copiedProperties": "Propriétés copiées.",
+  "arrangeInsideInstance": "Ce calque se trouve dans une instance de {component}. Réorganisez-le dans le composant principal ou détachez l’instance.",
   "pngClipboardUnavailable": "L’export PNG vers le presse-papiers n’est pas disponible dans ce navigateur.",
   "openFileFailed": "Impossible d’ouvrir « {name} » : {error}",
   "viewDiagnostics": "Voir les diagnostics",

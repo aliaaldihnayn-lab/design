@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "このブラウザー環境ではクリップボードへのアクセスがブロックされています。",
   "copiedAs": "{format} としてコピーしました。",
   "copiedProperties": "プロパティをコピーしました。",
+  "arrangeInsideInstance": "このレイヤーは {component} のインスタンス内にあります。メインコンポーネントで並べ替えるか、インスタンスを切り離してください。",
   "pngClipboardUnavailable": "このブラウザーでは PNG をクリップボードに書き出せません。",
   "openFileFailed": "「{name}」を開けませんでした: {error}",
   "viewDiagnostics": "診断を表示",

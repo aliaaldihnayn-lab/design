@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "Der Zugriff auf die Zwischenablage ist in diesem Browserkontext blockiert.",
   "copiedAs": "Als {format} kopiert.",
   "copiedProperties": "Eigenschaften kopiert.",
+  "arrangeInsideInstance": "Diese Ebene liegt in einer Instanz von {component}. Ordne sie in der Hauptkomponente neu an oder löse die Instanz.",
   "pngClipboardUnavailable": "Der PNG-Export in die Zwischenablage ist in diesem Browser nicht verfügbar.",
   "openFileFailed": "„{name}“ konnte nicht geöffnet werden: {error}",
   "viewDiagnostics": "Diagnose anzeigen",

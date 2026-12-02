@@ -66,6 +66,16 @@ export const WithAction: Story = {
   args: { message: 'Design file moved to Trash.', actionLabel: 'Undo' }
 }
 
+export const WithTwoActions: Story = {
+  args: {
+    message:
+      'This layer is inside an instance of Card. Reorder it in the main component, or detach the instance.',
+    variant: 'warning',
+    actionLabel: 'Go to main component',
+    secondaryActionLabel: 'Detach instance'
+  }
+}
+
 export const ErrorWithAction: Story = {
   args: {
     message: 'Your provider API key is invalid or expired. Replace it in Settings.',

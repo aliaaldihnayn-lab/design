@@ -5,6 +5,7 @@
   "clipboardAccessBlocked": "L’accesso agli appunti è bloccato in questo contesto del browser.",
   "copiedAs": "Copiato come {format}.",
   "copiedProperties": "Proprietà copiate.",
+  "arrangeInsideInstance": "Questo livello si trova in un’istanza di {component}. Riordinalo nel componente principale oppure scollega l’istanza.",
   "pngClipboardUnavailable": "L’esportazione PNG negli appunti non è disponibile in questo browser.",
   "openFileFailed": "Impossibile aprire «{name}»: {error}",
   "viewDiagnostics": "Mostra diagnostica",

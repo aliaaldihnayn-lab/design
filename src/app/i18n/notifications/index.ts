@@ -11,6 +11,9 @@ export const notificationMessageDefaults = {
   clipboardAccessBlocked: 'Clipboard access is blocked in this browser context.',
   copiedAs: params('Copied as {format}.'),
   copiedProperties: 'Copied properties.',
+  arrangeInsideInstance: params(
+    'This layer is inside an instance of {component}. Reorder it in the main component, or detach the instance.'
+  ),
   tokensLeftOut: params('Left out of the stylesheet: {names}.'),
   designTokensLeftOut: params('Left out of the design tokens: {names}.'),
   designTokensImported: params('Imported {count} design tokens.'),
