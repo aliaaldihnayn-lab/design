@@ -13,7 +13,6 @@ import {
   useEditorStore
 } from '@/app/editor/active-store'
 import { resolveFigmaClipboardImages } from '@/app/editor/clipboard/figma-images'
-import { bindClipboardNotifications } from '@/app/editor/clipboard/notifications'
 import { loadFont } from '@/app/editor/fonts'
 import { appIcons } from '@/app/editor/icons/provider'
 import { createRecentPages } from '@/app/editor/pages/recent'
@@ -25,12 +24,12 @@ import {
   type EditorPreparationEvents
 } from '@/app/editor/preparation/events'
 import { pageProgressUnit, type EditorPreparationHandle } from '@/app/editor/preparation/types'
-import { bindArrangeNotifications } from '@/app/editor/selection/arrange'
 import {
   createEditorComputedRefs,
   createEditorStoreModules,
   defineEditorStoreAccessors
 } from '@/app/editor/session/modules'
+import { bindEditorNotifications } from '@/app/editor/session/notifications'
 import { scopedStoreFactory } from '@/app/editor/session/scope'
 import { createInitialAppEditorState, type AppEditorState } from '@/app/editor/session/types'
 import { notificationMessages } from '@/app/i18n/notifications'
@@ -66,8 +65,7 @@ function buildEditorStore(initialGraph?: SceneGraph) {
   })
   const canvasReadiness = createDeferred<undefined>()
   const io = new IORegistry(BUILTIN_IO_FORMATS)
-  bindClipboardNotifications(editor)
-  bindArrangeNotifications(editor)
+  bindEditorNotifications(editor)
 
   if (initialGraph) {
     editor.subscribeToGraph()
