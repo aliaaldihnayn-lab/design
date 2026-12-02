@@ -22,9 +22,15 @@ test('the font settings gear opens Settings › Fonts without desktop-only cache
 
   const typography = page.getByRole('region', { name: 'Typography' })
   await expect(typography).toBeVisible()
-  await expect(
-    typography.getByRole('img', { name: /Missing font: Missing Test Sans/ })
-  ).toBeVisible()
+  // The Typography section flags the missing face and names it in its font status.
+  const status = typography.getByRole('button', { name: 'Font status' })
+  await expect(status).toHaveAttribute('data-font-issue', 'true')
+  await status.click()
+  await expect(page.getByTestId('typography-font-status-face')).toContainText(
+    'Missing Test Sans Regular'
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('typography-font-status-face')).toHaveCount(0)
   const fontBanner = page.getByTestId('font-status-banner')
   await expect(fontBanner).toContainText('1 font face is unavailable or substituted')
   await page.getByTestId('font-status-toggle').click()
