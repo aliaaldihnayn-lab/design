@@ -155,7 +155,7 @@ Endpoints are available over both active transports:
 3. **Read** — `get_page_tree`, `find_nodes`, `get_node`, `list_pages`
 4. **Create** — `create_shape`, `render` (JSX)
 5. **Modify** — `set_fill`, `set_stroke`, `set_layout`, `update_node`, `set_effects`
-6. **Structure** — `reparent_node`, `group_nodes`, `clone_node`, `delete_node`
+6. **Structure** — `reparent_node`, `reorder_nodes`, `group_nodes`, `clone_node`, `delete_node`
 7. **Save** — `save_file` to write back to `.fig`
 8. **Close** — `close_file` to close an open document tab. With unsaved changes it fails unless `unsaved` is `"save"` or `"discard"`; it never prompts in the app.
 
@@ -292,6 +292,7 @@ Settings tools never expose credentials, AI models, MCP connections, storage, or
 | `clone_node`            | Duplicate a node                                                                                                   |
 | `rename_node`           | Rename a node                                                                                                      |
 | `reparent_node`         | Move a node into a different parent                                                                                |
+| `reorder_nodes`         | Move layers forward, backward, to the front, or to the back among their siblings                                   |
 | `select_nodes`          | Select nodes by ID                                                                                                 |
 | `group_nodes`           | Group nodes                                                                                                        |
 | `ungroup_node`          | Ungroup a group                                                                                                    |

@@ -18,6 +18,8 @@ export { nodeAncestors, nodeBindings, nodeChildren, nodeTree } from './structure
 
 export { nodeReplaceWith } from './structure/replace'
 
+export { reorderNodes } from './structure/order'
+
 export { arrangeNodes } from './structure/arrange'
 
 export { batchUpdate } from './structure/batch'
