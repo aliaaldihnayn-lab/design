@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { fromUint8Array } from 'js-base64'
 
 import { expect, test, useEditorSetup } from '#tests/e2e/fixtures'
 import { CanvasHelper } from '#tests/helpers/canvas'
@@ -92,7 +93,7 @@ async function redPixels(page: Page) {
     for (let index = 0; index < data.length; index += 4)
       if (data[index] > 200 && data[index + 1] < 60 && data[index + 2] < 60) red++
     return red / (bitmap.width * bitmap.height)
-  }, shot.toString('base64'))
+  }, fromUint8Array(shot))
 }
 
 test.describe('in English', () => {
