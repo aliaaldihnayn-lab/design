@@ -523,6 +523,11 @@ export class FontManager {
     )
   }
 
+  /** Loads the open font drawn in place of a family no free source has; null when it has none. */
+  loadStandInFont(family: string, style = 'Regular'): Promise<ArrayBuffer | null> {
+    return withHarfBuzz(this.loadStandIn(family, style))
+  }
+
   /**
    * The open font that draws a family nobody may ship, made to the family's widths and line box,
    * under the family's own name, so text is laid out and drawn alike wherever it is read from.

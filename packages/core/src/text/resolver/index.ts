@@ -31,7 +31,9 @@ export function fontFaceDemand(
       faceCandidate(family, style, 'registered'),
       faceCandidate(family, style, 'local'),
       faceCandidate(family, style, 'cache'),
-      faceCandidate(family, style, 'remote')
+      faceCandidate(family, style, 'remote'),
+      // Last: a commercial family no source has is drawn by its open stand-in, keeping its name.
+      faceCandidate(family, style, 'stand-in')
     ]
   }
 }
@@ -78,6 +80,8 @@ const productionFontLoader: FontResolutionLoader = async (candidate, demand) => 
         (await fontManager.loadRemoteFont(candidate.family, candidate.style, demand.characters)) !==
         null
       )
+    case 'stand-in':
+      return (await fontManager.loadStandInFont(candidate.family, candidate.style)) !== null
     case 'fallback': {
       const script = candidate.family as FontFallbackScript
       const families = await fontManager.ensureFallbackPack([script], demand.characters)
