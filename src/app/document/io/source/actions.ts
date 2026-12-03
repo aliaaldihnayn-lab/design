@@ -2,6 +2,7 @@ import { createEventHook } from '@vueuse/core'
 
 import type { Editor, EditorState } from '@lawha/core'
 import { exportFigFile } from '@lawha/core/io/formats/fig'
+import { yieldToEventLoop } from '@lawha/core/tasks'
 
 import { createAutosave } from '@/app/document/autosave'
 import { createDocumentChanges } from '@/app/document/io/changes'
@@ -74,7 +75,8 @@ export function createDocumentSourceActions({
       ck: renderer?.ck,
       renderer: renderer ?? undefined,
       pageId: state.currentPageId,
-      documentName: state.documentName
+      documentName: state.documentName,
+      pause: yieldToEventLoop
     })
   }
 
@@ -96,7 +98,8 @@ export function createDocumentSourceActions({
   function buildRecoveryFigFile() {
     return exportFigFile(editor.graph, {
       pageId: state.currentPageId,
-      documentName: state.documentName
+      documentName: state.documentName,
+      pause: yieldToEventLoop
     })
   }
 

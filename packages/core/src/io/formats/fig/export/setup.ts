@@ -541,6 +541,12 @@ export interface FigFileExtrasOptions {
   renderHeadlessThumbnail?: boolean
   /** The name `meta.json` records for the file. */
   documentName?: string
+  /**
+   * Gives the event loop a turn now and then while records are written, so a large document
+   * saves without holding the main thread. The writer then works from a copy taken up front,
+   * so edits made meanwhile wait for the next save.
+   */
+  pause?: () => Promise<void>
 }
 
 /**
