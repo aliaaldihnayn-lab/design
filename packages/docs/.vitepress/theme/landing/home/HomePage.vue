@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
           <h1 id="home-title">{{ messages.hero.title }}</h1>
           <p class="home-lead">{{ messages.hero.lead }}</p>
           <div class="home-actions">
-            <a class="home-button home-button-solid" :href="RELEASE_URL" rel="noopener">
+            <a class="home-button home-button-solid" href="#platforms">
               {{ messages.hero.download }}
             </a>
             <a class="home-button home-button-outline" :href="WEB_APP_URL" rel="noopener">
@@ -149,9 +149,22 @@ onBeforeUnmount(() => {
           </h2>
           <p class="home-lead">{{ messages.platforms.lead }}</p>
           <ul class="home-platform-list">
-            <li v-for="platform in messages.platforms.items" :key="platform.name">
-              <strong>{{ platform.name }}</strong>
-              <span>{{ platform.detail }}</span>
+            <li v-for="platform in messages.platforms.items" :key="platform.file ?? platform.name">
+              <a
+                v-if="platform.href"
+                class="home-platform-link"
+                :href="platform.href"
+                :aria-label="`${messages.platforms.get} ${platform.name}, ${platform.detail}: ${platform.file}`"
+                download
+              >
+                <strong>{{ platform.name }}</strong>
+                <span>{{ platform.detail }}</span>
+                <code dir="ltr">{{ platform.file }}</code>
+              </a>
+              <a v-else class="home-platform-link" :href="WEB_APP_URL" rel="noopener">
+                <strong>{{ platform.name }}</strong>
+                <span>{{ platform.detail }}</span>
+              </a>
             </li>
           </ul>
           <div class="home-actions">
@@ -162,6 +175,7 @@ onBeforeUnmount(() => {
               {{ messages.platforms.web }}
             </a>
           </div>
+          <p class="home-note">{{ messages.platforms.macNote }}</p>
           <p class="home-note">{{ messages.platforms.note }}</p>
         </div>
         <figure class="home-phone">
