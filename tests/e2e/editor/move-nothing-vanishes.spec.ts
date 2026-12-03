@@ -134,3 +134,119 @@ test('turned layers, frames with children, and text in frames stay drawn as they
   await editor.canvas.undo()
   await expectNothingVanished()
 })
+
+/** An image of one colour, added to the document as a fill's bytes, and its hash. */
+async function addSolidImage(color: string): Promise<string> {
+  return editor.page.evaluate(async (color) => {
+    const store = window.lawha?.getStore?.()
+    if (!store) throw new Error('Lawha store not initialized')
+    const canvas = new OffscreenCanvas(32, 32)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('2D canvas unavailable')
+    context.fillStyle = color
+    context.fillRect(0, 0, 32, 32)
+    const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer())
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes))
+    const hash = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
+    store.graph.images.set(hash, bytes)
+    return hash
+  }, color)
+}
+
+test('instances, sections, and image fills stay drawn as they move', async () => {
+  const ids = await buildLayers(editor.page, [
+    { key: 'main', type: 'FRAME', x: 80, y: 80, width: 120, height: 120, color: WHITE },
+    {
+      key: 'dot',
+      type: 'RECTANGLE',
+      parent: 'main',
+      x: 30,
+      y: 30,
+      width: 60,
+      height: 60,
+      color: RED
+    },
+    { key: 'section', type: 'SECTION', x: 300, y: 80, width: 260, height: 200 },
+    {
+      key: 'inSection',
+      type: 'RECTANGLE',
+      parent: 'section',
+      x: 40,
+      y: 60,
+      width: 80,
+      height: 80,
+      color: BLUE
+    },
+    { key: 'picture', type: 'RECTANGLE', x: 650, y: 100, width: 100, height: 100 }
+  ])
+  const hash = await addSolidImage('#1aa34a')
+  const instance = await editor.page.evaluate(
+    ({ main, picture, hash }) => {
+      const store = window.lawha?.getStore?.()
+      if (!store) throw new Error('Lawha store not initialized')
+      store.graph.updateNode(main, { type: 'COMPONENT' })
+      store.graph.updateNode(picture, {
+        fills: [
+          {
+            type: 'IMAGE',
+            imageHash: hash,
+            imageScaleMode: 'FILL',
+            color: { r: 0, g: 0, b: 0, a: 0 },
+            opacity: 1,
+            visible: true
+          }
+        ]
+      })
+      const id = store.createInstanceFromComponent(main, 80, 320)
+      store.clearSelection()
+      store.requestRender()
+      return id
+    },
+    { main: ids.main, picture: ids.picture, hash }
+  )
+  if (!instance) throw new Error('No instance was made')
+  // The image decodes after the first frame: it must show without any further interaction.
+  await expectNothingVanished()
+
+  await select(instance)
+  await dragOnPage(editor.page, { x: 140, y: 380 }, { x: 640, y: 420 })
+  await expectNothingVanished()
+
+  await select(ids.section)
+  await dragOnPage(editor.page, { x: 520, y: 100 }, { x: 520, y: 480 })
+  await expectNothingVanished()
+
+  await select(ids.picture)
+  await dragOnPage(editor.page, { x: 700, y: 150 }, { x: 900, y: 150 })
+  await expectNothingVanished()
+  await editor.canvas.undo()
+  await expectNothingVanished()
+})
+
+test('a slow drag through many snapping targets leaves everything drawn', async () => {
+  const specs: LayerSpec[] = Array.from({ length: 36 }, (_, i) => ({
+    key: `s${i}`,
+    type: 'RECTANGLE' as const,
+    x: 60 + (i % 9) * 70,
+    y: 60 + Math.floor(i / 9) * 70,
+    width: 40,
+    height: 40,
+    color: i % 2 ? RED : BLUE
+  }))
+  specs.push({
+    key: 'mover',
+    type: 'RECTANGLE',
+    x: 60,
+    y: 400,
+    width: 40,
+    height: 40,
+    color: GREEN
+  })
+  const ids = await buildLayers(editor.page, specs)
+  await select(ids.mover)
+  // Sixty steps past rows and columns of edges and centres to snap to.
+  await dragOnPage(editor.page, { x: 80, y: 420 }, { x: 640, y: 125 }, { steps: 60 })
+  await expectNothingVanished()
+  await dragOnPage(editor.page, { x: 640, y: 125 }, { x: 95, y: 335 }, { steps: 60 })
+  await expectNothingVanished()
+})
