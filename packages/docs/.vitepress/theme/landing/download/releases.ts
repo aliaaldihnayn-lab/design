@@ -52,7 +52,11 @@ const FILE_PATTERNS: { pattern: RegExp; platform: Platform; arch: Arch; format: 
   { pattern: /_amd64\.deb$/, platform: 'linux', arch: 'x64', format: 'deb' },
   { pattern: /_arm64\.deb$/, platform: 'linux', arch: 'arm64', format: 'deb' },
   { pattern: /\.x86_64\.rpm$/, platform: 'linux', arch: 'x64', format: 'rpm' },
-  { pattern: /\.aarch64\.rpm$/, platform: 'linux', arch: 'arm64', format: 'rpm' }
+  { pattern: /\.aarch64\.rpm$/, platform: 'linux', arch: 'arm64', format: 'rpm' },
+  // The preview release (`.github/workflows/desktop-preview.yml`) names each file by its label.
+  { pattern: /^Lawha-macos-arm64\.dmg$/, platform: 'mac', arch: 'arm64', format: 'dmg' },
+  { pattern: /^Lawha-macos-intel\.dmg$/, platform: 'mac', arch: 'x64', format: 'dmg' },
+  { pattern: /^Lawha-windows-x64\.exe$/, platform: 'windows', arch: 'x64', format: 'exe' }
 ]
 
 /** The installer a release asset is, or null for signatures, updater payloads, and manifests. */
@@ -79,6 +83,27 @@ export function filesFor(release: Release, platform: Platform): ReleaseFile[] {
         Number(b.arch === archFirst) - Number(a.arch === archFirst) ||
         FILE_FORMATS.indexOf(a.format) - FILE_FORMATS.indexOf(b.format)
     )
+}
+
+/**
+ * The version a release names: its tag (`v0.16.0`), or for the preview release, whose tag is
+ * always `desktop-preview`, the version in its title (`Lawha 0.17.13 (preview)`).
+ */
+export function releaseVersion(release: { tag_name: string; name: string | null }): string {
+  if (/^v?\d/.test(release.tag_name)) return release.tag_name.replace(/^v/, '')
+  return release.name?.match(/\d+\.\d+\.\d+/)?.[0] ?? release.tag_name
+}
+
+/**
+ * When a release last changed: the preview release keeps its tag and replaces its files on each
+ * build, so the newest file is newer than the release itself.
+ */
+export function releaseDate(release: {
+  published_at: string
+  assets: readonly { updated_at: string }[]
+}): string {
+  const dates = [release.published_at, ...release.assets.map((asset) => asset.updated_at)]
+  return maxBy(dates, (date) => Date.parse(date)) ?? release.published_at
 }
 
 /**

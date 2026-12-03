@@ -2,7 +2,12 @@ import { describe, expect, test } from 'bun:test'
 
 import { fill } from '#docs-config/theme/landing/content/messages/fill'
 import { formatSize } from '#docs-config/theme/landing/download/format'
-import { latestReleases } from '#docs-config/theme/landing/download/releases'
+import {
+  classifyAsset,
+  latestReleases,
+  releaseDate,
+  releaseVersion
+} from '#docs-config/theme/landing/download/releases'
 import { platformOf } from '#docs-config/theme/landing/download/visitor'
 
 const AGENTS = {
@@ -78,5 +83,49 @@ describe('the releases a build shows', () => {
     const { stable, beta } = latestReleases([release('0.1.0-beta.1', '2026-01-01T00:00:00Z', true)])
     expect(stable).toBeNull()
     expect(beta?.tag_name).toBe('v0.1.0-beta.1')
+  })
+})
+
+describe('the preview release', () => {
+  const asset = (name: string) => ({ name, url: `https://example.invalid/${name}`, size: 1 })
+
+  test('offers each installer the preview workflow names, and nothing else', () => {
+    expect(classifyAsset(asset('Lawha-macos-arm64.dmg'))).toMatchObject({
+      platform: 'mac',
+      arch: 'arm64',
+      format: 'dmg'
+    })
+    expect(classifyAsset(asset('Lawha-macos-intel.dmg'))).toMatchObject({
+      platform: 'mac',
+      arch: 'x64',
+      format: 'dmg'
+    })
+    expect(classifyAsset(asset('Lawha-windows-x64.exe'))).toMatchObject({
+      platform: 'windows',
+      arch: 'x64',
+      format: 'exe'
+    })
+    for (const name of [
+      'Lawha-android.apk',
+      'update-windows-x86_64.setup.exe',
+      'update-darwin-aarch64.app.tar.gz',
+      'latest.json',
+      'android.json'
+    ])
+      expect(classifyAsset(asset(name))).toBeNull()
+  })
+
+  test('takes its version from its title and its date from its newest file', () => {
+    expect(releaseVersion({ tag_name: 'v0.16.0', name: 'Lawha 0.16.0' })).toBe('0.16.0')
+    expect(releaseVersion({ tag_name: 'desktop-preview', name: 'Lawha 0.17.13 (preview)' })).toBe(
+      '0.17.13'
+    )
+    expect(releaseVersion({ tag_name: 'desktop-preview', name: null })).toBe('desktop-preview')
+    expect(
+      releaseDate({
+        published_at: '2026-11-05T08:52:04Z',
+        assets: [{ updated_at: '2026-12-03T08:14:30Z' }, { updated_at: '2026-12-03T08:14:29Z' }]
+      })
+    ).toBe('2026-12-03T08:14:30Z')
   })
 })
