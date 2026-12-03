@@ -52,7 +52,53 @@ function collectionFor(figma: FigmaAPI, name: string) {
   )
 }
 
+/** One use a build links to its variable, made later so a long build can link in steps. */
+export interface DesignSystemBinding {
+  use: Use
+  variableId: string
+  counter: 'bound' | 'normalized'
+}
+
+/** Builds the design system's variables and links every use at once. */
 export function buildDesignSystem(figma: FigmaAPI, plan: Plan, options: BuildOptions): BuildResult {
+  const { result, bindings } = defineDesignSystem(figma, plan, options)
+  bindings.forEach(designSystemBinder(figma, result))
+  return result
+}
+
+/**
+ * Links one use to its variable, counting it in `result`; a use that cannot take a variable, or
+ * whose layer has gone since the build began, keeps its value and counts as skipped.
+ */
+export function designSystemBinder(
+  figma: FigmaAPI,
+  result: BuildResult
+): (binding: DesignSystemBinding) => void {
+  const lawha = new LawhaAPI(figma)
+  return ({ use, variableId, counter }) => {
+    const variable = figma.variables.getVariableById(variableId)
+    if (!variable || !figma.graph.getNode(use.node)) {
+      result.skipped++
+      return
+    }
+    try {
+      lawha.bindVariable(use.node, use.field, variable)
+      result[counter]++
+    } catch {
+      result.skipped++
+    }
+  }
+}
+
+/**
+ * Creates or updates the design system's variables and lists the uses to link to them, which
+ * `designSystemBinder` links.
+ */
+export function defineDesignSystem(
+  figma: FigmaAPI,
+  plan: Plan,
+  options: BuildOptions
+): { result: BuildResult; bindings: DesignSystemBinding[] } {
   const collection = collectionFor(figma, options.collection)
   const existing = new Map(
     figma.variables
@@ -60,7 +106,7 @@ export function buildDesignSystem(figma: FigmaAPI, plan: Plan, options: BuildOpt
       .filter((v) => v.variableCollectionId === collection.id)
       .map((v) => [v.name, v])
   )
-  const lawha = new LawhaAPI(figma)
+  const bindings: DesignSystemBinding[] = []
   const result: BuildResult = {
     collection: collection.id,
     created: 0,
@@ -88,16 +134,7 @@ export function buildDesignSystem(figma: FigmaAPI, plan: Plan, options: BuildOpt
 
   const bind = (uses: readonly Use[], id: string, counter: 'bound' | 'normalized' = 'bound') => {
     if (!options.apply) return
-    const variable = figma.variables.getVariableById(id)
-    if (!variable) return
-    for (const use of uses) {
-      try {
-        lawha.bindVariable(use.node, use.field, variable)
-        result[counter]++
-      } catch {
-        result.skipped++
-      }
-    }
+    for (const use of uses) bindings.push({ use, variableId: id, counter })
   }
 
   for (const token of plan.colors) {
@@ -157,7 +194,7 @@ export function buildDesignSystem(figma: FigmaAPI, plan: Plan, options: BuildOpt
       uses: token.uses.length
     })
   }
-  return result
+  return { result, bindings }
 }
 
 /** Every layer on the page that the build bound to one of its variables. */

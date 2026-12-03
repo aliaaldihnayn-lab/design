@@ -1,6 +1,17 @@
-import { executeAtomicTool, isEmptyDocumentChange, type DocumentChange } from '@lawha/core'
+import {
+  executeAtomicTool,
+  isEmptyDocumentChange,
+  type BackgroundEdit,
+  type DocumentChange
+} from '@lawha/core'
 import type { FigmaAPI } from '@lawha/core/figma-api'
-import { isAtomicTool, toolChangesDocument, toolFailure, type ToolDef } from '@lawha/core/tools'
+import {
+  isAtomicTool,
+  isTaskTool,
+  toolChangesDocument,
+  toolFailure,
+  type ToolDef
+} from '@lawha/core/tools'
 
 import {
   AI_UNDO_PREFIX,
@@ -13,6 +24,7 @@ import {
 import { AUTOMATION_UNDO_LABEL, loadAtomicToolFonts } from '@/app/automation/execution/editor'
 import type { EditorStore } from '@/app/editor/active-store'
 import { ensureGraphFonts } from '@/app/editor/fonts'
+import { taskRun, tasks, toolTaskTitle, type TaskHandle } from '@/app/tasks'
 
 import { recordToolChange } from './changes/capture'
 import { createMutex } from './mutex'
@@ -36,7 +48,17 @@ export interface EditorToolCall {
   signal?: AbortSignal
   /** False once the call's document closed, so a late edit is not drawn. */
   isLive?: () => boolean
+  /** The task a long tool reports to; a task tool called without one starts its own. */
+  task?: TaskHandle
+  /**
+   * The edit a task's tools share, which the task commits as one undo step; a task tool called
+   * without one records its own.
+   */
+  edit?: BackgroundEdit
 }
+
+/** What a task tool the person cancelled answers. */
+export const CANCELLED_CALL = 'Cancelled; nothing was changed.'
 
 export const STOPPED_BEFORE_CALL = 'Stopped before this call ran; nothing was changed.'
 
@@ -69,7 +91,7 @@ function writtenPageId(figma: FigmaAPI, args: Record<string, unknown>): string {
 async function execute(call: EditorToolCall, pageId: string): Promise<unknown> {
   const { store, figma, def, args } = call
   return store.runMutationWithLayout(
-    () => def.execute(figma, args),
+    () => def.execute(figma, args, call.task ? taskRun(call.task) : undefined),
     pageId,
     async () => {
       const page = store.graph.getNode(pageId)
@@ -106,6 +128,37 @@ async function recordReplyCall(
   if (figma.currentPageId !== viewPageId) await moveRunToPage(store, run, figma.currentPageId)
 }
 
+async function loadPageFonts(store: EditorStore, pageId: string): Promise<void> {
+  const page = store.graph.getNode(pageId)
+  if (page) await ensureGraphFonts(store.graph, page.childIds, store.renderer)
+}
+
+/**
+ * Runs a task tool in steps while the person keeps working: each step is recorded apart from
+ * their edits, and the steps become one undo step once the tool ends, or are taken back when it
+ * fails or is cancelled. A task that shares its edit across tools commits it itself.
+ */
+async function editInBackground(
+  call: EditorToolCall,
+  task: TaskHandle,
+  label: string,
+  pageId: string
+): Promise<unknown> {
+  const { store, figma, def, args } = call
+  const owned = !call.edit
+  const edit = call.edit ?? store.beginBackgroundEdit({ label, pageId })
+  try {
+    const result = await def.execute(figma, args, taskRun(task, edit))
+    task.signal.throwIfAborted()
+    await edit.stepAsync(() => loadPageFonts(store, pageId))
+    if (owned) edit.commit()
+    return result
+  } catch (error) {
+    if (owned) edit.rollback()
+    throw error
+  }
+}
+
 /** Runs an edit while its document's lock is held, and records it. */
 async function editAndRecord(call: EditorToolCall, reply: ReplyCall | null): Promise<unknown> {
   const { store, figma, def, args } = call
@@ -126,6 +179,11 @@ async function editAndRecord(call: EditorToolCall, reply: ReplyCall | null): Pro
     }
   }
   try {
+    // A long tool from the person or an outside client edits in the background; a chat reply's
+    // calls keep one recording each, which the reply reviews and reverts.
+    if (!reply && call.task && isTaskTool(def)) {
+      return await editInBackground(call, call.task, options.label, pageId)
+    }
     if (isAtomicTool(def)) {
       // An atomic tool commits its own step at once; loading its fonts after is not part of it.
       const result = store.recordEdit({ ...options, push: false }, () =>
@@ -153,7 +211,14 @@ async function editAndRecord(call: EditorToolCall, reply: ReplyCall | null): Pro
  */
 export async function runEditorTool(call: EditorToolCall): Promise<unknown> {
   const { store, figma, def, args } = call
-  if (!def.mutates) return def.execute(figma, args)
+  if (isTaskTool(def) && !call.task) {
+    const result = await tasks.run({ title: toolTaskTitle(def.name) }, (task) => {
+      call.signal?.addEventListener('abort', () => tasks.cancel(task.task.id), { once: true })
+      return runEditorTool({ ...call, task })
+    })
+    return result === undefined ? { error: CANCELLED_CALL } : result
+  }
+  if (!def.mutates) return def.execute(figma, args, call.task ? taskRun(call.task) : undefined)
   // Fonts load before the edit takes its turn, so an edit never waits on the network.
   try {
     await def.loadFonts(figma, args)

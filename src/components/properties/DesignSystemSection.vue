@@ -2,12 +2,13 @@
 import { ref } from 'vue'
 
 import { ALL_TOOLS } from '@lawha/core/tools'
-import { useDesignSystemMessages, usePrototypeMessages } from '@lawha/vue/i18n'
+import { useDesignSystemMessages, useTaskMessages } from '@lawha/vue/i18n'
 
 import { runEditorTool } from '@/app/ai/tools/runner'
 import { makeFigmaFromStore } from '@/app/automation/bridge/figma-factory'
 import { useEditorStore } from '@/app/editor/active-store'
 import { toast } from '@/app/shell/ui'
+import { taskPart, tasks } from '@/app/tasks'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
@@ -17,7 +18,7 @@ const { scope } = defineProps<{ scope: 'page' | 'selection' }>()
 
 const store = useEditorStore()
 const t = useDesignSystemMessages()
-const prototype = usePrototypeMessages()
+const taskMessages = useTaskMessages()
 const busy = ref(false)
 
 interface BuildReport {
@@ -30,26 +31,6 @@ interface BuildReport {
 
 function isReport(value: unknown): value is BuildReport {
   return !!value && typeof value === 'object' && 'variables' in value && 'bound' in value
-}
-
-/** Draws the interactive kit in the tokens the build just made, so its controls follow them. */
-async function buildKit() {
-  const def = ALL_TOOLS.find((tool) => tool.name === 'build_interactive_kit')
-  if (!def) return
-  const result = await runEditorTool({
-    store,
-    figma: makeFigmaFromStore(store),
-    def,
-    args: {},
-    source: t.value.section
-  })
-  if (
-    result &&
-    typeof result === 'object' &&
-    'components' in result &&
-    Array.isArray(result.components)
-  )
-    toast.info(prototype.value.kitBuilt({ count: result.components.length }))
 }
 
 /** Adds the starter component sets to the current page, on demand. */
@@ -83,25 +64,64 @@ async function addComponents() {
   }
 }
 
+/** The kit's share of the build's progress: drawing it takes about as long as the rest. */
+const KIT_SHARE = 0.5
+
+function toolNamed(name: string) {
+  const def = ALL_TOOLS.find((tool) => tool.name === name)
+  if (!def) throw new Error(`Missing tool ${name}`)
+  return def
+}
+
+/**
+ * Builds the design system as a task the person can watch, cancel, and keep working through:
+ * the tokens and the interactive kit drawn in them are one edit, undone as one step, and taken
+ * back if the build stops.
+ */
 async function build() {
   if (busy.value) return
-  const def = ALL_TOOLS.find((tool) => tool.name === 'build_design_system')
-  if (!def) return
   busy.value = true
-  const stepsBefore = store.undo.undoDepth
+  const figma = makeFigmaFromStore(store)
+  const edit = store.beginBackgroundEdit({ label: t.value.section })
   try {
-    const result = await runEditorTool({
-      store,
-      figma: makeFigmaFromStore(store),
-      def,
-      args: { scope },
-      source: t.value.section
-    })
-    if (result && typeof result === 'object' && 'error' in result)
-      throw new Error(String(result.error))
-    if (!isReport(result)) return
-    const tokens = result.variables.created + result.variables.updated
-    toast.info(t.value.done({ tokens, bound: result.bound }))
+    const result = await tasks.run(
+      { title: taskMessages.value.buildDesignSystem },
+      async (task) => {
+        const report = await runEditorTool({
+          store,
+          figma,
+          def: toolNamed('build_design_system'),
+          args: { scope },
+          source: t.value.section,
+          task: taskPart(task, 0, 1 - KIT_SHARE),
+          edit
+        })
+        if (report && typeof report === 'object' && 'error' in report)
+          throw new Error(String(report.error))
+        if (!isReport(report)) throw new Error(String(report))
+        await runEditorTool({
+          store,
+          figma,
+          def: toolNamed('build_interactive_kit'),
+          args: {},
+          source: t.value.section,
+          task: taskPart(task, 1 - KIT_SHARE, 1),
+          edit
+        })
+        task.signal.throwIfAborted()
+        edit.commit()
+        return report
+      },
+      (report) =>
+        t.value.done({
+          tokens: report.variables.created + report.variables.updated,
+          bound: report.bound
+        })
+    )
+    if (!result) {
+      edit.rollback()
+      return
+    }
     toast.info(
       t.value.extras({
         styles: result.textStyles?.styles.length ?? 0,
@@ -110,11 +130,9 @@ async function build() {
     )
     if (result.inconsistencies.length > 0)
       toast.warning(t.value.duplicates({ count: result.inconsistencies.length }))
-    await buildKit()
-    // The tokens and the kit drawn in them are one build: undo takes both.
-    store.undo.mergeLastSteps(store.undo.undoDepth - stepsBefore)
-  } catch (error) {
-    toast.error(t.value.failed({ error: error instanceof Error ? error.message : String(error) }))
+  } catch {
+    // The task records the failure and the Tasks indicator announces it.
+    edit.rollback()
   } finally {
     busy.value = false
   }
