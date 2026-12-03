@@ -21,6 +21,7 @@ import { openSettingsDialog } from '@/app/settings/dialog'
 import { setSnappingPreference } from '@/app/settings/preferences/apply'
 import { isButtonActivation, isEditing } from '@/app/shell/keyboard/focus'
 import { shortcutEvent } from '@/app/shell/keyboard/layout'
+import { menuKeys } from '@/app/shell/keyboard/menu-keys'
 import { hasOpenDismissableLayer, PICKER_SELECTOR } from '@/app/shell/keyboard/overlay'
 import { bindSpaceHandTool } from '@/app/shell/keyboard/space-tool'
 import type {
@@ -477,6 +478,7 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
   )
   const globalHandler = createKeybindingsHandler(globalBindings)
 
+  useEventListener(window, 'keydown', (event) => menuKeys.noteKeyDown(event), { capture: true })
   useEventListener(window, 'keydown', (event) => editorHandler(shortcutEvent(event)), {
     capture: true
   })
