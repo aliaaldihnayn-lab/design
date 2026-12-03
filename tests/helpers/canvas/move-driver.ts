@@ -16,6 +16,7 @@ export interface LayerSpec {
   rotation?: number
   layoutMode?: 'HORIZONTAL' | 'VERTICAL'
   text?: string
+  fontFamily?: string
 }
 
 /**
@@ -56,7 +57,10 @@ export async function buildLayers(page: Page, specs: LayerSpec[]): Promise<Recor
         ]
       }
       if (spec.type === 'FRAME') changes.clipsContent = spec.clipsContent ?? true
-      if (spec.type === 'TEXT') Object.assign(changes, { text: spec.text ?? 'Text', fontSize: 18 })
+      // A box of its own size, as imported files keep text: it never resizes to its content.
+      if (spec.type === 'TEXT')
+        Object.assign(changes, { text: spec.text ?? 'Text', fontSize: 18, textAutoResize: 'NONE' })
+      if (spec.fontFamily) changes.fontFamily = spec.fontFamily
       if (spec.rotation) changes.rotation = spec.rotation
       if (spec.layoutMode) {
         Object.assign(changes, {
