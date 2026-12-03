@@ -42,6 +42,8 @@ export interface EditorPreparationController {
    * fails with this error rather than waiting with no time limit.
    */
   failCanvas(error: Error): void
+  /** Stops the preparation under way, as its own cancel does. */
+  cancelActive(reason?: EditorPreparationCancelReason): void
   dispose(): void
 }
 
@@ -156,6 +158,9 @@ export function createEditorPreparationController(
         },
         cancel
       }
+    },
+    cancelActive(reason = 'user') {
+      activeCancel?.(reason)
     },
     acknowledgePresentation(sceneVersion) {
       presentedSceneVersion = Math.max(presentedSceneVersion, sceneVersion)
