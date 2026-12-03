@@ -4,6 +4,8 @@ import type { SceneGraph } from '@lawha/scene-graph'
 
 import { layoutAuthoredNodes } from '#core/layout'
 
+import { vectorizeSVGImages } from './images'
+
 /**
  * The layers a styled DOM describes, with the sizes and positions its layout implies. Styling
  * belongs to whoever has a CSS runtime, such as a browser or the headless runtime; building and
@@ -18,5 +20,7 @@ export function sceneGraphFromStyledHTML(
     graph,
     graph.getPages().map((page) => page.id)
   )
+  // After layout, which settles each image's box the SVG is fitted to.
+  vectorizeSVGImages(graph)
   return graph
 }

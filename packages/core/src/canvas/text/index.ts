@@ -89,12 +89,12 @@ function demandRemoteCoverage(r: TextRenderer, node: SceneNode, characters: stri
     if (!fontManager.remoteStyleNeedsCoverage(family, style, characters)) continue
     const demand = fontRemoteCoverageDemand(family, style, characters)
     const state = fontResolver.state(demand).state
-    if (state === 'idle') {
+    if (state === 'idle' || state === 'loading') {
+      // Joining a demand another text raised, so this one is drawn again when it settles too.
       r.trackFontDemand?.(node, demand.key)
       void fontResolver.demandForNode(demand, node.id, r.onFontResolutionSettled)
       return true
     }
-    if (state === 'loading') return true
     if (state === 'loaded') fontResolver.exhaust(demand)
   }
   return false
@@ -153,10 +153,10 @@ function observedGlyphReadiness(r: TextRenderer, node: SceneNode): NodeFontReadi
       continue
     }
     pending = true
-    if (state === 'idle') {
-      r.trackFontDemand?.(node, demand.key)
-      void fontResolver.demandForNode(demand, node.id, r.onFontResolutionSettled)
-    }
+    // Idle starts the fetch; loading joins a fetch another text started, so this one is drawn
+    // again when it settles too.
+    r.trackFontDemand?.(node, demand.key)
+    void fontResolver.demandForNode(demand, node.id, r.onFontResolutionSettled)
   }
   if (pending) return 'pending'
   // Once no fallback is left for a character, the text draws with the fonts it has, the font's

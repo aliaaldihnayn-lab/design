@@ -170,7 +170,11 @@ function longhandsOf(property: string, value: string): DesignStyleDeclaration {
   if (property === 'margin' || property === 'padding') return boxSides(property, value)
   const logical = /^(margin|padding)-(inline|block)$/u.exec(property)
   if (logical) return logicalSides(property, value, logical[2] === 'inline')
-  if (property === 'border') return borderLonghands(value)
+  if (property === 'border') return borderLonghands(value, BORDER_SIDES)
+  const side = /^border-(top|right|bottom|left|inline|block)$/u.exec(property)
+  if (side) return borderLonghands(value, borderSidesOf(side[1]))
+  const sided = /^border-(width|style|color)$/u.exec(property)
+  if (sided) return borderSideValues(sided[1], value)
   if (property === 'background') {
     const color = splitCSSValue(value).find(isColor)
     return color ? { 'background-color': color } : {}
@@ -198,16 +202,52 @@ function logicalSides(property: string, value: string, inline: boolean): DesignS
   return { [`${box}-${start}`]: first, [`${box}-${end}`]: second }
 }
 
-function borderLonghands(value: string): DesignStyleDeclaration {
+const BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const
+type BorderSide = (typeof BORDER_SIDES)[number]
+
+/** The physical sides a border shorthand sets, logical ones as in left-to-right, horizontal text. */
+function borderSidesOf(name: string): readonly BorderSide[] {
+  if (name === 'inline') return ['left', 'right']
+  if (name === 'block') return ['top', 'bottom']
+  return BORDER_SIDES.filter((side) => side === name)
+}
+
+/**
+ * `border` or a side's `border-top` as the width, style, and color of each side it sets, which
+ * CSS resets to their initial values when the shorthand leaves them out; `border` also keeps the
+ * all-sides longhands it sets.
+ */
+function borderLonghands(value: string, sides: readonly BorderSide[]): DesignStyleDeclaration {
   const parts = splitCSSValue(value)
-  const longhands: DesignStyleDeclaration = {}
   const color = parts.find(isColor)
-  const width = parts.find((part) => parseCSSNumber(part) !== null)
-  const style = parts.find((part) => BORDER_STYLES.has(part.toLowerCase()))
-  if (color) longhands['border-color'] = color
-  if (width) longhands['border-width'] = width
-  if (style) longhands['border-style'] = style.toLowerCase()
+  const style = parts.find((part) => BORDER_STYLES.has(part.toLowerCase()))?.toLowerCase()
+  const width = parts.find((part) => part !== style && part !== color && isBorderWidth(part))
+  const longhands: DesignStyleDeclaration = {}
+  if (sides.length === BORDER_SIDES.length) {
+    if (color) longhands['border-color'] = color
+    if (width) longhands['border-width'] = width
+    if (style) longhands['border-style'] = style
+  }
+  for (const side of sides) {
+    longhands[`border-${side}-width`] = width ?? 'medium'
+    longhands[`border-${side}-style`] = style ?? 'none'
+    if (color) longhands[`border-${side}-color`] = color
+  }
   return longhands
+}
+
+function isBorderWidth(value: string): boolean {
+  return parseCSSNumber(value) !== null || ['thin', 'medium', 'thick'].includes(value.toLowerCase())
+}
+
+/** `border-width`, `border-style`, or `border-color` with one to four values, as each side's. */
+function borderSideValues(field: string, value: string): DesignStyleDeclaration {
+  const [top, right = top, bottom = top, left = right] = splitCSSValue(value)
+  if (!top || !right || !bottom || !left) return {}
+  const values: Record<BorderSide, string> = { top, right, bottom, left }
+  return Object.fromEntries(
+    BORDER_SIDES.map((side) => [`border-${side}-${field}`, values[side]] as const)
+  )
 }
 
 /** Any CSS color, including `transparent`, which a shorthand may set on purpose. */

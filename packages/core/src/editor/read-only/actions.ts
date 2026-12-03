@@ -90,6 +90,7 @@ export const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'setHoveredGuide',
   'setHoveredIssueMarker',
   'setLayoutInsertIndicator',
+  'setMovingLayers',
   'setRenamingLabel',
   'setRotationPreview',
   'setSelectedGuide',

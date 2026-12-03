@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { encode } from 'js-base64'
+
 import { readHTMLDocument } from '@lawha/core/io/formats/html/import'
 
 // The layout from #788: a phone-sized column with a title, a card, and a button.
@@ -74,5 +76,86 @@ describe('reading right-to-left HTML', () => {
       fontFamily: 'Noto Naskh Arabic',
       fontWeight: 700
     })
+  })
+})
+
+describe('reading borders and SVG images', () => {
+  const firstLayer = async (html: string) => {
+    const { graph } = await readHTMLDocument(html)
+    const id = graph.getPages()[0]?.childIds[0]
+    const node = id === undefined ? undefined : graph.getNode(id)
+    if (!node) throw new Error('No layer was read')
+    return { graph, node }
+  }
+
+  test('a one-side border shorthand strokes that side only', async () => {
+    const { node } = await firstLayer(
+      '<div style="width:200px;height:26px;border-bottom:2px solid #0b6e4f"></div>'
+    )
+    expect(node.strokes).toHaveLength(1)
+    expect(node.strokes[0]?.weight).toBe(2)
+    expect(node).toMatchObject({
+      borderTopWeight: 0,
+      borderRightWeight: 0,
+      borderBottomWeight: 2,
+      borderLeftWeight: 0,
+      independentStrokeWeights: true
+    })
+  })
+
+  test('side shorthands, a later border, and keyword widths read as CSS has them', async () => {
+    const sides = await firstLayer(
+      '<div style="width:100px;height:40px;border-top:thin solid red;border-left:dashed blue"></div>'
+    )
+    // A side shorthand without a width draws `medium`; its color is the first drawn side's.
+    expect(sides.node).toMatchObject({
+      borderTopWeight: 1,
+      borderLeftWeight: 3,
+      borderRightWeight: 0
+    })
+    const later = await firstLayer(
+      '<div style="width:100px;height:40px;border-bottom:4px solid red;border:1px solid red"></div>'
+    )
+    expect(later.node).toMatchObject({
+      borderTopWeight: 1,
+      borderBottomWeight: 1,
+      independentStrokeWeights: false
+    })
+    const styled = await firstLayer(
+      '<div style="width:100px;height:40px;border-width:1px 2px;border-style:solid none;border-color:red"></div>'
+    )
+    expect(styled.node).toMatchObject({
+      borderTopWeight: 1,
+      borderRightWeight: 0,
+      borderBottomWeight: 1,
+      borderLeftWeight: 0
+    })
+    const none = await firstLayer('<div style="width:100px;height:40px;border:none"></div>')
+    expect(none.node.strokes).toEqual([])
+  })
+
+  test('an image whose source is SVG is drawn as the vectors it holds, fitted to its box', async () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="#0b6e4f"/></svg>'
+    const { graph, node } = await firstLayer(
+      `<img style="width:120px;height:120px" src="data:image/svg+xml;base64,${encode(svg)}"/>`
+    )
+    expect(node.fills.some((paint) => paint.type === 'IMAGE')).toBe(false)
+    const drawn = graph.getNode(node.childIds[0] ?? '')
+    // Twice as wide as tall, it fills the width and sits centred in the height.
+    expect(drawn).toMatchObject({ x: 0, y: 30, width: 120, height: 60 })
+    const vectors = [...graph.nodes.values()].filter((layer) => layer.type === 'VECTOR')
+    expect(vectors).toHaveLength(1)
+    expect(graph.images.size).toBe(0)
+  })
+
+  test('a raster image stays an image fill', async () => {
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    const { node } = await firstLayer(
+      `<img style="width:20px;height:20px" src="data:image/png;base64,${png}"/>`
+    )
+    expect(node.fills.map((paint) => paint.type)).toEqual(['IMAGE'])
+    expect(node.childIds).toEqual([])
   })
 })

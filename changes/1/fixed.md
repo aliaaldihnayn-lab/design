@@ -11,3 +11,6 @@
 - Choosing a command such as Bring Forward or Group in the desktop menu acts on the selection even while a panel field has focus (#1).
 - On Windows, Ctrl+R, F5, and other browser keys no longer reload the desktop app and lose unsaved work (#1).
 - On Linux, typing ], [, N, or Backspace in a text field no longer triggers menu commands (#1).
+- A layer dragged out of a frame that clips its content stays in sight while it moves, drawn over the canvas until it is dropped onto the page or another frame, as in Figma (#1).
+- Arabic and other text that waits for a fallback font now appears once the font arrives, instead of staying blank until the canvas is zoomed or the layer is edited; this left most of an imported label's Arabic text and numbers missing (#1).
+- HTML import draws CSS borders set with shorthands such as `border-bottom` on the sides they name, and an `<img>` whose source is SVG as its vector layers instead of an empty image (#1).

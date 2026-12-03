@@ -130,7 +130,9 @@ function settleFontDemand(
       if (pending.keys.size === 0) r.textFonts.pending.delete(nodeId)
     }
     r.textFonts.pictureGenerations.delete(nodeId)
-    r.invalidateNodePicture(nodeId)
+    // The tiles that drew the text while its fonts were on their way hold nothing for it, and a
+    // text whose box keeps its size gets no other change that would draw them again.
+    r.redrawNode(nodeId)
   }
 }
 
