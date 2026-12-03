@@ -8,3 +8,4 @@
 - `appendChild` on a layer's own parent, from scripts, plugins, AI and MCP, moves the layer to the top of its parent, as in Figma (#1).
 - A layer dragged out of a frame that clips its content stays in sight while it moves, drawn over the canvas until it is dropped onto the page or another frame, as in Figma (#1).
 - Arabic and other text that waits for a fallback font now appears once the font arrives, instead of staying blank until the canvas is zoomed or the layer is edited; this left most of an imported label's Arabic text and numbers missing (#1).
+- HTML import draws CSS borders set with shorthands such as `border-bottom` on the sides they name, and an `<img>` whose source is SVG as its vector layers instead of an empty image (#1).

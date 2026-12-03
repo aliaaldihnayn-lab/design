@@ -1,19 +1,14 @@
 import { pick } from 'es-toolkit'
 import { isValid, toUint8Array } from 'js-base64'
 
-import {
-  SceneGraph,
-  type Fill,
-  type ImageScaleMode,
-  type SceneNode,
-  type Stroke
-} from '@lawha/scene-graph'
+import { SceneGraph, type Fill, type ImageScaleMode, type SceneNode } from '@lawha/scene-graph'
 import { TRANSPARENT } from '@lawha/scene-graph/constants'
 import { parseCSSAlignSelf, parseCSSNumber, parseCSSShadows } from '@lawha/scene-graph/css'
 import { computeImageHash } from '@lawha/scene-graph/images'
 import { autoLayoutSizingFields } from '@lawha/scene-graph/layout'
 
 import type { DesignDocument, DesignElement, DesignNode, DesignStyleDeclaration } from '../types'
+import { BORDER_SIDES, borderSideWeights, firstStrokeColor, setBorderWeights } from './borders'
 import {
   colorToFillFromCSS,
   colorToStrokeFromCSS,
@@ -118,30 +113,6 @@ function setNodeBox(node: SceneNode, style: DesignStyleDeclaration): void {
   if (maxHeight !== null) node.maxHeight = maxHeight
 }
 
-function firstStrokeColor(style: DesignStyleDeclaration) {
-  return (
-    pickStyle(style, 'border-color') ??
-    pickStyle(style, 'border-top-color') ??
-    pickStyle(style, 'border-right-color') ??
-    pickStyle(style, 'border-bottom-color') ??
-    pickStyle(style, 'border-left-color')
-  )
-}
-
-function strokeWeightFromStyle(style: DesignStyleDeclaration) {
-  const borderWidth = firstCSSNumber(style, 'border-width')
-  if (borderWidth !== null) return borderWidth
-
-  const sideWeights = [
-    firstCSSNumber(style, 'border-top-width'),
-    firstCSSNumber(style, 'border-right-width'),
-    firstCSSNumber(style, 'border-bottom-width'),
-    firstCSSNumber(style, 'border-left-width')
-  ].filter((weight): weight is number => weight !== null)
-  if (sideWeights.length === 0) return null
-  return Math.max(...sideWeights)
-}
-
 function borderStyleFromCSS(style: DesignStyleDeclaration): string | undefined {
   return (
     pickStyle(style, 'border-style') ??
@@ -157,20 +128,6 @@ function dashPatternFromCSS(style: DesignStyleDeclaration, strokeWeight: number)
   if (borderStyle === 'dashed') return [strokeWeight * 3, strokeWeight * 2]
   if (borderStyle === 'dotted') return [strokeWeight, strokeWeight]
   return []
-}
-
-function setBorderWeights(node: SceneNode, style: DesignStyleDeclaration, stroke: Stroke): void {
-  const top = firstCSSNumber(style, 'border-top-width') ?? stroke.weight
-  const right = firstCSSNumber(style, 'border-right-width') ?? stroke.weight
-  const bottom = firstCSSNumber(style, 'border-bottom-width') ?? stroke.weight
-  const left = firstCSSNumber(style, 'border-left-width') ?? stroke.weight
-  node.borderTopWeight = top
-  node.borderRightWeight = right
-  node.borderBottomWeight = bottom
-  node.borderLeftWeight = left
-  node.independentStrokeWeights = [top, right, bottom, left].some(
-    (weight) => weight !== stroke.weight
-  )
 }
 
 function applyCornerRadii(node: SceneNode, style: DesignStyleDeclaration): void {
@@ -327,10 +284,12 @@ function applyElementStyle(
   if (fills.length > 0) node.fills = fills
   applyImageFill(graph, node, element, style)
 
-  const strokes = colorToStrokeFromCSS(
-    firstStrokeColor(style),
-    strokeWeightFromStyle(style)?.toString()
-  )
+  const weights = borderSideWeights(style, 0)
+  const strokeWeight = Math.max(...BORDER_SIDES.map((side) => weights[side]))
+  const strokes =
+    strokeWeight > 0
+      ? colorToStrokeFromCSS(firstStrokeColor(style, weights), strokeWeight.toString())
+      : []
   if (strokes.length > 0) {
     const dashPattern = dashPatternFromCSS(style, strokes[0].weight)
     if (dashPattern.length > 0) {
@@ -338,7 +297,7 @@ function applyElementStyle(
       node.dashPattern = dashPattern
     }
     node.strokes = strokes
-    setBorderWeights(node, style, strokes[0])
+    setBorderWeights(node, weights, strokes[0])
   }
 
   const effects = parseCSSShadows(pickStyle(style, 'box-shadow'))
