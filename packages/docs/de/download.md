@@ -4,7 +4,7 @@ landing: true
 sidebar: false
 aside: false
 title: Lawha herunterladen
-description: Die Lawha-Desktop-App für macOS, Windows und Linux herunterladen oder mit Homebrew installieren.
+description: Lawha für macOS, Windows und Android herunterladen oder im Browser öffnen.
 ---
 
 <script setup>

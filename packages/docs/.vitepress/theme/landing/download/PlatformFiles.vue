@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
+import IconAndroid from '~icons/simple-icons/android'
 import IconApple from '~icons/simple-icons/apple'
-import IconLinux from '~icons/simple-icons/linux'
 import IconWindows from '~icons/simple-icons/windows'
 
 import { useLandingMessages } from '../content/messages'
@@ -25,7 +25,7 @@ const {
 const messages = useLandingMessages()
 const { lang } = useData()
 
-const ICONS = { mac: IconApple, windows: IconWindows, linux: IconLinux }
+const ICONS = { mac: IconApple, windows: IconWindows, android: IconAndroid }
 </script>
 
 <template>

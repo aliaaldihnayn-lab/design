@@ -278,7 +278,7 @@ export const fr: LandingMessages = {
   },
   download: {
     title: 'Télécharger Lawha',
-    lede: 'L’app de bureau pour macOS, Windows et Linux. Gratuite et open source, sans inscription.',
+    lede: 'L’app de bureau pour macOS et Windows, et l’app Android. Gratuite et open source, sans inscription.',
     version: 'Version {version}, publiée le {date}',
     forPlatform: 'Télécharger pour {platform}',
     moreFiles: 'Autres téléchargements pour {platform}',
@@ -293,10 +293,7 @@ export const fr: LandingMessages = {
     formats: {
       dmg: 'Image disque',
       exe: 'Programme d’installation',
-      msi: 'Pour les installations gérées',
-      appimage: 'Fonctionne sur la plupart des distributions',
-      deb: 'Debian, Ubuntu',
-      rpm: 'Fedora, openSUSE'
+      apk: 'Paquet Android'
     },
     requirements: 'Configuration requise',
     allTitle: 'Tous les téléchargements',
@@ -304,16 +301,19 @@ export const fr: LandingMessages = {
     onGitHub: 'Version sur GitHub',
     unavailable:
       'La liste des téléchargements n’a pas pu être chargée. Tous les fichiers sont sur la page des versions sur GitHub.',
+    install: {
+      title: 'Avant de l’ouvrir',
+      mac: 'macOS : faites glisser Lawha dans Applications. La première fois, faites un clic droit sur Lawha et choisissez Ouvrir, car la préversion n’est pas notariée.',
+      windows:
+        'Windows : si SmartScreen avertit au sujet du programme d’installation, affichez les informations supplémentaires puis choisissez de l’exécuter quand même.',
+      android:
+        'Android : autorisez les installations depuis votre navigateur ou gestionnaire de fichiers lorsqu’on vous le demande, puis ouvrez Lawha-android.apk.'
+    },
     others: {
       title: 'Autres façons de l’obtenir',
-      homebrew: {
-        title: 'Homebrew',
-        detail:
-          'L’app macOS signée, depuis le cask officiel. Homebrew vérifie chaque mise à jour, qui peut donc arriver un peu plus tard qu’ici.'
-      },
       web: {
         title: 'Dans le navigateur',
-        detail: 'Le même éditeur sur app.lawha.invalid, sans rien installer.',
+        detail: 'Le même éditeur dans le navigateur, sans rien installer.',
         action: 'Ouvrir l’app web'
       },
       cli: {
@@ -332,7 +332,6 @@ export const fr: LandingMessages = {
       lede: 'Les bêtas apportent les fonctions de la prochaine version en avance, avant qu’elles n’arrivent à tous.',
       caveats: [
         'Une app en version stable ne passe pas à une bêta ; installez la bêta pour l’essayer.',
-        'Sous Linux, supprimez une bêta installée avec .deb ou .rpm avant d’installer la version finale.',
         'Les bêtas de la CLI et du SDK sont sur npm sous l’étiquette next.'
       ],
       notes: 'Nouveautés'

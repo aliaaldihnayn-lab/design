@@ -277,7 +277,7 @@ export const pl: LandingMessages = {
   },
   download: {
     title: 'Pobierz Lawha',
-    lede: 'Aplikacja desktopowa na macOS, Windows i Linux. Darmowa i otwartoźródłowa, bez rejestracji.',
+    lede: 'Aplikacja desktopowa na macOS i Windows oraz aplikacja na Androida. Darmowa i otwartoźródłowa, bez rejestracji.',
     version: 'Wersja {version}, wydana {date}',
     forPlatform: 'Pobierz na {platform}',
     moreFiles: 'Więcej plików dla {platform}',
@@ -292,10 +292,7 @@ export const pl: LandingMessages = {
     formats: {
       dmg: 'Obraz dysku',
       exe: 'Instalator',
-      msi: 'Do instalacji zarządzanych',
-      appimage: 'Działa na większości dystrybucji',
-      deb: 'Debian, Ubuntu',
-      rpm: 'Fedora, openSUSE'
+      apk: 'Pakiet Androida'
     },
     requirements: 'Wymagania systemowe',
     allTitle: 'Wszystkie pliki',
@@ -303,16 +300,19 @@ export const pl: LandingMessages = {
     onGitHub: 'Wydanie na GitHubie',
     unavailable:
       'Nie udało się wczytać listy plików. Wszystkie pliki są na stronie wydań na GitHubie.',
+    install: {
+      title: 'Przed pierwszym otwarciem',
+      mac: 'macOS: przeciągnij Lawha do folderu Aplikacje. Za pierwszym razem kliknij Lawha prawym przyciskiem i wybierz Otwórz, ponieważ wersja podglądowa nie jest notaryzowana.',
+      windows:
+        'Windows: jeśli SmartScreen ostrzega przed instalatorem, otwórz dodatkowe informacje i wybierz uruchomienie mimo to.',
+      android:
+        'Android: gdy pojawi się pytanie, zezwól na instalację z przeglądarki lub menedżera plików, a następnie otwórz Lawha-android.apk.'
+    },
     others: {
       title: 'Inne sposoby',
-      homebrew: {
-        title: 'Homebrew',
-        detail:
-          'Podpisana aplikacja na macOS z oficjalnego casku. Homebrew sprawdza każdą aktualizację, więc może trafić tam nieco później niż tutaj.'
-      },
       web: {
         title: 'W przeglądarce',
-        detail: 'Ten sam edytor na app.lawha.invalid, bez instalacji.',
+        detail: 'Ten sam edytor w przeglądarce, bez instalacji.',
         action: 'Otwórz aplikację webową'
       },
       cli: {
@@ -331,7 +331,6 @@ export const pl: LandingMessages = {
       lede: 'Bety dają wcześniej funkcje następnej wersji, zanim trafią do wszystkich.',
       caveats: [
         'Aplikacja w wersji stabilnej nie aktualizuje się do bety; zainstaluj betę, aby ją wypróbować.',
-        'Na Linuksie usuń betę zainstalowaną z .deb lub .rpm przed instalacją wersji finalnej.',
         'Bety CLI i SDK są w npm pod tagiem next.'
       ],
       notes: 'Co nowego'

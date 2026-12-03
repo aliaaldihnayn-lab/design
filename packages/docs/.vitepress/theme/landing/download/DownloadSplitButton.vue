@@ -20,7 +20,7 @@ import type { ReleaseFile } from './releases'
 
 /**
  * One click for the likely installer, and a menu of every installer for the same platform, such
- * as the Intel disk image or the `.msi`, each a direct download.
+ * as the Intel disk image beside Apple Silicon, each a direct download.
  */
 const { main, files } = defineProps<{ main: ReleaseFile; files: ReleaseFile[] }>()
 

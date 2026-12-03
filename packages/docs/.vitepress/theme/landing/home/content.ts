@@ -4,19 +4,11 @@
  * Arabic content, and lists only capabilities recorded in `changes/` and the README.
  */
 
-export const RELEASE_URL =
-  'https://github.com/aliaaldihnayn-lab/design/releases/tag/desktop-preview'
-/** Each installer of the preview release, by the name `.github/workflows/desktop-preview.yml` gives it. */
-const PREVIEW_FILES =
-  'https://github.com/aliaaldihnayn-lab/design/releases/download/desktop-preview'
-export const DOWNLOADS = {
-  macArm: `${PREVIEW_FILES}/Lawha-macos-arm64.dmg`,
-  macIntel: `${PREVIEW_FILES}/Lawha-macos-intel.dmg`,
-  windows: `${PREVIEW_FILES}/Lawha-windows-x64.exe`,
-  android: `${PREVIEW_FILES}/Lawha-android.apk`
-} as const
-export const WEB_APP_URL = 'https://lawha-aliaaldihnayn-4860.vercel.app'
-export const SOURCE_URL = 'https://github.com/aliaaldihnayn-lab/design'
+import { LINKS } from '../content/links'
+import type { PreviewFile } from '../download/preview'
+
+export const WEB_APP_URL = LINKS.web
+export const SOURCE_URL = LINKS.github
 
 export type HomeLocale = 'ar' | 'en'
 
@@ -47,15 +39,6 @@ export interface HomeFeature {
   alt: string
 }
 
-export interface HomePlatform {
-  name: string
-  detail: string
-  /** The installer to download; the web app has none. */
-  href?: string
-  /** The file name shown beside the link. */
-  file?: string
-}
-
 export interface HomeMessages {
   dir: 'rtl' | 'ltr'
   skip: string
@@ -75,7 +58,13 @@ export interface HomeMessages {
   platforms: {
     title: string
     lead: string
-    items: HomePlatform[]
+    /**
+     * What each installer is for. The installers themselves, and their links, come from
+     * `PREVIEW_FILES`, which the download page reads too.
+     */
+    files: Record<PreviewFile['id'], string>
+    /** The web app, listed after the installers. */
+    webPlatform: { name: string; detail: string }
     get: string
     download: string
     web: string
@@ -290,38 +279,18 @@ export const ar: HomeMessages = {
   platforms: {
     title: 'سطح المكتب وأندرويد والويب',
     lead: 'نفس المحرّر في كل مكان، بالعربية أولاً. تطبيقات سطح المكتب تحدّث نفسها من الإصدار التجريبي، وتطبيق أندرويد يعرض كل نسخة جديدة لتنزيلها، ونسخة الويب دائماً الأحدث.',
-    items: [
-      {
-        name: 'macOS',
-        detail: 'معالجات Apple',
-        href: DOWNLOADS.macArm,
-        file: 'Lawha-macos-arm64.dmg'
-      },
-      {
-        name: 'macOS',
-        detail: 'معالجات Intel',
-        href: DOWNLOADS.macIntel,
-        file: 'Lawha-macos-intel.dmg'
-      },
-      {
-        name: 'Windows',
-        detail: 'مثبّت لأجهزة x64',
-        href: DOWNLOADS.windows,
-        file: 'Lawha-windows-x64.exe'
-      },
-      {
-        name: 'Android',
-        detail: 'للهواتف والأجهزة اللوحية',
-        href: DOWNLOADS.android,
-        file: 'Lawha-android.apk'
-      },
-      { name: 'الويب', detail: 'في المتصفح دون تثبيت' }
-    ],
+    files: {
+      'mac-arm64': 'معالجات Apple',
+      'mac-intel': 'معالجات Intel',
+      'windows-x64': 'مثبّت لأجهزة x64',
+      'android-arm64': 'للهواتف والأجهزة اللوحية'
+    },
+    webPlatform: { name: 'الويب', detail: 'في المتصفح دون تثبيت' },
     get: 'تنزيل',
     download: 'كل الملفات في صفحة الإصدار',
     web: 'افتح نسخة الويب',
     mobileAlt: 'لوحة على هاتف: الملصق العربي محدَّد مع شريط أدوات اللمس',
-    note: 'النسخ التجريبية لم تُوثَّق بعد لدى Apple ولا تحمل توقيع Windows. في Windows، إن ظهر تحذير SmartScreen فاختر «مزيد من المعلومات» ثم «التشغيل على أي حال».',
+    note: 'النسخ التجريبية لم تُوثَّق بعد لدى Apple ولا تحمل توقيع Windows. في Windows، إن أوقف SmartScreen المثبّت فافتح المعلومات الإضافية في نافذة التحذير ثم اختر تشغيله رغم ذلك.',
     macNote:
       'على macOS: اسحب لوحة إلى مجلد التطبيقات، وفي المرة الأولى انقر عليها بزر الفأرة الأيمن واختر «فتح»، لأن النسخة غير موقّعة.'
   },
@@ -541,33 +510,13 @@ export const en: HomeMessages = {
   platforms: {
     title: 'Desktop, Android and web',
     lead: 'The same editor everywhere, Arabic first. The desktop apps update themselves from the preview release, the Android app offers each new version, and the web app always serves the latest build.',
-    items: [
-      {
-        name: 'macOS',
-        detail: 'Apple silicon',
-        href: DOWNLOADS.macArm,
-        file: 'Lawha-macos-arm64.dmg'
-      },
-      {
-        name: 'macOS',
-        detail: 'Intel',
-        href: DOWNLOADS.macIntel,
-        file: 'Lawha-macos-intel.dmg'
-      },
-      {
-        name: 'Windows',
-        detail: 'x64 installer',
-        href: DOWNLOADS.windows,
-        file: 'Lawha-windows-x64.exe'
-      },
-      {
-        name: 'Android',
-        detail: 'Phones and tablets',
-        href: DOWNLOADS.android,
-        file: 'Lawha-android.apk'
-      },
-      { name: 'Web', detail: 'In the browser, nothing to install' }
-    ],
+    files: {
+      'mac-arm64': 'Apple silicon',
+      'mac-intel': 'Intel',
+      'windows-x64': 'x64 installer',
+      'android-arm64': 'Phones and tablets'
+    },
+    webPlatform: { name: 'Web', detail: 'In the browser, nothing to install' },
     get: 'Download',
     download: 'All files on the release page',
     web: 'Open the web app',

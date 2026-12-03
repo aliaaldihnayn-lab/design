@@ -4,7 +4,7 @@ landing: true
 sidebar: false
 aside: false
 title: Descargar Lawha
-description: Descarga la app de escritorio de Lawha para macOS, Windows y Linux, o instálala con Homebrew.
+description: Descarga Lawha para macOS, Windows y Android, o ábrelo en el navegador.
 ---
 
 <script setup>

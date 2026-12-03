@@ -278,7 +278,7 @@ export const es: LandingMessages = {
   },
   download: {
     title: 'Descargar Lawha',
-    lede: 'La app de escritorio para macOS, Windows y Linux. Gratuita y de código abierto, sin registro.',
+    lede: 'La app de escritorio para macOS y Windows, y la app para Android. Gratuita y de código abierto, sin registro.',
     version: 'Versión {version}, publicada el {date}',
     forPlatform: 'Descargar para {platform}',
     moreFiles: 'Más descargas para {platform}',
@@ -293,10 +293,7 @@ export const es: LandingMessages = {
     formats: {
       dmg: 'Imagen de disco',
       exe: 'Instalador',
-      msi: 'Para instalaciones gestionadas',
-      appimage: 'Funciona en la mayoría de distribuciones',
-      deb: 'Debian, Ubuntu',
-      rpm: 'Fedora, openSUSE'
+      apk: 'Paquete de Android'
     },
     requirements: 'Requisitos del sistema',
     allTitle: 'Todas las descargas',
@@ -304,16 +301,19 @@ export const es: LandingMessages = {
     onGitHub: 'Versión en GitHub',
     unavailable:
       'No se pudo cargar la lista de descargas. Todos los archivos están en la página de versiones en GitHub.',
+    install: {
+      title: 'Antes de abrirla',
+      mac: 'macOS: arrastra Lawha a Aplicaciones. La primera vez, haz clic derecho en Lawha y elige Abrir, porque la versión preliminar no está notarizada.',
+      windows:
+        'Windows: si SmartScreen advierte sobre el instalador, abre la información adicional y elige ejecutarlo de todos modos.',
+      android:
+        'Android: permite instalar desde tu navegador o gestor de archivos cuando te lo pida y abre Lawha-android.apk.'
+    },
     others: {
       title: 'Otras formas de obtenerlo',
-      homebrew: {
-        title: 'Homebrew',
-        detail:
-          'La app de macOS firmada, desde el cask oficial. Homebrew revisa cada actualización, así que puede llegar un poco más tarde que aquí.'
-      },
       web: {
         title: 'En el navegador',
-        detail: 'El mismo editor en app.lawha.invalid, sin instalar nada.',
+        detail: 'El mismo editor en el navegador, sin instalar nada.',
         action: 'Abrir la app web'
       },
       cli: {
@@ -332,7 +332,6 @@ export const es: LandingMessages = {
       lede: 'Las betas traen antes las funciones de la próxima versión, antes de que lleguen a todos.',
       caveats: [
         'Una app con la versión estable no se actualiza a una beta; instala la beta para probarla.',
-        'En Linux, quita una beta instalada con .deb o .rpm antes de instalar la versión final.',
         'Las betas de la CLI y el SDK están en npm con la etiqueta next.'
       ],
       notes: 'Novedades'

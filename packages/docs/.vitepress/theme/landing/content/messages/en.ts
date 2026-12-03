@@ -267,7 +267,7 @@ export const en: LandingMessages = {
   },
   download: {
     title: 'Download Lawha',
-    lede: 'The desktop app for macOS, Windows, and Linux. Free and open source, with nothing to sign up for.',
+    lede: 'The desktop app for macOS and Windows, and the app for Android. Free and open source, with nothing to sign up for.',
     version: 'Version {version}, released {date}',
     forPlatform: 'Download for {platform}',
     moreFiles: 'More downloads for {platform}',
@@ -282,10 +282,7 @@ export const en: LandingMessages = {
     formats: {
       dmg: 'Disk image',
       exe: 'Installer',
-      msi: 'For managed installs',
-      appimage: 'Runs on most distributions',
-      deb: 'Debian, Ubuntu',
-      rpm: 'Fedora, openSUSE'
+      apk: 'Android package'
     },
     requirements: 'System requirements',
     allTitle: 'All downloads',
@@ -293,16 +290,19 @@ export const en: LandingMessages = {
     onGitHub: 'Release on GitHub',
     unavailable:
       'The list of downloads could not be loaded. Every file is on the releases page on GitHub.',
+    install: {
+      title: 'Before you open it',
+      mac: 'macOS: drag Lawha to Applications. The first time, right-click Lawha and choose Open, since the preview is not notarized.',
+      windows:
+        'Windows: if SmartScreen warns about the installer, choose More info, then Run anyway.',
+      android:
+        'Android: allow installs from your browser or file manager when asked, then open Lawha-android.apk.'
+    },
     others: {
       title: 'Other ways to get it',
-      homebrew: {
-        title: 'Homebrew',
-        detail:
-          'The signed macOS app from the official cask. Homebrew reviews each update, so it can arrive a little later than here.'
-      },
       web: {
         title: 'In the browser',
-        detail: 'The same editor at app.lawha.invalid, with nothing to install.',
+        detail: 'The same editor in the browser, with nothing to install.',
         action: 'Open the web app'
       },
       cli: {
@@ -321,7 +321,6 @@ export const en: LandingMessages = {
       lede: 'Betas bring the next version’s features early, before they reach everyone.',
       caveats: [
         'An app on the stable release does not update to a beta; install the beta to try it.',
-        'On Linux, remove a beta installed with .deb or .rpm before installing the final release.',
         'The CLI and SDK betas are on npm under the next tag.'
       ],
       notes: 'What’s new'

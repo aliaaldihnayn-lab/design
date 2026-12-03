@@ -23,14 +23,14 @@ const AGENTS = {
 }
 
 describe('the visitor platform', () => {
-  test('desktop browsers name their system', () => {
+  test('browsers on a system Lawha ships for name it', () => {
     expect(platformOf(AGENTS.mac, 0)).toBe('mac')
     expect(platformOf(AGENTS.windows, 0)).toBe('windows')
-    expect(platformOf(AGENTS.linux, 0)).toBe('linux')
+    expect(platformOf(AGENTS.android, 5)).toBe('android')
   })
 
-  test('phones and tablets get no desktop installer', () => {
-    expect(platformOf(AGENTS.android, 5)).toBeNull()
+  test('systems without an installer get the full list', () => {
+    expect(platformOf(AGENTS.linux, 0)).toBeNull()
     expect(platformOf(AGENTS.iphone, 5)).toBeNull()
     // An iPad asks for desktop sites with a Mac's user agent, but no Mac takes touches.
     expect(platformOf(AGENTS.mac, 5)).toBeNull()
@@ -90,6 +90,11 @@ describe('the preview release', () => {
   const asset = (name: string) => ({ name, url: `https://example.invalid/${name}`, size: 1 })
 
   test('offers each installer the preview workflow names, and nothing else', () => {
+    expect(classifyAsset(asset('Lawha-android.apk'))).toMatchObject({
+      platform: 'android',
+      arch: 'arm64',
+      format: 'apk'
+    })
     expect(classifyAsset(asset('Lawha-macos-arm64.dmg'))).toMatchObject({
       platform: 'mac',
       arch: 'arm64',
@@ -106,7 +111,6 @@ describe('the preview release', () => {
       format: 'exe'
     })
     for (const name of [
-      'Lawha-android.apk',
       'update-windows-x86_64.setup.exe',
       'update-darwin-aarch64.app.tar.gz',
       'latest.json',

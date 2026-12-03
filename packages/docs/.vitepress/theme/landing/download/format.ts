@@ -8,7 +8,7 @@ type DownloadMessages = LandingMessages['download']
 export const PLATFORM_NAMES: Record<Platform, string> = {
   mac: 'macOS',
   windows: 'Windows',
-  linux: 'Linux'
+  android: 'Android'
 }
 
 /** Apple calls its processors Apple Silicon and Intel; elsewhere the architecture is named. */
@@ -17,9 +17,9 @@ export function archLabel(messages: DownloadMessages, platform: Platform, arch: 
   return arch === 'arm64' ? messages.arch.arm : messages.arch.x64
 }
 
-/** The extension as people write it, AppImage in its own capitals. */
+/** The extension as people write it. */
 export function extension(format: FileFormat): string {
-  return format === 'appimage' ? '.AppImage' : `.${format}`
+  return `.${format}`
 }
 
 /** A file size in megabytes, with the unit as the visitor's language writes it. */
