@@ -79,8 +79,13 @@ See [AI Chat](/programmable/ai-chat) for setup and provider details.
 
 Connect Claude Code, Cursor, Windsurf, or any MCP client to read and write `.fig` files headlessly. 90+ tools. Two transports: stdio and HTTP.
 
+The MCP server is not on npm yet; install it from a clone of the repository:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ```json
@@ -134,11 +139,7 @@ P2P via WebRTC — no server required. Share a link and edit together.
 
 **Web** — runs at [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable as a PWA on mobile with touch-optimized UI.
 
-**Homebrew:**
-
-```sh
-brew install --cask lawha
-```
+**Download:** installers for macOS, Windows and Android are on the [download page](/download).
 
 ## Google Fonts Fallback
 

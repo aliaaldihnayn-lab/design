@@ -73,8 +73,13 @@ Wywołania narzędzi pojawiają się na zwijanej osi czasu. Do kontroli wizualne
 
 Claude Code, Cursor, Windsurf i inni klienci MCP mogą odczytywać i zmieniać `.fig` bez interfejsu. Dostępnych jest ponad 90 narzędzi oraz transporty stdio i HTTP.
 
+Serwera MCP nie ma jeszcze w npm; zainstaluj go z klonu repozytorium:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI

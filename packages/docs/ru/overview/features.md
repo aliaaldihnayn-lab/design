@@ -79,8 +79,13 @@ lawha export design.fig -f jsx --style tailwind
 
 Claude Code, Cursor, Windsurf и другие клиенты MCP могут читать и изменять `.fig` без интерфейса. Доступно более 90 инструментов и два транспорта: stdio и HTTP.
 
+MCP-сервера пока нет в npm; установите его из клона репозитория:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 Полный список находится в [справочнике инструментов MCP](/programmable/mcp-server).
@@ -117,9 +122,7 @@ lawha eval design.fig -c "..."     # Figma Plugin API
 
 **Веб-приложение:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), установка как PWA и интерфейс для сенсорных экранов.
 
-```sh
-brew install --cask lawha
-```
+**Загрузка:** установщики для macOS, Windows и Android находятся на [странице загрузки](/ru/download).
 
 ## Резервная загрузка Google Fonts
 

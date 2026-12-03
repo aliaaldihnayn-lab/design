@@ -73,8 +73,13 @@ Werkzeugaufrufe erscheinen als einklappbare Einträge auf einer Zeitleiste. Zur 
 
 Claude Code, Cursor, Windsurf und andere MCP-Clients können `.fig`-Dateien mit mehr als 90 Werkzeugen ohne grafische Oberfläche lesen und verändern. Als Übertragung stehen stdio und HTTP zur Verfügung.
 
+Der MCP-Server ist noch nicht auf npm; er wird aus einem Klon des Repositorys installiert:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI

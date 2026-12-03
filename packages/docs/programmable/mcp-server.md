@@ -39,8 +39,13 @@ This surface does **not** expose structural creation/deletion, arbitrary JavaScr
 
 ## Install
 
+The MCP server is not on npm yet. Install it from a clone of the repository, built from the same commit as your app, which puts `lawha-mcp` and `lawha-mcp-http` on your `PATH`:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## Stdio (Claude Code, Cursor, etc.)
@@ -49,10 +54,9 @@ The stdio server discovers the running Lawha app automatically. It prefers the a
 
 ### Claude Code
 
-Install the MCP package and register it with Claude Code:
+Install the MCP server as above, then register it with Claude Code:
 
 ```sh
-npm install -g @lawha/mcp
 claude mcp add --scope user lawha -- lawha-mcp
 ```
 

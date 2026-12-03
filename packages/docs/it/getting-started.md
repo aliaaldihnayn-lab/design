@@ -8,15 +8,9 @@ Se vuoi creare un prodotto basato su Lawha invece di utilizzare soltanto l'appli
 
 ## Applicazione desktop
 
-Le versioni pronte per macOS, Windows e Linux sono disponibili nella [pagina dei download](/it/download).
+I programmi di installazione per macOS (Apple Silicon e Intel), Windows (x64) e Android sono nella [pagina dei download](/it/download), che spiega anche come aprire ciascuno la prima volta.
 
-| Piattaforma | File |
-| --------------------- | -------------------- |
-| macOS (Apple Silicon) | `.dmg` (aarch64) |
-| macOS (Intel) | `.dmg` (x64) |
-| Windows (x64) | `.msi` / `.exe` |
-| Windows (ARM) | `.msi` / `.exe` |
-| Linux (x64) | `.AppImage` / `.deb` |
+La CLI non è ancora pubblicata su npm; avviala da un clone del repository con `bun lawha`.
 
 ## Requisiti di sistema {#system-requirements}
 
@@ -29,21 +23,6 @@ Lawha esegue il rendering con CanvasKit su WebGL e usa funzionalità recenti del
 | Linux | WebKitGTK 2.40 o successivo (`webkit2gtk-4.1`). |
 
 Se il motore è troppo vecchio, Lawha mostra cosa aggiornare invece di una finestra vuota. Se vedi questo avviso su un sistema che soddisfa i requisiti, usa il link «Report a problem», che precompila i dettagli di browser e motore.
-
-## Installazione in macOS con Homebrew
-
-```sh
-brew install --cask lawha
-```
-
-Il comando installa l’app firmata per Mac con Apple Silicon o processore Intel dal [catalogo ufficiale Homebrew](https://formulae.brew.sh/cask/lawha). Gli aggiornamenti vengono verificati da Homebrew e possono arrivare dopo le versioni su GitHub. Nel frattempo, usa il [download diretto](https://github.com/aliaaldihnayn-lab/design/releases/latest). La CLI non è ancora pubblicata su npm; avviala da un clone del repository con `bun lawha`.
-
-Se usavi il tap personalizzato archiviato, migra con:
-
-```sh
-brew uninstall lawha/tap/lawha
-brew install --cask lawha
-```
 
 ## Compilazione dal codice sorgente {#building-from-source}
 

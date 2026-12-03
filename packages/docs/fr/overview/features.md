@@ -73,8 +73,13 @@ Les appels d’outils apparaissent sur une chronologie repliable. Pour vérifier
 
 Claude Code, Cursor, Windsurf et les autres clients MCP peuvent lire et modifier des fichiers `.fig` grâce à plus de 90 outils. stdio et HTTP sont disponibles.
 
+Le serveur MCP n’est pas encore sur npm ; installez-le depuis un clone du dépôt :
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI

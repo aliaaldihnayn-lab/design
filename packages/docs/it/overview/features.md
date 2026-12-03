@@ -73,8 +73,13 @@ Le chiamate degli strumenti appaiono in una sequenza comprimibile. Per la verifi
 
 Claude Code, Cursor, Windsurf e altri client MCP possono leggere e modificare `.fig` senza interfaccia. Sono disponibili più di 90 strumenti e i trasporti stdio e HTTP.
 
+Il server MCP non è ancora su npm; si installa da un clone del repository:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI
