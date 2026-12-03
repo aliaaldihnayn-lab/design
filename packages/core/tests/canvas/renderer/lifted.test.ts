@@ -115,3 +115,30 @@ describe('a layer a drag moves out of its frame', () => {
     expect(drawnAt(graph, page, new Set([frame.id, square.id]), 100, 20)).toEqual(RED)
   })
 })
+
+describe('a lifted layer keeps how its frames composite', () => {
+  test("through the frame's opacity", () => {
+    const { graph, page, square } = frameWithSquare({ opacity: 0.5 })
+    graph.updateNodePositionPreview(square.id, 100, 10)
+    const [red, green, blue] = drawnAt(graph, page, new Set([square.id]), 110, 20)
+    // Half of the red over the black page.
+    expect(red).toBeGreaterThan(110)
+    expect(red).toBeLessThan(145)
+    expect([green, blue]).toEqual([0, 0])
+  })
+
+  test("through the frame's blend mode", () => {
+    const { graph, page, square } = frameWithSquare({ blendMode: 'MULTIPLY' })
+    // Green under where the square is dragged: red multiplied over green is black.
+    graph.createNode('RECTANGLE', page, {
+      x: 90,
+      y: 0,
+      width: 60,
+      height: 60,
+      fills: solid(0, 1, 0)
+    })
+    graph.updateNodePositionPreview(square.id, 100, 10)
+    expect(drawnAt(graph, page, new Set([square.id]), 110, 20)).toEqual([0, 0, 0])
+    expect(drawnAt(graph, page, new Set([square.id]), 140, 50)).toEqual([0, 255, 0])
+  })
+})

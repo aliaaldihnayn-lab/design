@@ -3,6 +3,7 @@ import type { Canvas } from 'canvaskit-wasm'
 import type { SceneGraph, SceneNode } from '@lawha/scene-graph'
 import { getParentWorldMatrix } from '@lawha/scene-graph/coordinate'
 
+import { needsIsolatedBlendLayer, setPaintBlendMode } from '#core/canvas/blend'
 import type { RenderOverlays, SkiaRenderer } from '#core/canvas/renderer'
 
 function clipsChildren(node: SceneNode): boolean {
@@ -57,12 +58,26 @@ export function liftedLayers(
   return lifted
 }
 
+/** The ancestors of `node` whose opacity or blend mode applies to all they hold, outermost first. */
+function compositingAncestors(graph: SceneGraph, node: SceneNode): SceneNode[] {
+  const ancestors: SceneNode[] = []
+  const seen = new Set<string>()
+  let parent = node.parentId ? graph.getNode(node.parentId) : undefined
+  while (parent && parent.type !== 'CANVAS' && !seen.has(parent.id)) {
+    seen.add(parent.id)
+    if (parent.opacity < 1 || needsIsolatedBlendLayer(parent.blendMode)) ancestors.unshift(parent)
+    parent = parent.parentId ? graph.getNode(parent.parentId) : undefined
+  }
+  return ancestors
+}
+
 /**
  * Draws the page's layers with the lifted ones left out of their places, then the lifted layers
- * over everything, each placed by its parent's world matrix and cut by no frame.
+ * over everything, each placed by its parent's world matrix and cut by no frame. A lifted layer
+ * keeps the opacity and blend mode of the frames that hold it, as Figma draws a dragged layer.
  */
 export function renderWithLiftedLayers(
-  r: Pick<SkiaRenderer, 'renderNode'>,
+  r: SkiaRenderer,
   canvas: Canvas,
   graph: SceneGraph,
   lifted: readonly string[],
@@ -76,9 +91,21 @@ export function renderWithLiftedLayers(
     if (!node || !parent) continue
     const parentWorld = getParentWorldMatrix(parent, graph)
     const parentAbs = graph.getAbsolutePosition(parent.id)
+    const layers = compositingAncestors(graph, node).map((ancestor) => {
+      const paint = new r.ck.Paint()
+      paint.setAlphaf(ancestor.opacity)
+      setPaintBlendMode(r, paint, ancestor.blendMode)
+      return paint
+    })
     canvas.save()
-    canvas.concat(parentWorld)
-    r.renderNode(canvas, graph, id, overlays, parentAbs.x, parentAbs.y, parentWorld)
-    canvas.restore()
+    try {
+      for (const paint of layers) canvas.saveLayer(paint)
+      canvas.concat(parentWorld)
+      r.renderNode(canvas, graph, id, overlays, parentAbs.x, parentAbs.y, parentWorld)
+    } finally {
+      canvas.restoreToCount(canvas.getSaveCount() - layers.length)
+      canvas.restore()
+      for (const paint of layers) paint.delete()
+    }
   }
 }
