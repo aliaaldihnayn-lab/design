@@ -17,6 +17,16 @@ export function faceKey(family: string, name: string): string {
   return `${family}\0${name}`
 }
 
+function strokeKeys(node: SceneNode): Set<string> {
+  const keys = new Set<string>()
+  for (const stroke of node.strokes) {
+    if (stroke.type === 'SOLID' && stroke.visible && stroke.opacity > 0) {
+      keys.add(`${colorToHex(stroke.color)}@${stroke.weight}`)
+    }
+  }
+  return keys
+}
+
 function solidColors(fills: readonly Fill[], into: Set<string>) {
   for (const fill of fills) {
     if (fill.type === 'SOLID' && fill.visible && fill.opacity > 0) into.add(colorToHex(fill.color))
@@ -45,11 +55,13 @@ export function readLayerFacts(graph: SceneGraph, node: SceneNode): LayerFacts {
   const families = new Set<string>()
   const partialFaces = new Set<string>()
   const fills = new Set<string>()
+  const fontSizes = new Set<number>()
   solidColors(node.fills, fills)
   let variable = Object.keys(node.boundVariables).length > 0
 
   const text = textOf(graph, node)
   if (text && text.text.length > 0) {
+    fontSizes.add(text.fontSize)
     for (const face of usedTextFaces(text)) {
       const key = faceKey(face.family, face.name)
       faces.set(key, { family: face.family, name: face.name, style: face.style })
@@ -58,6 +70,7 @@ export function readLayerFacts(graph: SceneGraph, node: SceneNode): LayerFacts {
     }
     for (const run of text.styleRuns) {
       if (run.style.fills) solidColors(run.style.fills, fills)
+      if (run.style.fontSize !== undefined) fontSizes.add(run.style.fontSize)
       if (run.style.boundVariables && Object.keys(run.style.boundVariables).length > 0) {
         variable = true
       }
@@ -71,6 +84,8 @@ export function readLayerFacts(graph: SceneGraph, node: SceneNode): LayerFacts {
     families,
     partialFaces,
     fills,
+    fontSizes,
+    strokes: strokeKeys(node),
     stroke: node.strokes.some((stroke) => stroke.visible && stroke.opacity > 0),
     effects: node.effects.some((effect) => effect.visible),
     variable,

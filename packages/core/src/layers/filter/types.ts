@@ -1,5 +1,7 @@
 import type * as v from 'valibot'
 
+import type { SceneNode } from '@lawha/scene-graph'
+
 import type {
   LAYER_APPEARANCE,
   LAYER_KINDS,
@@ -34,6 +36,10 @@ export interface LayerFacts {
   /** Faces only some of its characters draw in, keyed as `faces`. */
   partialFaces: ReadonlySet<string>
   fills: ReadonlySet<string>
+  /** Font sizes its text draws at, its own and its ranges'. */
+  fontSizes: ReadonlySet<number>
+  /** Visible solid strokes as `#RRGGBB@weight`. */
+  strokes: ReadonlySet<string>
   stroke: boolean
   effects: boolean
   variable: boolean
@@ -95,4 +101,13 @@ export interface LayerFilterQueryOptions {
   now?: number
   /** How recent an edit counts as recent; ten minutes unless given. */
   recentMs?: number
+  /**
+   * A further test every match passes, beside the filter's own; a query with one runs even when
+   * the filter itself narrows nothing.
+   */
+  where?: (node: SceneNode, facts: LayerFacts) => boolean
+  /** Looks only at the layers inside this one, on whatever page it is. */
+  within?: string
+  /** Leaves out hidden and locked layers, with everything inside them, as selecting does. */
+  selectableOnly?: boolean
 }

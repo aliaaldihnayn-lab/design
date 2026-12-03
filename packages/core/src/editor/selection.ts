@@ -5,6 +5,7 @@ import { createSelectionHitTestActions } from './selection/hit-test'
 import { createSelectionNavigationActions } from './selection/navigation'
 import { createSelectionOverlayActions } from './selection/overlays'
 import { createSelectionReadActions } from './selection/read'
+import { createSimilarSelectionActions } from './selection/similar'
 import type { EditorContext } from './types'
 
 export function createSelectionActions(ctx: EditorContext) {
@@ -77,6 +78,7 @@ export function createSelectionActions(ctx: EditorContext) {
   const navigationActions = createSelectionNavigationActions(ctx, select)
   const overlayActions = createSelectionOverlayActions(ctx)
   const readActions = createSelectionReadActions(ctx)
+  const similarActions = createSimilarSelectionActions(ctx, select)
 
   return {
     select,
@@ -87,6 +89,7 @@ export function createSelectionActions(ctx: EditorContext) {
     ...overlayActions,
     ...containerActions,
     ...readActions,
+    ...similarActions,
     ...hitTestActions
   }
 }

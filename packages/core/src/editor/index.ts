@@ -13,6 +13,7 @@ export { figJamColoredLayers, figJamToolbarKind, type FigJamToolbarKind } from '
 export { createDefaultEditorSharedState } from './state/shared'
 export { editedGradient, editedGradientLayout } from './gradient-edit'
 export type { SelectionSpacing } from './alignment'
+export type { FilteredMarquee } from './selection/similar'
 export type { MovePlace } from './undo'
 export type { AttachModifiers } from './connectors/attach'
 export {

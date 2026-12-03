@@ -7,6 +7,7 @@ export function createDefaultEditorSharedState(): EditorSharedState {
     activeTool: 'SELECT',
     shapeWithTextKind: 'SQUARE',
     pixelTools: structuredClone(DEFAULT_PIXEL_TOOL_SETTINGS),
+    selectSimilar: { scope: 'page', only: 'all' },
     hostRestrictions: { readOnly: false },
     documentKind: 'design',
     snappingPreferences: { ...DEFAULT_SNAPPING_PREFERENCES },
