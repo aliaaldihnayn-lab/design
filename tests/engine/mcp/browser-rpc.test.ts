@@ -2,6 +2,7 @@ import { describe, expect, test, afterEach } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 
+import * as v from 'valibot'
 import { WebSocket, WebSocketServer } from 'ws'
 
 import { createBrowserRPCBridge } from '#mcp/browser-rpc'
@@ -477,6 +478,12 @@ describe('BrowserRpcBridge reconnection', () => {
   })
 })
 
+const requestSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.looseObject({ type: v.literal('request'), id: v.string() })
+)
+
 describe('BrowserRpcBridge progress', () => {
   test('passes the app’s progress on a call to its listener before the response', async () => {
     const pair = await setupWsPair()
@@ -488,8 +495,9 @@ describe('BrowserRpcBridge progress', () => {
       await registerBrowser(pair.serverWs, pair.clientWs, bridge)
       // The app answers a call with two progress reports, then its result.
       pair.clientWs.on('message', (raw: Buffer) => {
-        const msg = JSON.parse(raw.toString()) as { type: string; id: string }
-        if (msg.type !== 'request') return
+        const parsed = v.safeParse(requestSchema, raw.toString())
+        if (!parsed.success) return
+        const msg = parsed.output
         pair.clientWs.send(JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.25 }))
         pair.clientWs.send(
           JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.5, step: 'bindings' })
