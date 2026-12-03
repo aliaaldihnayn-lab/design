@@ -135,11 +135,20 @@ const PATCHABLE_NODE_KEYS = new Set<keyof SceneNode>([
   ...LAYER_OUTLINE_FIELDS
 ])
 
+/**
+ * Whether a layer is the listed page or one of its rows. Changes anywhere else, such as a build
+ * drawing thousands of layers on another page, leave the rows as they are.
+ */
+function listed(...ids: (string | null | undefined)[]): boolean {
+  return ids.some((id) => !!id && (id === editor.state.currentPageId || nodesById.has(id)))
+}
+
 function patchTreeNode(id: string, changes: Partial<SceneNode>) {
+  if (!listed(id)) return
   // A layout mode turns a layer's rows between front-most first and flow order.
   const reordersRows = 'layoutMode' in changes && !!nodesById.get(id)?.children?.length
   if ('childIds' in changes || 'parentId' in changes || reordersRows) {
-    rebuildTree()
+    scheduleTreeRebuild()
     return
   }
   if (!(Object.keys(changes) as (keyof SceneNode)[]).some((key) => PATCHABLE_NODE_KEYS.has(key))) {
@@ -193,10 +202,18 @@ function onSelectionChanged(ids: string[]) {
 const unsubscribe = [
   editor.onEditorEvent('graph:replaced', rebuildTree),
   editor.onEditorEvent('page:changed', rebuildTree),
-  editor.onEditorEvent('node:created', scheduleTreeRebuild),
-  editor.onEditorEvent('node:deleted', scheduleTreeRebuild),
-  editor.onEditorEvent('node:reparented', scheduleTreeRebuild),
-  editor.onEditorEvent('node:reordered', scheduleTreeRebuild),
+  editor.onEditorEvent('node:created', (node) => {
+    if (listed(node.parentId)) scheduleTreeRebuild()
+  }),
+  editor.onEditorEvent('node:deleted', (id, parentId) => {
+    if (listed(id, parentId)) scheduleTreeRebuild()
+  }),
+  editor.onEditorEvent('node:reparented', (id, from, to) => {
+    if (listed(id, from, to)) scheduleTreeRebuild()
+  }),
+  editor.onEditorEvent('node:reordered', (id, parentId, _index, from) => {
+    if (listed(id, parentId, from)) scheduleTreeRebuild()
+  }),
   editor.onEditorEvent('node:updated', patchTreeNode),
   editor.onEditorEvent('selection:changed', onSelectionChanged)
 ]
