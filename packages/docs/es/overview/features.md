@@ -103,9 +103,13 @@ La colaboración funciona directamente entre participantes mediante WebRTC y no 
 
 ## Escritorio y web
 
-**Escritorio:** Tauri v2, unos 7 MB, para macOS, Windows y Linux, con menús nativos, uso sin conexión y guardado automático.
+**Escritorio:** apps de Tauri v2 para macOS (Apple Silicon e Intel) y Windows (x64), con instaladores de unos 23–26 MB (versión preliminar 0.17.13), menús nativos, uso sin conexión, guardado automático y actualizaciones que se instalan solas desde la versión preliminar.
+
+**Android:** un APK para teléfonos y tabletas arm64, con zoom y desplazamiento con dos dedos, menú del lienzo al mantener pulsado y tiradores del tamaño de un dedo. Ofrece cada nueva versión al abrirse.
 
 **Web:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), instalable como PWA y adaptado a pantallas táctiles.
+
+**Descarga:** los instaladores para macOS, Windows y Android están en la [página de descargas](/es/download). Las versiones preliminares no están firmadas: en macOS, la primera vez haz clic derecho en Lawha y elige Abrir; en Windows, si SmartScreen advierte, abre la información adicional y elige ejecutarlo de todos modos; en Android, permite instalar desde tu navegador o gestor de archivos.
 
 ## Carga alternativa desde Google Fonts
 

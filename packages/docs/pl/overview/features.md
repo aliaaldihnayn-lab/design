@@ -101,9 +101,13 @@ Połączenie równorzędne WebRTC nie wymaga centralnego serwera. Udostępnij od
 
 ## Wersja komputerowa i internetowa
 
-**Komputer:** Tauri v2, około 7 MB, dla macOS, Windows i Linux, z menu systemowymi, pracą bez sieci i automatycznym zapisem.
+**Komputer:** aplikacje Tauri v2 na macOS (Apple Silicon i Intel) oraz Windows (x64), z instalatorami o rozmiarze około 23–26 MB (wersja podglądowa 0.17.13), menu systemowymi, pracą bez sieci, automatycznym zapisem i aktualizacjami, które instalują się same z wersji podglądowej.
+
+**Android:** plik APK na telefony i tablety arm64, z powiększaniem i przesuwaniem dwoma palcami, menu płótna po długim przytrzymaniu i uchwytami w rozmiarze palca. Przy uruchomieniu proponuje każdą nową wersję.
 
 **Internet:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), możliwość instalacji jako PWA i interfejs dotykowy.
+
+**Pobieranie:** instalatory dla macOS, Windows i Androida są na [stronie pobierania](/pl/download). Wersje podglądowe nie są podpisane: w macOS za pierwszym razem kliknij Lawha prawym przyciskiem i wybierz Otwórz; w Windows, jeśli SmartScreen ostrzega, otwórz dodatkowe informacje i wybierz uruchomienie mimo to; w Androidzie zezwól na instalację z przeglądarki lub menedżera plików.
 
 ## Zastępcze ładowanie Google Fonts
 

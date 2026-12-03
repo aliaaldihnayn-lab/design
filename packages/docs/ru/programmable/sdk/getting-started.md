@@ -7,11 +7,25 @@ description: Подключение @lawha/vue, создание редакто�
 
 ## Установка
 
+Пакетов пока нет в npm. Соберите их в клоне репозитория и зарегистрируйте каждый командой `bun link`:
+
 ```bash
-bun add @lawha/core @lawha/vue canvaskit-wasm
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+(cd packages/core && bun link)
+(cd packages/scene-graph && bun link)
+(cd packages/vue && bun link)
 ```
 
-SDK находится в монорепозитории Lawha и опубликован как пакет `@lawha/vue`.
+Затем подключите их в своём приложении и добавьте Vue и CanvasKit. Ссылки ведут на клон, поэтому после pull пересоберите там пакеты:
+
+```bash
+bun link @lawha/core @lawha/scene-graph @lawha/vue --save
+bun add vue canvaskit-wasm
+```
+
+SDK находится в монорепозитории Lawha как пакет `@lawha/vue`.
 
 ```ts
 import { createEditor } from '@lawha/core'

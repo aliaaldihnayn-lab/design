@@ -103,9 +103,13 @@ La collaboration fonctionne directement entre participants via WebRTC et ne néc
 
 ## Bureau et Web
 
-**Bureau :** Tauri v2, environ 7 Mo, pour macOS, Windows et Linux, avec menus natifs, fonctionnement hors ligne et enregistrement automatique.
+**Bureau :** apps Tauri v2 pour macOS (Apple Silicon et Intel) et Windows (x64), avec des programmes d’installation d’environ 23 à 26 Mo (préversion 0.17.13), menus natifs, fonctionnement hors ligne, enregistrement automatique et mises à jour qui s’installent seules depuis la préversion.
+
+**Android :** un APK pour téléphones et tablettes arm64, avec zoom et déplacement à deux doigts, menu du canevas par appui long et poignées adaptées au doigt. Il propose chaque nouvelle version au démarrage.
 
 **Web :** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable comme PWA et adapté aux écrans tactiles.
+
+**Téléchargement :** les programmes d’installation pour macOS, Windows et Android sont sur la [page de téléchargement](/fr/download). Les préversions ne sont pas signées : sous macOS, faites la première fois un clic droit sur Lawha et choisissez Ouvrir ; sous Windows, si SmartScreen avertit, affichez les informations supplémentaires puis choisissez de l’exécuter quand même ; sous Android, autorisez les installations depuis votre navigateur ou gestionnaire de fichiers.
 
 ## Chargement de secours depuis Google Fonts
 

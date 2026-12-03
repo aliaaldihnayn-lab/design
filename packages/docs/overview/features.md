@@ -135,11 +135,13 @@ P2P via WebRTC — no server required. Share a link and edit together.
 
 ## Desktop & Web
 
-**Desktop** — Tauri v2, ~7 MB. macOS (signed & notarized), Windows, Linux. Native menus, offline, autosave.
+**Desktop** — Tauri v2 apps for macOS (Apple silicon and Intel) and Windows (x64), with installers of about 23–26 MB (preview 0.17.13). Native menus, offline, autosave, and updates that install themselves from the preview release.
+
+**Android** — an APK for arm64 phones and tablets, with pinch zoom, two-finger pan, a long-press canvas menu and touch-sized handles. It offers each new version when it starts.
 
 **Web** — runs at [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable as a PWA on mobile with touch-optimized UI.
 
-**Download:** installers for macOS, Windows and Android are on the [download page](/download).
+**Download:** installers for macOS, Windows and Android are on the [download page](/download). The preview builds are not signed: on macOS, right-click Lawha and choose Open the first time; on Windows, if SmartScreen warns, choose More info, then Run anyway; on Android, allow installs from your browser or file manager.
 
 ## Google Fonts Fallback
 
