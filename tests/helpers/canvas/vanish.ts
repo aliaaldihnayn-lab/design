@@ -206,6 +206,9 @@ function probesFor(
       toScreen({ x: pageBox.minX, y: pageBox.minY }),
       toScreen({ x: pageBox.maxX, y: pageBox.maxY })
     ])
+    // A hairline shape is anti-aliased into its background; its centre proves nothing.
+    if (!isText && Math.min(screenBox.maxX - screenBox.minX, screenBox.maxY - screenBox.minY) < 4)
+      continue
     probes.push({
       id: layer.id,
       name: layer.name,
@@ -341,4 +344,49 @@ export async function forceFullRedraw(page: Page): Promise<void> {
     for (const renderer of store.canvasRenderers) renderer.invalidateAllPictures()
     store.requestRender()
   })
+}
+
+/**
+ * How many scene pixels change when everything is drawn again from scratch: a stale tile or
+ * picture that left a layer out, or kept it where it was, shows up here.
+ */
+export async function pixelsChangedByFullRedraw(page: Page): Promise<number> {
+  const before = await sceneScreenshot(page)
+  await forceFullRedraw(page)
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await page.waitForFunction(() => {
+    const renderer = window.lawha
+      ?.getStore?.()
+      .canvasRenderers.find((candidate) => candidate.tracksSceneSettlement)
+    return renderer ? !renderer.tiledScenePending : true
+  })
+  const after = await sceneScreenshot(page)
+  return page.evaluate(
+    async ({ before, after }) => {
+      const read = async (data: string) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${data}`
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d', { willReadFrequently: true })
+        if (!context) throw new Error('2D canvas unavailable')
+        context.drawImage(image, 0, 0)
+        return context.getImageData(0, 0, canvas.width, canvas.height).data
+      }
+      const [a, b] = await Promise.all([read(before), read(after)])
+      let changed = 0
+      for (let i = 0; i < a.length; i += 4) {
+        const off = Math.max(
+          Math.abs(a[i] - b[i]),
+          Math.abs(a[i + 1] - b[i + 1]),
+          Math.abs(a[i + 2] - b[i + 2])
+        )
+        if (off > 48) changed++
+      }
+      return changed
+    },
+    { before: fromUint8Array(new Uint8Array(before)), after: fromUint8Array(new Uint8Array(after)) }
+  )
 }
