@@ -30,6 +30,7 @@
   "stepLayout": "ترتيب التخطيط",
   "stepDrawing": "الرسم",
   "stepWriting": "كتابة الملف",
+  "stepTracing": "تتبّع الصورة",
   "tool": "تشغيل {name}",
   "buildDesignSystem": "بناء نظام التصميم",
   "openDocument": "فتح {name}",

@@ -34,7 +34,8 @@ const STEP_MESSAGES = {
   fonts: 'stepFonts',
   layout: 'stepLayout',
   drawing: 'stepDrawing',
-  writing: 'stepWriting'
+  writing: 'stepWriting',
+  tracing: 'stepTracing'
 } as const
 
 type StepMessage = (typeof STEP_MESSAGES)[keyof typeof STEP_MESSAGES]

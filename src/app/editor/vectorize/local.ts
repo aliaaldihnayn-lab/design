@@ -1,7 +1,7 @@
 import type { CanvasKit } from 'canvaskit-wasm'
 
 import {
-  traceImage,
+  traceImageOffThread,
   tracePixelsFromImage,
   tracePresetSettings,
   traceToSVG,
@@ -25,19 +25,24 @@ export const DEFAULT_LOCAL_TRACE_OPTIONS: LocalTraceOptions = {
   threshold: 128
 }
 
-/** A trace as SVG, and how many colours it drew, for the importer and the settings preview. */
-export function traceImageBytes(
+/**
+ * A trace as SVG, and how many colours it drew, for the importer and the settings preview. The
+ * image decodes here and traces in a worker, so the page keeps drawing and taking input; aborting
+ * `signal` stops the trace.
+ */
+export async function traceImageBytes(
   imageBytes: Uint8Array,
   ck: CanvasKit,
-  options: LocalTraceOptions = DEFAULT_LOCAL_TRACE_OPTIONS
-): { svg: string; colors: number } {
+  options: LocalTraceOptions = DEFAULT_LOCAL_TRACE_OPTIONS,
+  signal?: AbortSignal
+): Promise<{ svg: string; colors: number }> {
   const { maxSide, options: settings } = tracePresetSettings(options.preset, {
     colors: options.colors,
     threshold: options.threshold
   })
   const pixels = tracePixelsFromImage(ck, imageBytes, maxSide)
   if (!pixels) throw new Error('The image could not be decoded')
-  const traced = traceImage(pixels, settings)
+  const traced = await traceImageOffThread(pixels, settings, signal)
   if (traced.layers.length === 0) throw new Error('The trace found no shapes')
   return { svg: traceToSVG(traced), colors: traced.layers.length }
 }
@@ -51,11 +56,12 @@ export const LOCAL_TRACE_PROVIDER = {
   id: 'local',
   name: 'Image Trace',
   offline: true,
-  vectorize(
+  async vectorize(
     imageBytes: Uint8Array,
     ck: CanvasKit,
-    options: LocalTraceOptions = DEFAULT_LOCAL_TRACE_OPTIONS
-  ): string {
-    return traceImageBytes(imageBytes, ck, options).svg
+    options: LocalTraceOptions = DEFAULT_LOCAL_TRACE_OPTIONS,
+    signal?: AbortSignal
+  ): Promise<string> {
+    return (await traceImageBytes(imageBytes, ck, options, signal)).svg
   }
 } as const

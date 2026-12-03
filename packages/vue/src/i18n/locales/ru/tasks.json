@@ -30,6 +30,7 @@
   "stepLayout": "Расчёт раскладки",
   "stepDrawing": "Отрисовка",
   "stepWriting": "Запись файла",
+  "stepTracing": "Трассировка изображения",
   "tool": "Выполняется {name}",
   "buildDesignSystem": "Создать дизайн-систему",
   "openDocument": "Открыть {name}",

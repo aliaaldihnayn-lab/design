@@ -74,7 +74,13 @@ export function useTracePreview(options: Readonly<Ref<LocalTraceOptions>>) {
   const fromSelection = ref(false)
   const source = shallowRef<Uint8Array | null>(null)
 
-  function trace() {
+  /** The preview a newer one replaces stops, so only the latest options draw. */
+  let running: AbortController | null = null
+
+  async function trace() {
+    running?.abort()
+    const controller = new AbortController()
+    running = controller
     const store = getActiveEditorStoreOrNull()
     const ck = store?.renderer?.ck
     if (!store || !ck) {
@@ -86,11 +92,13 @@ export function useTracePreview(options: Readonly<Ref<LocalTraceOptions>>) {
     source.value = selected ?? source.value ?? sampleImage(store)
     if (!source.value) return
     try {
-      const traced = traceImageBytes(source.value, ck, options.value)
+      const traced = await traceImageBytes(source.value, ck, options.value, controller.signal)
+      if (running !== controller) return
       url.value = `data:image/svg+xml;base64,${encode(traced.svg)}`
       colors.value = traced.colors
       error.value = ''
     } catch (cause) {
+      if (running !== controller) return
       url.value = null
       error.value = cause instanceof Error ? cause.message : String(cause)
     }

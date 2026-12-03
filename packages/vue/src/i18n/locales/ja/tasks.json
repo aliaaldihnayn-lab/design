@@ -30,6 +30,7 @@
   "stepLayout": "レイアウトを計算中",
   "stepDrawing": "描画中",
   "stepWriting": "ファイルを書き込み中",
+  "stepTracing": "画像をトレース中",
   "tool": "{name}を実行中",
   "buildDesignSystem": "デザインシステムを構築",
   "openDocument": "{name}を開く",

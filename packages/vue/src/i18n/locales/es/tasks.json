@@ -30,6 +30,7 @@
   "stepLayout": "Calculando el diseño",
   "stepDrawing": "Dibujando",
   "stepWriting": "Escribiendo el archivo",
+  "stepTracing": "Trazando la imagen",
   "tool": "Ejecutando {name}",
   "buildDesignSystem": "Crear sistema de diseño",
   "openDocument": "Abrir {name}",

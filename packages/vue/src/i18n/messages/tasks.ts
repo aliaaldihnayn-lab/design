@@ -35,6 +35,7 @@ export const tasksMessageDefaults = {
   stepLayout: 'Laying out',
   stepDrawing: 'Drawing',
   stepWriting: 'Writing the file',
+  stepTracing: 'Tracing the image',
   tool: params('Running {name}'),
   buildDesignSystem: 'Build design system',
   openDocument: params('Open {name}'),

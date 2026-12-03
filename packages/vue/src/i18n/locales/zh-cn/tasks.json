@@ -30,6 +30,7 @@
   "stepLayout": "正在计算布局",
   "stepDrawing": "正在绘制",
   "stepWriting": "正在写入文件",
+  "stepTracing": "正在描摹图像",
   "tool": "正在运行{name}",
   "buildDesignSystem": "构建设计系统",
   "openDocument": "打开{name}",

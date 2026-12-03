@@ -30,6 +30,7 @@
   "stepLayout": "Obliczanie układu",
   "stepDrawing": "Rysowanie",
   "stepWriting": "Zapisywanie pliku",
+  "stepTracing": "Obrysowywanie obrazu",
   "tool": "Uruchamianie: {name}",
   "buildDesignSystem": "Zbuduj system projektowy",
   "openDocument": "Otwórz: {name}",

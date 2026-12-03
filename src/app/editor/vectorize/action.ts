@@ -7,6 +7,7 @@ import type { EditorStore } from '@/app/editor/active-store'
 import { notificationMessages } from '@/app/i18n/notifications'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { toast } from '@/app/shell/ui'
+import { tasks } from '@/app/tasks'
 
 import { resolveVectorizeCredential } from './credentials'
 import { LOCAL_TRACE_PROVIDER, type LocalTraceOptions } from './local'
@@ -18,8 +19,8 @@ const activeStores = new WeakSet<EditorStore>()
 const ERROR_MAX_LENGTH = 240
 
 /** The layer and its image, when the layer is only an image and no conversion runs for `store`. */
-function traceableImage(store: EditorStore, nodeId: string) {
-  if (activeStores.has(store)) return null
+function traceableImage(store: EditorStore, nodeId: string, options = { running: false }) {
+  if (!options.running && activeStores.has(store)) return null
   const node = store.graph.getNode(nodeId)
   const fill = node ? traceableImageFill(node) : null
   if (!node || fill?.type !== 'IMAGE' || !fill.imageHash) return null
@@ -148,21 +149,31 @@ export async function traceImageNodeOnDevice(
     }
     const ck = store.renderer?.ck
     if (!ck) throw new Error('The canvas is not ready yet')
-    toast.info(messages.tracingImage)
-    // Let the toast paint before the trace takes the main thread.
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0)
-    })
-    const svg = LOCAL_TRACE_PROVIDER.vectorize(
-      placedImage(store, node, fill, imageBytes),
-      ck,
-      options
-    )
-    const vectorized = svgToVectorPaths(svg, { width: node.width, height: node.height })
-    if (!vectorized?.paths.length) throw new Error('The trace found no shapes')
-    const frameId = store.replaceNodeWithVectorFrame(node.id, vectorized)
-    if (!frameId) throw new Error('Could not replace this image with vector layers')
-    toast.info(messages.imageTraced)
+    // A task the person can watch and cancel: the trace runs in a worker meanwhile, and the
+    // Tasks list announces how it ended.
+    await tasks
+      .run(
+        { title: messages.imageTrace },
+        async (task) => {
+          task.report({ step: 'decoding', fraction: null })
+          const placed = placedImage(store, node, fill, imageBytes)
+          task.report({ step: 'tracing', fraction: null })
+          const svg = await LOCAL_TRACE_PROVIDER.vectorize(placed, ck, options, task.signal)
+          // The layer may have changed while it traced: it is replaced only as it was.
+          const current = traceableImage(store, node.id, { running: true })
+          if (!current || current.imageHash !== imageHash)
+            throw new Error('The image changed before the trace finished')
+          const vectorized = svgToVectorPaths(svg, { width: node.width, height: node.height })
+          if (!vectorized?.paths.length) throw new Error('The trace found no shapes')
+          const frameId = store.replaceNodeWithVectorFrame(node.id, vectorized)
+          if (!frameId) throw new Error('Could not replace this image with vector layers')
+          return frameId
+        },
+        () => messages.imageTraced
+      )
+      .catch(() => {
+        // The task recorded the failure and the Tasks list announced it.
+      })
   } catch (error) {
     toast.error(messages.traceFailed({ error: vectorizeErrorMessage(error) }))
   } finally {

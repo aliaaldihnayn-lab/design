@@ -30,6 +30,7 @@
   "stepLayout": "Mise en page",
   "stepDrawing": "Dessin",
   "stepWriting": "Écriture du fichier",
+  "stepTracing": "Vectorisation de l’image",
   "tool": "Exécution de {name}",
   "buildDesignSystem": "Créer le design system",
   "openDocument": "Ouvrir {name}",

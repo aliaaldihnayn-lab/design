@@ -27,7 +27,7 @@ async function squarePNG() {
 describe('on-device Image Trace provider', () => {
   test('answers with SVG the vector importer reads, without a key or network', async () => {
     const { ck, bytes } = await squarePNG()
-    const svg = LOCAL_TRACE_PROVIDER.vectorize(bytes, ck, {
+    const svg = await LOCAL_TRACE_PROVIDER.vectorize(bytes, ck, {
       preset: 'logo',
       colors: 2,
       threshold: 128
@@ -40,7 +40,7 @@ describe('on-device Image Trace provider', () => {
 
   test('refuses bytes that are not an image', async () => {
     const { ck } = await squarePNG()
-    expect(() => LOCAL_TRACE_PROVIDER.vectorize(new Uint8Array([1, 2, 3]), ck)).toThrow(
+    await expect(LOCAL_TRACE_PROVIDER.vectorize(new Uint8Array([1, 2, 3]), ck)).rejects.toThrow(
       'The image could not be decoded'
     )
   })

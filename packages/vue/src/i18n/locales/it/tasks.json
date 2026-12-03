@@ -30,6 +30,7 @@
   "stepLayout": "Calcolo del layout",
   "stepDrawing": "Disegno",
   "stepWriting": "Scrittura del file",
+  "stepTracing": "Vettorizzazione dell’immagine",
   "tool": "Esecuzione di {name}",
   "buildDesignSystem": "Crea design system",
   "openDocument": "Apri {name}",
