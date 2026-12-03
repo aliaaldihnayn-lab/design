@@ -44,27 +44,13 @@ export function inlineTaskRun(overrides: Partial<TaskRun> = {}): TaskRun {
 /** How long one step may hold the main thread, in milliseconds, so a frame still fits around it. */
 export const TASK_STEP_BUDGET_MS = 10
 
-interface Scheduler {
-  yield(): Promise<void>
-}
-
-function nativeScheduler(): Scheduler | null {
-  const scheduler: unknown = Reflect.get(globalThis, 'scheduler')
-  if (typeof scheduler !== 'object' || scheduler === null) return null
-  const yieldFn: unknown = Reflect.get(scheduler, 'yield')
-  return typeof yieldFn === 'function'
-    ? { yield: () => Reflect.apply(yieldFn, scheduler, []) }
-    : null
-}
-
 /**
- * Resolves on a later turn of the event loop, after input waiting for one: `scheduler.yield()`
- * where the engine has it, which keeps the work's priority, otherwise a message to a channel,
- * which unlike a timer is never clamped to 4 ms.
+ * Resolves on a later turn of the event loop, after input, drawing, and other work queued
+ * meanwhile: a message to a channel, which unlike a timer is never clamped to 4 ms. Not
+ * `scheduler.yield()`: its continuation outranks the work already queued, so a long job started
+ * from a click would keep the next input and frame waiting.
  */
 export function yieldToEventLoop(): Promise<void> {
-  const scheduler = nativeScheduler()
-  if (scheduler) return scheduler.yield()
   if (typeof MessageChannel === 'undefined') {
     return new Promise((resolve) => {
       setTimeout(resolve, 0)
