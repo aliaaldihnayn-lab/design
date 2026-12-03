@@ -27,6 +27,11 @@ export interface HandoffInput {
   tailwindJSX?: string
   /** The app's CanvasKit, when there is one; otherwise the shared one loads. */
   canvasKit?: CanvasKit
+  /** Runs between frames, as `IOContext.pause` does. */
+  pause?: () => Promise<void>
+  signal?: AbortSignal
+  /** Hears the share of frames rendered, from 0 to 1. */
+  progress?: (fraction: number) => void
 }
 
 /**
@@ -142,6 +147,9 @@ export async function exportHandoffPackage(input: HandoffInput): Promise<Uint8Ar
 
   for (let i = 0; i < spec.frames.length; i++) {
     for (const scale of [1, 2]) {
+      input.signal?.throwIfAborted()
+      input.progress?.((i + scale / 2 - 0.5) / spec.frames.length)
+      await input.pause?.()
       const png = await frameReference(input, spec.frames[i].id, scale)
       if (png) files[`reference/${frames[i].slug}@${scale}x.png`] = png
     }

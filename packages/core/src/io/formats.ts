@@ -743,6 +743,9 @@ export const handoffFormat: IOFormatAdapter<'handoff'> = {
       nodeIds: target.nodeIds,
       tailwindJSX: sceneNodesToTailwindJSX(request.graph, target.nodeIds, { vectorElement }),
       canvasKit: context?.canvasKit,
+      pause: context?.pause,
+      signal: context?.signal,
+      progress: context?.progress,
       rasterize: (nodeIds, scale) =>
         renderRaster(
           { ...request, target: { scope: 'selection', nodeIds } },

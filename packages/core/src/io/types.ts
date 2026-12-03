@@ -80,6 +80,15 @@ export interface IOContext {
   renderer?: SkiaRenderer
   /** Where documents' icons come from; Iconify unless a host passes its own. */
   icons?: IconProvider
+  /**
+   * Gives the event loop a turn between the parts of a long export, such as each frame a
+   * handoff renders, so the host stays responsive; each part reads the document as it is then.
+   */
+  pause?: () => Promise<void>
+  /** Stops a long export before its next part, with the signal's reason. */
+  signal?: AbortSignal
+  /** Hears how much of a long export is done, from 0 to 1. */
+  progress?: (fraction: number) => void
 }
 
 export interface FigWriteOptions {
