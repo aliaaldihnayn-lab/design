@@ -1,0 +1,2 @@
+- Building the design system on a page of 2,100 layers no longer freezes the editor for 37 s: the layers panel ignores changes on other pages, and the build works in short steps, with no step holding the main thread for more than about half a second (#1).
+- Saving and the recovery snapshot write large documents in short slices, the code handoff export pauses between the frames it renders (18.6 s to 0.8 s of blocking for 300 frames), and Image Trace runs in a worker (#1).
