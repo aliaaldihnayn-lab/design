@@ -156,7 +156,7 @@ export interface LandingMessages {
     others: {
       title: string
       web: TitledDetail & { action: string }
-      cli: TitledDetail
+      cli: TitledDetail & { action: string }
       source: TitledDetail & { action: string }
     }
     beta: {

@@ -7,6 +7,18 @@ description: Consultare pagine, oggetti, gerarchie, variabili e formati dei docu
 
 La CLI permette di capire la struttura di un file senza aprire l’editor.
 
+::: tip Installazione
+
+La CLI non è ancora su npm. Si avvia con `bun lawha` da un clone del repository:
+
+```sh
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+```
+
+:::
+
 ```sh
 bun lawha info design.fig
 bun lawha pages design.fig

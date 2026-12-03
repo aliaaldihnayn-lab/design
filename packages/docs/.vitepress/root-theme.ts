@@ -9,6 +9,7 @@ import {
   referenceSidebar,
   userGuideSidebar
 } from './sidebars.ts'
+import { WEB_APP_URL } from './web-app.ts'
 
 export const rootThemeConfig = (): DefaultTheme.Config => ({
   logo: { light: '/brand/mark.svg', dark: '/brand/mark-dark.svg', alt: 'Lawha' },
@@ -21,7 +22,7 @@ export const rootThemeConfig = (): DefaultTheme.Config => ({
     { text: 'SDK', link: '/programmable/sdk/' },
     { text: 'Reference', link: '/reference/keyboard-shortcuts' },
     { text: 'Development', link: '/development/contributing' },
-    { text: 'Open App', link: 'https://app.lawha.invalid' }
+    { text: 'Open App', link: WEB_APP_URL }
   ],
 
   sidebar: {

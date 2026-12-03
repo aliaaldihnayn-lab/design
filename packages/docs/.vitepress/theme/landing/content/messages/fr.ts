@@ -318,7 +318,9 @@ export const fr: LandingMessages = {
       },
       cli: {
         title: 'Ligne de commande',
-        detail: 'Inspectez, exportez, vérifiez et scriptez des fichiers .fig sans ouvrir l’app.'
+        detail:
+          'Inspectez, exportez, vérifiez et scriptez des fichiers .fig sans ouvrir l’app. Pas encore sur npm : lancez-la avec bun lawha depuis un clone du dépôt.',
+        action: 'Guide de la CLI'
       },
       source: {
         title: 'Depuis les sources',

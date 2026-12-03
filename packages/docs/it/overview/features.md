@@ -88,7 +88,7 @@ lawha analyze clusters design.fig  # Strutture ripetute
 lawha eval design.fig -c "..."     # Figma Plugin API
 ```
 
-Tutti i comandi supportano `--json`. Installazione: `npm install -g @lawha/cli` oppure `bun add -g @lawha/cli`.
+Tutti i comandi supportano `--json`. La CLI non è ancora pubblicata su npm; avviala da un clone del repository con `bun lawha`.
 
 ## Collaborazione in tempo reale
 
@@ -98,7 +98,7 @@ La connessione peer-to-peer WebRTC non richiede un server centrale. Condividi un
 
 **Desktop:** Tauri v2, circa 7 MB, per macOS, Windows e Linux, con menu nativi, uso senza rete e salvataggio automatico.
 
-**Web:** [app.lawha.invalid](https://app.lawha.invalid), installabile come PWA e adattato agli schermi touch.
+**Web:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installabile come PWA e adattato agli schermi touch.
 
 ## Caricamento alternativo da Google Fonts
 

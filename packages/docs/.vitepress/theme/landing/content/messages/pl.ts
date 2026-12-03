@@ -317,7 +317,9 @@ export const pl: LandingMessages = {
       },
       cli: {
         title: 'Wiersz poleceń',
-        detail: 'Przeglądaj, eksportuj, sprawdzaj i skryptuj pliki .fig bez otwierania aplikacji.'
+        detail:
+          'Przeglądaj, eksportuj, sprawdzaj i skryptuj pliki .fig bez otwierania aplikacji. Jeszcze nie w npm: uruchom je poleceniem bun lawha z klonu repozytorium.',
+        action: 'Przewodnik po CLI'
       },
       source: {
         title: 'Ze źródeł',

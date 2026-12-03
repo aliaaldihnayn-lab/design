@@ -115,7 +115,7 @@ lawha tree                     # Live document
 lawha export -f png            # Screenshot canvas
 ```
 
-All commands support `--json`. Install: `npm install -g @lawha/cli` (or `bun add -g @lawha/cli`).
+All commands support `--json`. The CLI is not published to npm yet; run it from a clone of the repository with `bun lawha`.
 
 ## Real-Time Collaboration
 
@@ -132,7 +132,7 @@ P2P via WebRTC — no server required. Share a link and edit together.
 
 **Desktop** — Tauri v2, ~7 MB. macOS (signed & notarized), Windows, Linux. Native menus, offline, autosave.
 
-**Web** — runs at [app.lawha.invalid](https://app.lawha.invalid), installable as a PWA on mobile with touch-optimized UI.
+**Web** — runs at [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable as a PWA on mobile with touch-optimized UI.
 
 **Homebrew:**
 

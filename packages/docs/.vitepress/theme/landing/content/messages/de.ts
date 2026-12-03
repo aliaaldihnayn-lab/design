@@ -319,7 +319,8 @@ export const de: LandingMessages = {
       cli: {
         title: 'Kommandozeile',
         detail:
-          '.fig-Dateien untersuchen, exportieren, prüfen und skripten, ohne die App zu öffnen.'
+          '.fig-Dateien untersuchen, exportieren, prüfen und skripten, ohne die App zu öffnen. Noch nicht auf npm: Sie läuft mit bun lawha aus einem Klon des Repositorys.',
+        action: 'CLI-Anleitung'
       },
       source: {
         title: 'Aus dem Quellcode',

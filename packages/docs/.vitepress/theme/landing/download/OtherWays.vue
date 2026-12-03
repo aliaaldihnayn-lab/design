@@ -8,10 +8,10 @@ import IconTerminal from '~icons/lucide/square-terminal'
 import { LINKS } from '../content/links'
 import { useLandingMessages, useLocalePath } from '../content/messages'
 import ActionButton from '../ui/ActionButton.vue'
-import CopyCommand from './CopyCommand.vue'
 
 const messages = useLandingMessages()
 const localePath = useLocalePath()
+const CLI_GUIDE = '/programmable/cli/inspecting'
 </script>
 
 <template>
@@ -23,7 +23,7 @@ const localePath = useLocalePath()
         <dt>{{ messages.download.others.web.title }}</dt>
         <dd>{{ messages.download.others.web.detail }}</dd>
         <dd class="action">
-          <ActionButton :href="LINKS.web" :icon="IconPenTool" small>
+          <ActionButton :href="LINKS.app" :icon="IconPenTool" small>
             {{ messages.download.others.web.action }}
           </ActionButton>
         </dd>
@@ -32,7 +32,13 @@ const localePath = useLocalePath()
         <IconTerminal class="icon" aria-hidden="true" />
         <dt>{{ messages.download.others.cli.title }}</dt>
         <dd>{{ messages.download.others.cli.detail }}</dd>
-        <dd class="action"><CopyCommand command="npm install -g @lawha/cli" /></dd>
+        <!-- The CLI is not on npm; its guide says how to run it from a clone. Untranslated
+             locales link to the English guide. -->
+        <dd class="action">
+          <ActionButton :href="localePath(CLI_GUIDE)" :icon="IconBookOpen" small>
+            {{ messages.download.others.cli.action }}
+          </ActionButton>
+        </dd>
       </div>
       <div class="way">
         <IconCode class="icon" aria-hidden="true" />

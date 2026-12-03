@@ -318,7 +318,9 @@ export const it: LandingMessages = {
       },
       cli: {
         title: 'Riga di comando',
-        detail: 'Ispeziona, esporta, controlla e automatizza file .fig senza aprire l’app.'
+        detail:
+          'Ispeziona, esporta, controlla e automatizza file .fig senza aprire l’app. Non ancora su npm: avviala con bun lawha da un clone del repository.',
+        action: 'Guida alla CLI'
       },
       source: {
         title: 'Dai sorgenti',

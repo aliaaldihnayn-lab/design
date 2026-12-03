@@ -98,7 +98,7 @@ lawha eval design.fig -c "..."     # Figma Plugin API
 
 Если настольное приложение запущено, файл можно не указывать: CLI подключится по RPC к открытому документу.
 
-Все команды поддерживают `--json`. Установка: `npm install -g @lawha/cli` или `bun add -g @lawha/cli`.
+Все команды поддерживают `--json`. CLI пока не опубликован в npm; запускайте его из клона репозитория командой `bun lawha`.
 
 ## Совместная работа
 
@@ -115,7 +115,7 @@ lawha eval design.fig -c "..."     # Figma Plugin API
 
 **Настольное приложение:** Tauri v2, около 7 МБ, версии для macOS, Windows и Linux, системные меню, работа без сети и автосохранение.
 
-**Веб-приложение:** [app.lawha.invalid](https://app.lawha.invalid), установка как PWA и интерфейс для сенсорных экранов.
+**Веб-приложение:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), установка как PWA и интерфейс для сенсорных экранов.
 
 ```sh
 brew install --cask lawha

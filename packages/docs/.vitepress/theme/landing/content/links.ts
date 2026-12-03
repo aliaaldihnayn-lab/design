@@ -1,9 +1,9 @@
+import { WEB_APP_URL } from '#docs/web-app'
+
 import { PREVIEW_RELEASE_URL } from '../download/preview'
 
 export const LINKS = {
-  app: 'https://app.lawha.invalid/demo',
-  /** The web app this fork deploys, the same editor with nothing to install. */
-  web: 'https://lawha-aliaaldihnayn-4860.vercel.app',
+  app: WEB_APP_URL,
   /** The download page, in the visitor's locale. */
   downloadPage: '/download',
   /**

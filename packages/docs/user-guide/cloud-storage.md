@@ -41,7 +41,7 @@ Add a rule like this one, with the origins you open Lawha from:
   {
     "AllowedHeaders": ["*"],
     "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
-    "AllowedOrigins": ["https://app.lawha.invalid"],
+    "AllowedOrigins": ["https://lawha-aliaaldihnayn-4860.vercel.app"],
     "ExposeHeaders": ["ETag", "Content-Range", "x-amz-request-id", "x-amz-id-2", "x-amz-version-id"],
     "MaxAgeSeconds": 3600
   }

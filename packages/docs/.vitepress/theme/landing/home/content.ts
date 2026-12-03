@@ -7,7 +7,7 @@
 import { LINKS } from '../content/links'
 import type { PreviewFile } from '../download/preview'
 
-export const WEB_APP_URL = LINKS.web
+export const WEB_APP_URL = LINKS.app
 export const SOURCE_URL = LINKS.github
 
 export type HomeLocale = 'ar' | 'en'

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 import type { HeadConfig } from 'vitepress'
 
+import { WEB_APP_URL } from './web-app.ts'
+
 export const BASE = 'https://github.com/aliaaldihnayn-lab/design#readme'
 
 const docsRoot = fileURLToPath(new URL('..', import.meta.url))
@@ -24,9 +26,9 @@ const SOFTWARE_APPLICATION = {
   '@type': 'SoftwareApplication',
   name: 'Lawha',
   applicationCategory: 'DesignApplication',
-  operatingSystem: 'Windows, macOS, Linux, Web',
+  operatingSystem: 'Windows, macOS, Android, Web',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  url: 'https://app.lawha.invalid',
+  url: WEB_APP_URL,
   description:
     'Open-source design editor that opens Figma .fig files, runs locally, and is programmable by you or your AI agent.',
   softwareVersion: version,

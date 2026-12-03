@@ -307,7 +307,9 @@ export const en: LandingMessages = {
       },
       cli: {
         title: 'Command line',
-        detail: 'Inspect, export, lint, and script .fig files without opening the app.'
+        detail:
+          'Inspect, export, lint, and script .fig files without opening the app. Not on npm yet: run it with bun lawha from a clone of the repository.',
+        action: 'CLI guide'
       },
       source: {
         title: 'From source',

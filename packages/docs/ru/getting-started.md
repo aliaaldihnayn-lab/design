@@ -2,7 +2,7 @@
 
 ## Веб-версия
 
-Lawha работает прямо в браузере и не требует установки. Чтобы начать работу, откройте [app.lawha.invalid](https://app.lawha.invalid).
+Lawha работает прямо в браузере и не требует установки. Чтобы начать работу, откройте [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app).
 
 Если вы хотите создать на основе Lawha собственный продукт, а не только пользоваться готовым приложением, перейдите в раздел [Программирование и автоматизация](/programmable/) или прочитайте документацию [Vue SDK](/programmable/sdk/).
 
@@ -36,7 +36,7 @@ Lawha отрисовывает графику через CanvasKit на WebGL и
 brew install --cask lawha
 ```
 
-Команда устанавливает подписанное приложение для Mac с Apple Silicon или Intel из [официального каталога Homebrew](https://formulae.brew.sh/cask/lawha). Обновления проходят проверку в Homebrew и могут появляться позже релизов на GitHub. До обновления каталога используйте [прямую загрузку](https://github.com/aliaaldihnayn-lab/design/releases/latest). CLI устанавливается отдельно: `npm install -g @lawha/cli`.
+Команда устанавливает подписанное приложение для Mac с Apple Silicon или Intel из [официального каталога Homebrew](https://formulae.brew.sh/cask/lawha). Обновления проходят проверку в Homebrew и могут появляться позже релизов на GitHub. До обновления каталога используйте [прямую загрузку](https://github.com/aliaaldihnayn-lab/design/releases/latest). CLI пока не опубликован в npm; запускайте его из клона репозитория командой `bun lawha`.
 
 Если вы использовали архивный собственный tap, перейдите так:
 

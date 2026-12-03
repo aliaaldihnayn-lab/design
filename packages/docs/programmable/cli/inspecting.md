@@ -9,10 +9,13 @@ The CLI lets you explore design documents without opening the editor. Every comm
 
 ::: tip Install
 
+The CLI is not on npm yet. Run it from a clone of the repository, and type `bun lawha` wherever this page writes `lawha`:
+
 ```sh
-npm install -g @lawha/cli
-# or
-bun add -g @lawha/cli
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+bun lawha --help
 ```
 
 :::

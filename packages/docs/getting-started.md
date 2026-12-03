@@ -2,7 +2,7 @@
 
 ## Try Online
 
-Lawha runs in the browser — no installation required. Open [app.lawha.invalid](https://app.lawha.invalid) to start designing.
+Lawha runs in the browser — no installation required. Open [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app) to start designing.
 
 If you want to build on top of it instead of only using the default app, see the [Programmable](/programmable/) section and the [Vue SDK](/programmable/sdk/).
 
@@ -38,7 +38,7 @@ brew install --cask lawha
 
 This installs the signed macOS app (Apple Silicon and Intel) from the [official Homebrew cask](https://formulae.brew.sh/cask/lawha). Homebrew updates are reviewed upstream and may lag behind GitHub releases. For a release not yet available through Homebrew, use the [direct download](https://github.com/aliaaldihnayn-lab/design/releases/latest).
 
-The desktop cask does not install the CLI; install it separately with `npm install -g @lawha/cli`.
+The CLI is not published to npm yet; run it from a clone of the repository with `bun lawha`.
 
 If you used the archived custom tap, migrate with:
 

@@ -2,7 +2,7 @@
 
 ## Versión web
 
-Lawha funciona directamente en el navegador y no requiere instalación. Abre [app.lawha.invalid](https://app.lawha.invalid) para empezar a diseñar.
+Lawha funciona directamente en el navegador y no requiere instalación. Abre [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app) para empezar a diseñar.
 
 Si quieres crear un producto basado en Lawha en lugar de limitarte a la aplicación predeterminada, consulta la sección [Automatización](/programmable/) y la documentación del [Vue SDK](/programmable/sdk/).
 
@@ -36,7 +36,7 @@ Si el motor es demasiado antiguo, Lawha muestra qué debes actualizar en lugar d
 brew install --cask lawha
 ```
 
-El comando instala la aplicación firmada para Mac con Apple Silicon o procesador Intel desde el [catálogo oficial de Homebrew](https://formulae.brew.sh/cask/lawha). Homebrew revisa las actualizaciones, que pueden aparecer después de las versiones en GitHub. Mientras tanto, utiliza la [descarga directa](https://github.com/aliaaldihnayn-lab/design/releases/latest). La CLI se instala por separado: `npm install -g @lawha/cli`.
+El comando instala la aplicación firmada para Mac con Apple Silicon o procesador Intel desde el [catálogo oficial de Homebrew](https://formulae.brew.sh/cask/lawha). Homebrew revisa las actualizaciones, que pueden aparecer después de las versiones en GitHub. Mientras tanto, utiliza la [descarga directa](https://github.com/aliaaldihnayn-lab/design/releases/latest). La CLI aún no está publicada en npm; ejecútala desde un clon del repositorio con `bun lawha`.
 
 Si usabas el tap propio archivado, migra con:
 
