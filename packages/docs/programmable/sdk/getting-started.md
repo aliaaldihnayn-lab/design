@@ -7,11 +7,25 @@ description: Set up @lawha/vue with createEditor, provideEditor, and a canvas.
 
 ## Installation
 
+The packages are not on npm yet. Build them in a clone of the repository and register each with `bun link`:
+
 ```bash
-bun add @lawha/core @lawha/scene-graph @lawha/vue canvaskit-wasm
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+(cd packages/core && bun link)
+(cd packages/scene-graph && bun link)
+(cd packages/vue && bun link)
 ```
 
-The SDK lives in the monorepo and is published as `@lawha/vue`. The current development version requires Vue `^3.5.41` and, when using its optional CanvasKit peer, `canvaskit-wasm >=0.41.1`. Check the installed package's peer requirements when using an older release.
+Then link them from your app and add Vue and CanvasKit. The links point at the clone, so rebuild the packages there after you pull:
+
+```bash
+bun link @lawha/core @lawha/scene-graph @lawha/vue --save
+bun add vue canvaskit-wasm
+```
+
+The SDK lives in the monorepo as `@lawha/vue`. The current development version requires Vue `^3.5.41` and, when using its optional CanvasKit peer, `canvaskit-wasm >=0.41.1`. Check the installed package's peer requirements when using an older release.
 
 ```ts
 import { createEditor } from '@lawha/core'

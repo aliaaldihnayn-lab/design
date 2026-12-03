@@ -7,11 +7,25 @@ description: Collega @lawha/vue, crea un editor e configura l'area di lavoro.
 
 ## Installazione
 
+I pacchetti non sono ancora su npm. Compilali in un clone del repository e registra ciascuno con `bun link`:
+
 ```bash
-bun add @lawha/core @lawha/vue canvaskit-wasm
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+(cd packages/core && bun link)
+(cd packages/scene-graph && bun link)
+(cd packages/vue && bun link)
 ```
 
-L'SDK si trova nel monorepo Lawha ed è pubblicato come pacchetto `@lawha/vue`.
+Poi collegali dalla tua app e aggiungi Vue e CanvasKit. I collegamenti puntano al clone, quindi ricompila lì i pacchetti dopo ogni pull:
+
+```bash
+bun link @lawha/core @lawha/scene-graph @lawha/vue --save
+bun add vue canvaskit-wasm
+```
+
+L'SDK si trova nel monorepo Lawha come pacchetto `@lawha/vue`.
 
 ```ts
 import { createEditor } from '@lawha/core'

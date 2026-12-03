@@ -8,10 +8,13 @@ Coding agents need the desktop app; the browser cannot start programs on your co
 
 1. The [Lawha desktop app](/download).
 2. The agent's ACP program, installed globally (see each agent below). Claude Code's and Codex's ACP programs include the agent, so their own command-line tools are optional.
-3. Lawha's MCP server, installed globally. Use the version that matches your app:
+3. Lawha's MCP server, installed globally. It is not on npm yet, so install it from a clone of the repository built from the same commit as your app:
 
    ```sh
-   npm install -g @lawha/mcp
+   git clone https://github.com/aliaaldihnayn-lab/design.git
+   cd design
+   bun install && bun run build:packages
+   npm install -g ./packages/mcp
    ```
 
 4. The agent signed in to your account. Pi can use an AI Gateway key instead (see [Pi](#pi)).
@@ -20,7 +23,7 @@ Then open **Settings → Models → Run guided setup**, choose the agent under *
 
 ### Let your agent set itself up
 
-If you already use one of these agents in a terminal, guided setup can do the typing for you: press **Copy setup prompt** on the agent's card and paste the prompt into the agent. It asks the agent to install its ACP program and the MCP server, confirm both are on your `PATH`, and make sure you are signed in.
+If you already use one of these agents in a terminal, guided setup can do the typing for you: press **Copy setup prompt** on the agent's card and paste the prompt into the agent. It asks the agent to install its ACP program and the MCP server, confirm both are on your `PATH`, and make sure you are signed in. The prompt installs the MCP server with npm, which does not have it yet, so install it from a clone first as above.
 
 ## Claude Code
 
@@ -50,10 +53,13 @@ Gemini CLI speaks ACP itself, so there is no separate program. Run `gemini` once
 
 ## Pi
 
-Pi runs through Lawha's Harness companion instead of ACP. It needs Node.js 22.15 or later, or Bun. Guided setup installs the companion with one click; to install it yourself, use the version that matches your app:
+Pi runs through Lawha's Harness companion instead of ACP. It needs Node.js 22.15 or later, or Bun. The companion is not on npm yet, so guided setup's install button cannot fetch it; install it from a clone of the repository built from the same commit as your app, which puts `lawha-harness` on your `PATH`:
 
 ```sh
-npm install -g @lawha/harness
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/harness
 ```
 
 Lawha uses the providers you signed in to in Pi and Pi's default model, so there is no key to paste. Sign in by running `pi` and using `/login`, and pick a default model with `/model`. To use another model in Lawha, enter it as `provider/model` in the Pi model's settings. An [AI Gateway](https://vercel.com/ai-gateway) key is optional; when you save one, Pi uses the gateway instead of your Pi sign-ins.
@@ -63,8 +69,8 @@ Lawha reads only Pi's `settings.json` for the default model; your credentials st
 ## Troubleshooting
 
 - **Shown as not found after installing.** Apps started from the Dock or Start menu do not see every folder your terminal adds to `PATH`. Lawha also looks in common global folders for npm, Bun, Volta, mise, and Homebrew; if your package manager installs elsewhere, add that folder to your login shell's `PATH` and restart Lawha.
-- **Shown as update needed.** The MCP server or Pi's companion does not match the app version. Press the update button, or run the command guided setup shows with the package manager that installed it, then press **Check again**. A chat that needs it says so and offers **Run guided setup**.
+- **Shown as update needed.** The MCP server or Pi's companion does not match the app version. Install it again from a clone at the commit your app was built from, then press **Check again**. A chat that needs it says so and offers **Run guided setup**.
 - **The agent couldn't reach Lawha's tools.** Before sending your message, Lawha waits for the agent to connect to its MCP server and stops if it does not, quoting the agent's reason when it gives one. Check that the MCP server shows as installed in guided setup and is running in **Settings → MCP**. Codex skips Lawha's server when its own `config.toml` defines a server named `lawha`; remove that entry.
-- **The agent starts but cannot edit the canvas.** The MCP server is missing or not running. Install the matching `@lawha/mcp` version and restart Lawha.
+- **The agent starts but cannot edit the canvas.** The MCP server is missing or not running. Install it from a clone at the commit your app was built from, as in [What you need](#what-you-need), and restart Lawha.
 - **Where the agent works.** Chats start the agent in a folder of its own inside Lawha's app data, not your home folder, so it does not pick up project settings kept there. The agent still uses its own configuration, such as the MCP servers and rules in `~/.codex` or `~/.claude`.
 - **The agent asks you to sign in.** Press **Sign in** in guided setup, or sign in with the agent's own command-line tool as described above, then send your message again.

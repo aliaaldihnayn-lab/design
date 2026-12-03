@@ -73,8 +73,13 @@ Le chiamate degli strumenti appaiono in una sequenza comprimibile. Per la verifi
 
 Claude Code, Cursor, Windsurf e altri client MCP possono leggere e modificare `.fig` senza interfaccia. Sono disponibili più di 90 strumenti e i trasporti stdio e HTTP.
 
+Il server MCP non è ancora su npm; si installa da un clone del repository:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI
@@ -88,7 +93,7 @@ lawha analyze clusters design.fig  # Strutture ripetute
 lawha eval design.fig -c "..."     # Figma Plugin API
 ```
 
-Tutti i comandi supportano `--json`. Installazione: `npm install -g @lawha/cli` oppure `bun add -g @lawha/cli`.
+Tutti i comandi supportano `--json`. La CLI non è ancora pubblicata su npm; avviala da un clone del repository con `bun lawha`.
 
 ## Collaborazione in tempo reale
 
@@ -96,9 +101,13 @@ La connessione peer-to-peer WebRTC non richiede un server centrale. Condividi un
 
 ## Desktop e Web
 
-**Desktop:** Tauri v2, circa 7 MB, per macOS, Windows e Linux, con menu nativi, uso senza rete e salvataggio automatico.
+**Desktop:** app Tauri v2 per macOS (Apple Silicon e Intel) e Windows (x64), con programmi di installazione di circa 23–26 MB (anteprima 0.17.13), menu nativi, uso senza rete, salvataggio automatico e aggiornamenti che si installano da soli dall’anteprima.
 
-**Web:** [app.lawha.invalid](https://app.lawha.invalid), installabile come PWA e adattato agli schermi touch.
+**Android:** un APK per telefoni e tablet arm64, con zoom e spostamento a due dita, menu della tela con pressione prolungata e maniglie a misura di dito. All’avvio propone ogni nuova versione.
+
+**Web:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installabile come PWA e adattato agli schermi touch.
+
+**Download:** i programmi di installazione per macOS, Windows e Android sono nella [pagina dei download](/it/download). Le anteprime non sono firmate: su macOS, la prima volta fai clic destro su Lawha e scegli Apri; su Windows, se SmartScreen mostra un avviso, apri le informazioni aggiuntive e scegli di eseguirlo comunque; su Android, consenti le installazioni dal browser o dal gestore file.
 
 ## Caricamento alternativo da Google Fonts
 

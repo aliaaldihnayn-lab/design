@@ -4,16 +4,20 @@
  * Arabic content, and lists only capabilities recorded in `changes/` and the README.
  */
 
-export const RELEASE_URL =
-  'https://github.com/aliaaldihnayn-lab/design/releases/tag/desktop-preview'
-export const WEB_APP_URL = 'https://lawha-aliaaldihnayn-4860.vercel.app'
-export const SOURCE_URL = 'https://github.com/aliaaldihnayn-lab/design'
+import { LINKS } from '../content/links'
+import type { PreviewFile } from '../download/preview'
+
+export const WEB_APP_URL = LINKS.app
+export const SOURCE_URL = LINKS.github
 
 export type HomeLocale = 'ar' | 'en'
 
 /** The screenshot a section shows: `public/home/<shot>-<locale>-<width>.webp`. */
 export type HomeShot =
   | 'canvas'
+  | 'tabs'
+  | 'fonts'
+  | 'layers'
   | 'vector'
   | 'paint'
   | 'publisher'
@@ -35,11 +39,6 @@ export interface HomeFeature {
   alt: string
 }
 
-export interface HomePlatform {
-  name: string
-  detail: string
-}
-
 export interface HomeMessages {
   dir: 'rtl' | 'ltr'
   skip: string
@@ -59,11 +58,19 @@ export interface HomeMessages {
   platforms: {
     title: string
     lead: string
-    items: HomePlatform[]
+    /**
+     * What each installer is for. The installers themselves, and their links, come from
+     * `PREVIEW_FILES`, which the download page reads too.
+     */
+    files: Record<PreviewFile['id'], string>
+    /** The web app, listed after the installers. */
+    webPlatform: { name: string; detail: string }
+    get: string
     download: string
     web: string
     mobileAlt: string
     note: string
+    macNote: string
   }
   footer: { tagline: string; docs: string; download: string; source: string }
 }
@@ -82,11 +89,11 @@ export const ar: HomeMessages = {
   switchTo: 'Read this page in English',
   hero: {
     title: 'لوحة: محرّر تصميم عربي أولاً',
-    lead: 'صمّم الواجهات والمطبوعات ومنشورات التواصل الاجتماعي في محرّر واحد بواجهة عربية كاملة من اليمين إلى اليسار، مع ذكاء اصطناعي مدمج. يعمل في المتصفح، وعلى سطح المكتب، وعلى أندرويد.',
+    lead: 'صمّم الواجهات والمطبوعات ومنشورات التواصل الاجتماعي في محرّر واحد بواجهة عربية كاملة من اليمين إلى اليسار، مع ذكاء اصطناعي مدمج. يعمل في المتصفح، وعلى macOS وWindows، وعلى أندرويد.',
     download: 'نزّل النسخة التجريبية',
     web: 'افتح في المتصفح',
-    note: 'قيد التطوير النشط ولم يصدر رسمياً بعد. النسخ التجريبية تحدّث نفسها.',
-    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه'
+    note: 'قيد التطوير النشط ولم يصدر رسمياً بعد. جُرّبت أقسامه كلها من البداية إلى النهاية وأُصلح ما ظهر فيها، والنسخ التجريبية تحدّث نفسها.',
+    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه، ولوحة الخصائص على تبويب التصميم'
   },
   featuresTitle: 'كل ما في لوحة',
   features: [
@@ -102,6 +109,45 @@ export const ar: HomeMessages = {
         'تكييف التصميم للشاشات ومقاسات التواصل الاجتماعي بنقرة'
       ],
       alt: 'ملصق عربي محدَّد على لوحة الرسم ولوحة الخصائص العربية تعرض التخطيط التلقائي من اليمين إلى اليسار'
+    },
+    {
+      id: 'tabs',
+      shot: 'tabs',
+      eyebrow: 'لوحة الخصائص',
+      title: 'كل أداة في تبويبها',
+      body: 'لوحة الخصائص مقسّمة إلى تبويبات: التصميم، والنموذج التفاعلي، والتكييف، والنظام، والتصدير، والمطوّر، والقصص، والذكاء الاصطناعي. لا يظهر منها إلا ما يخص التحديد، وما لا يتسع له المكان ينتقل إلى قائمة «المزيد».',
+      points: [
+        'تبويب المطوّر يجمع الفحص والشيفرة والتدقيق',
+        'التكييف يظهر للإطارات والمكوّنات والنسخ',
+        'أيقونة المطوّر تتلوّن حين يجد التدقيق مشكلات'
+      ],
+      alt: 'قائمة «المزيد» في لوحة الخصائص مفتوحة على التكييف والنظام والمطوّر والقصص، والملصق العربي محدَّد'
+    },
+    {
+      id: 'fonts',
+      shot: 'fonts',
+      eyebrow: 'الخطوط',
+      title: 'يجد الخط أياً كان اسمه',
+      body: 'تجد لوحة الخط الذي يسمّيه المستند مهما كُتب اسمه: باسم PostScript، أو بمسافات أو دونها، أو بلاحقة LT أو Std أو Pro، أو بالعربية. الخطوط المجانية الناقصة تُنزَّل تلقائياً من مزوّدي الخطوط المفعّلين مثل Google Fonts وFontsource، والخطوط التجارية مثل Helvetica Neue وDIN Next Arabic يرسمها بديل مفتوح ويبقى اسمها الأصلي في المستند.',
+      points: [
+        'حالة كل خط في قسم الطباعة',
+        'نافذة «الخطوط المفقودة» لكل الصفحات مع اقتراحات',
+        'استبدال خط في المستند كله بخطوة تراجع واحدة'
+      ],
+      alt: 'نافذة «الخطوط المفقودة» تعرض DIN Next Arabic وHelvetica Neue، ولكلٍّ منهما الخط الذي يرسمه واقتراحات للاستبدال'
+    },
+    {
+      id: 'layers',
+      shot: 'layers',
+      eyebrow: 'الطبقات',
+      title: 'ابحث في طبقاتك وصفِّها',
+      body: 'في لوحة الطبقات مربع بحث وتصفية حسب نوع الطبقة والخط ولون التعبئة والنمط والمظهر والحالة، في الصفحة الحالية أو في كل الصفحات. تظهر النتائج في الشجرة أو في قائمة مسطّحة، وتحدّدها كلها على لوحة الرسم بنقرة.',
+      points: [
+        'البحث بالعربية يتجاهل التشكيل',
+        'ترتيب طبقات النسخ والفتحات يبقى بعد الحفظ',
+        'الترتيب داخل نسخة مكوّن يشرح سبب بقائها ويعرض الانتقال إلى المكوّن الرئيسي أو فصل النسخة'
+      ],
+      alt: 'لوحة الطبقات مصفّاة على النصوص، ونافذة التصفية تعرض الأنواع والخطوط وألوان التعبئة مع عدد طبقات كلٍّ منها'
     },
     {
       id: 'vector',
@@ -147,11 +193,11 @@ export const ar: HomeMessages = {
       shot: 'formats',
       eyebrow: 'الفتح والتصدير',
       title: 'يفتح ملفاتك ويصدّر لكل وجهة',
-      body: 'افتح ‎.fig‎ وPSD وPDF وIllustrator ‏(AI) وPowerPoint طبقاتٍ قابلة للتحرير، واستورد SVG وHTML وdraw.io. وصدّر إلى PNG وJPG وWebP وSVG وPPTX وPSD وHTML وdraw.io و‎.fig‎، وإلى PDF/X بألوان CMYK للطباعة.',
+      body: 'افتح ‎.fig‎ وPSD وPDF وIllustrator ‏(AI) وPowerPoint طبقاتٍ قابلة للتحرير، واستورد SVG وHTML وdraw.io. وصدّر إلى PNG وJPG وWebP وSVG وPPTX وPSD وHTML وdraw.io و‎.fig‎، وإلى PDF/X بألوان CMYK للطباعة. والنص العربي في PDF المُصدَّر يُرسم بالحروف نفسها التي رسمتها لوحة الرسم.',
       points: [
         'PDF/X بألوان CMYK مع النزيف وعلامات القص',
-        'محرّر مستندات يفتح ملفات Word ويحفظها',
-        'تصدير JSX وTailwind ورموز التصميم'
+        'ملفات PSD بمجموعاتها وطبقات القص وأقنعة الطبقات والمتجهات',
+        'نص عربي في ترتيبه الصحيح عند فتح PDF وHTML'
       ],
       alt: 'قائمة ملف مفتوحة على «تصدير التحديد» وصيغه: PNG وJPG وWebP وSVG وPPTX وPDF/X ‏(CMYK) وdraw.io و‎.fig'
     },
@@ -173,13 +219,13 @@ export const ar: HomeMessages = {
       shot: 'inspect',
       eyebrow: 'نظام التصميم ووضع المطوّر',
       title: 'من التصميم إلى الشيفرة',
-      body: 'ابنِ نظام تصميم من تصميمك بنقرة: أنماط ألوان ونصوص، ومتغيرات للوضع الداكن، ومجموعات مكوّنات بمتغيراتها. ولوحة الفحص تعرض كل طبقة بـCSS وSwiftUI وJetpack Compose.',
+      body: 'ابنِ نظام تصميم من تصميمك بنقرة: أنماط ألوان ونصوص، ومتغيرات للوضع الداكن، ومجموعات مكوّنات بمتغيراتها. وتبويب المطوّر يعرض كل طبقة بـCSS وSwiftUI وJetpack Compose، مع الشيفرة والتدقيق.',
       points: [
         'متغيرات وأنماط مربوطة بالطبقات',
         'CSS وSwiftUI وCompose',
         'حزمة تسليم لـClaude Code مع مدقق بكسلات'
       ],
-      alt: 'لوحة الفحص تعرض أبعاد بطاقة القهوة وشيفرة CSS الخاصة بها'
+      alt: 'تبويب المطوّر على «الفحص» يعرض أبعاد بطاقة القهوة وشيفرة CSS الخاصة بها'
     },
     {
       id: 'writer',
@@ -232,17 +278,21 @@ export const ar: HomeMessages = {
   ],
   platforms: {
     title: 'سطح المكتب وأندرويد والويب',
-    lead: 'نفس المحرّر في كل مكان، بالعربية أولاً. تطبيقات سطح المكتب وأندرويد تحدّث نفسها من الإصدار التجريبي، ونسخة الويب دائماً الأحدث.',
-    items: [
-      { name: 'macOS', detail: 'Apple Silicon وIntel' },
-      { name: 'Windows', detail: 'مثبّت ‎.exe‎' },
-      { name: 'Android', detail: 'ملف APK للهواتف والأجهزة اللوحية' },
-      { name: 'الويب', detail: 'في المتصفح دون تثبيت' }
-    ],
-    download: 'صفحة الإصدار التجريبي',
+    lead: 'نفس المحرّر في كل مكان، بالعربية أولاً. تطبيقات سطح المكتب تحدّث نفسها من الإصدار التجريبي، وتطبيق أندرويد يعرض كل نسخة جديدة لتنزيلها، ونسخة الويب دائماً الأحدث.',
+    files: {
+      'mac-arm64': 'معالجات Apple',
+      'mac-intel': 'معالجات Intel',
+      'windows-x64': 'مثبّت لأجهزة x64',
+      'android-arm64': 'للهواتف والأجهزة اللوحية'
+    },
+    webPlatform: { name: 'الويب', detail: 'في المتصفح دون تثبيت' },
+    get: 'تنزيل',
+    download: 'كل الملفات في صفحة الإصدار',
     web: 'افتح نسخة الويب',
     mobileAlt: 'لوحة على هاتف: الملصق العربي محدَّد مع شريط أدوات اللمس',
-    note: 'النسخ التجريبية لم تُوثَّق بعد لدى Apple ولا تحمل توقيع Windows؛ تشرح صفحة الإصدار كيف تفتحها.'
+    note: 'النسخ التجريبية لم تُوثَّق بعد لدى Apple ولا تحمل توقيع Windows. في Windows، إن أوقف SmartScreen المثبّت فافتح المعلومات الإضافية في نافذة التحذير ثم اختر تشغيله رغم ذلك.',
+    macNote:
+      'على macOS: اسحب لوحة إلى مجلد التطبيقات، وفي المرة الأولى انقر عليها بزر الفأرة الأيمن واختر «فتح»، لأن النسخة غير موقّعة.'
   },
   footer: {
     tagline: 'لوحة: محرّر تصميم مفتوح المصدر، عربي أولاً.',
@@ -266,11 +316,11 @@ export const en: HomeMessages = {
   switchTo: 'اقرأ هذه الصفحة بالعربية',
   hero: {
     title: 'Lawha: the Arabic-first design editor',
-    lead: 'Design interfaces, print and social media in one editor with a complete right-to-left Arabic interface and built-in AI. Runs in the browser, on the desktop and on Android.',
+    lead: 'Design interfaces, print and social media in one editor with a complete right-to-left Arabic interface and built-in AI. Runs in the browser, on macOS and Windows, and on Android.',
     download: 'Download the preview',
     web: 'Open in the browser',
-    note: 'In active development and not yet released. Preview builds update themselves.',
-    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected and a coffee app card beside it'
+    note: 'In active development and not yet released. Every part of the editor has been tested end to end and fixed along the way, and preview builds update themselves.',
+    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected, a coffee app card beside it, and the properties panel on its Design tab'
   },
   featuresTitle: 'Everything in Lawha',
   features: [
@@ -286,6 +336,45 @@ export const en: HomeMessages = {
         'Adapt a design to screens and social sizes in one click'
       ],
       alt: 'An Arabic poster selected on the canvas, with the properties panel showing right-to-left auto layout'
+    },
+    {
+      id: 'tabs',
+      shot: 'tabs',
+      eyebrow: 'Properties panel',
+      title: 'Every tool in its tab',
+      body: 'The properties panel is split into Design, Prototype, Adapt, System, Export, Dev, Stories and AI tabs. Only the tabs that apply to the selection appear, and those that do not fit move into a More menu.',
+      points: [
+        'The Dev tab holds Inspect, Code and Lint',
+        'Adapt appears for frames, components and instances',
+        'The Dev icon is tinted when Lint finds problems'
+      ],
+      alt: 'The properties panel’s More menu open on Adapt, System, Dev and Stories, with the Arabic poster selected'
+    },
+    {
+      id: 'fonts',
+      shot: 'fonts',
+      eyebrow: 'Fonts',
+      title: 'Fonts found, whatever their name',
+      body: 'Lawha finds the font a document names however it is written: by PostScript name, with or without spaces, with LT, Std or Pro suffixes, or in Arabic. Missing free fonts download on their own from the font providers you enable, such as Google Fonts and Fontsource, and commercial families such as Helvetica Neue and DIN Next Arabic are drawn by an open stand-in while the document keeps their names.',
+      points: [
+        'Font status for each face in Typography',
+        'A Missing fonts dialog for every page, with suggestions',
+        'Replace a font across the document in one undo step'
+      ],
+      alt: 'The Missing fonts dialog listing DIN Next Arabic and Helvetica Neue, each with the font that draws it and suggested replacements'
+    },
+    {
+      id: 'layers',
+      shot: 'layers',
+      eyebrow: 'Layers',
+      title: 'Search and filter your layers',
+      body: 'The layers panel has a search box and a filter by layer type, font, fill color, style, appearance and state, on this page or every page. Matches show in the tree or as a flat list, and one click selects them all on the canvas.',
+      points: [
+        'Arabic search ignores diacritics',
+        'Reordered layers in instances and slots keep their order after saving',
+        'Arrange on an instance’s own layers says why they stay, with Go to main component and Detach instance'
+      ],
+      alt: 'The layers panel filtered to text layers, with the filter showing types, fonts and fill colors and how many layers each has'
     },
     {
       id: 'vector',
@@ -331,11 +420,11 @@ export const en: HomeMessages = {
       shot: 'formats',
       eyebrow: 'Open and export',
       title: 'Opens your files, exports for every destination',
-      body: 'Open .fig, PSD, PDF, Illustrator (AI) and PowerPoint files as editable layers, and import SVG, HTML and draw.io. Export PNG, JPG, WebP, SVG, PPTX, PSD, HTML, draw.io and .fig, and press-ready CMYK PDF/X.',
+      body: 'Open .fig, PSD, PDF, Illustrator (AI) and PowerPoint files as editable layers, and import SVG, HTML and draw.io. Export PNG, JPG, WebP, SVG, PPTX, PSD, HTML, draw.io and .fig, and press-ready CMYK PDF/X. Arabic in an exported PDF is drawn with the very glyphs the canvas laid out.',
       points: [
         'CMYK PDF/X with bleed and crop marks',
-        'A document editor that opens and saves Word files',
-        'JSX, Tailwind and design token export'
+        'PSD groups, clipping, and layer and vector masks',
+        'Arabic text in order when opening PDF and HTML'
       ],
       alt: 'The File menu open on “Export selection” with PNG, JPG, WebP, SVG, PPTX, PDF/X (CMYK), draw.io and .fig'
     },
@@ -357,13 +446,13 @@ export const en: HomeMessages = {
       shot: 'inspect',
       eyebrow: 'Design system and Dev Mode',
       title: 'From design to code',
-      body: 'Build a design system from a design in one click: color and text styles, dark-mode variables and component sets with variants. The inspect panel shows each layer as CSS, SwiftUI and Jetpack Compose.',
+      body: 'Build a design system from a design in one click: color and text styles, dark-mode variables and component sets with variants. The Dev tab shows each layer as CSS, SwiftUI and Jetpack Compose, beside Code and Lint.',
       points: [
         'Variables and styles bound to layers',
         'CSS, SwiftUI and Compose',
         'A Claude Code handoff package with a pixel verifier'
       ],
-      alt: 'The inspect panel showing the coffee card’s size and CSS'
+      alt: 'The Dev tab on Inspect, showing the coffee card’s size and CSS'
     },
     {
       id: 'writer',
@@ -420,17 +509,21 @@ export const en: HomeMessages = {
   ],
   platforms: {
     title: 'Desktop, Android and web',
-    lead: 'The same editor everywhere, Arabic first. The desktop and Android apps update themselves from the preview release, and the web app always serves the latest build.',
-    items: [
-      { name: 'macOS', detail: 'Apple silicon and Intel' },
-      { name: 'Windows', detail: '.exe installer' },
-      { name: 'Android', detail: 'APK for phones and tablets' },
-      { name: 'Web', detail: 'In the browser, nothing to install' }
-    ],
-    download: 'Preview release page',
+    lead: 'The same editor everywhere, Arabic first. The desktop apps update themselves from the preview release, the Android app offers each new version, and the web app always serves the latest build.',
+    files: {
+      'mac-arm64': 'Apple silicon',
+      'mac-intel': 'Intel',
+      'windows-x64': 'x64 installer',
+      'android-arm64': 'Phones and tablets'
+    },
+    webPlatform: { name: 'Web', detail: 'In the browser, nothing to install' },
+    get: 'Download',
+    download: 'All files on the release page',
     web: 'Open the web app',
     mobileAlt: 'Lawha on a phone: the Arabic poster selected, with the touch toolbar',
-    note: 'Preview builds are not yet notarized by Apple or code-signed for Windows; the release page explains how to open them.'
+    note: 'Preview builds are not yet notarized by Apple or code-signed for Windows. On Windows, if SmartScreen warns, choose More info, then Run anyway.',
+    macNote:
+      'On macOS, drag Lawha to Applications, then the first time right-click it and choose Open, since the build is unsigned.'
   },
   footer: {
     tagline: 'Lawha: an open-source, Arabic-first design editor.',

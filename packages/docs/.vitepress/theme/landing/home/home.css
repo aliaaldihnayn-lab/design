@@ -347,10 +347,25 @@
 
 .home-platform-list li {
   display: flex;
+  min-width: 0;
+}
+
+/* Each platform is a link straight to its installer in the preview release. */
+.home-platform-link {
+  display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   padding: 16px 18px;
+  border: 2px solid transparent;
   border-radius: 16px;
   background: var(--home-paper);
+  color: var(--home-ink);
+  text-decoration: none;
+}
+
+.home-platform-link:hover {
+  border-color: var(--home-ink);
 }
 
 .home-platform-list strong {
@@ -360,6 +375,16 @@
 .home-platform-list span {
   color: var(--home-muted);
   font-size: 15px;
+}
+
+.home-platform-list code {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--home-accent-text);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  /* The file name reads left to right; it sits at the start of the card in either direction. */
+  align-self: flex-start;
 }
 
 .home-phone {

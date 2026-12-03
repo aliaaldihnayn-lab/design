@@ -4,7 +4,7 @@ landing: true
 sidebar: false
 aside: false
 title: Скачать Lawha
-description: Скачайте настольное приложение Lawha для macOS, Windows и Linux или установите его через Homebrew.
+description: Скачайте Lawha для macOS, Windows и Android или откройте его в браузере.
 ---
 
 <script setup>

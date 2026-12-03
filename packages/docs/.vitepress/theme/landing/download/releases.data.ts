@@ -1,22 +1,35 @@
 import * as v from 'valibot'
 import { createMarkdownRenderer } from 'vitepress'
 
-import { classifyAsset, latestReleases, type Release, type Releases } from './releases'
+import {
+  classifyAsset,
+  latestReleases,
+  releaseDate,
+  releaseVersion,
+  type Release,
+  type Releases
+} from './releases'
 
 declare const data: Releases
 export { data }
 
-const RELEASES_URL = 'https://api.github.com/repos/lawha/lawha/releases?per_page=30'
+const RELEASES_URL = 'https://api.github.com/repos/aliaaldihnayn-lab/design/releases?per_page=30'
 
 const ReleaseSchema = v.object({
   tag_name: v.string(),
+  name: v.nullable(v.string()),
   html_url: v.string(),
   published_at: v.nullable(v.string()),
   draft: v.boolean(),
   prerelease: v.boolean(),
   body: v.nullable(v.string()),
   assets: v.array(
-    v.object({ name: v.string(), browser_download_url: v.string(), size: v.number() })
+    v.object({
+      name: v.string(),
+      browser_download_url: v.string(),
+      size: v.number(),
+      updated_at: v.string()
+    })
   )
 })
 type GitHubRelease = v.InferOutput<typeof ReleaseSchema>
@@ -68,8 +81,8 @@ export default {
       release: GitHubRelease & { published_at: string },
       notes = false
     ): Release => ({
-      version: release.tag_name.replace(/^v/, ''),
-      date: release.published_at,
+      version: releaseVersion(release),
+      date: releaseDate(release),
       url: release.html_url,
       files: release.assets.flatMap((asset) => {
         const file = classifyAsset({

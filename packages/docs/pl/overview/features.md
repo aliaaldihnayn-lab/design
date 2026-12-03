@@ -73,8 +73,13 @@ Wywołania narzędzi pojawiają się na zwijanej osi czasu. Do kontroli wizualne
 
 Claude Code, Cursor, Windsurf i inni klienci MCP mogą odczytywać i zmieniać `.fig` bez interfejsu. Dostępnych jest ponad 90 narzędzi oraz transporty stdio i HTTP.
 
+Serwera MCP nie ma jeszcze w npm; zainstaluj go z klonu repozytorium:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI
@@ -88,7 +93,7 @@ lawha analyze clusters design.fig  # Powtarzające się struktury
 lawha eval design.fig -c "..."     # Figma Plugin API
 ```
 
-Wszystkie polecenia obsługują `--json`. Instalacja: `npm install -g @lawha/cli` albo `bun add -g @lawha/cli`.
+Wszystkie polecenia obsługują `--json`. CLI nie jest jeszcze opublikowane w npm; uruchom je z klonu repozytorium poleceniem `bun lawha`.
 
 ## Współpraca w czasie rzeczywistym
 
@@ -96,9 +101,13 @@ Połączenie równorzędne WebRTC nie wymaga centralnego serwera. Udostępnij od
 
 ## Wersja komputerowa i internetowa
 
-**Komputer:** Tauri v2, około 7 MB, dla macOS, Windows i Linux, z menu systemowymi, pracą bez sieci i automatycznym zapisem.
+**Komputer:** aplikacje Tauri v2 na macOS (Apple Silicon i Intel) oraz Windows (x64), z instalatorami o rozmiarze około 23–26 MB (wersja podglądowa 0.17.13), menu systemowymi, pracą bez sieci, automatycznym zapisem i aktualizacjami, które instalują się same z wersji podglądowej.
 
-**Internet:** [app.lawha.invalid](https://app.lawha.invalid), możliwość instalacji jako PWA i interfejs dotykowy.
+**Android:** plik APK na telefony i tablety arm64, z powiększaniem i przesuwaniem dwoma palcami, menu płótna po długim przytrzymaniu i uchwytami w rozmiarze palca. Przy uruchomieniu proponuje każdą nową wersję.
+
+**Internet:** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), możliwość instalacji jako PWA i interfejs dotykowy.
+
+**Pobieranie:** instalatory dla macOS, Windows i Androida są na [stronie pobierania](/pl/download). Wersje podglądowe nie są podpisane: w macOS za pierwszym razem kliknij Lawha prawym przyciskiem i wybierz Otwórz; w Windows, jeśli SmartScreen ostrzega, otwórz dodatkowe informacje i wybierz uruchomienie mimo to; w Androidzie zezwól na instalację z przeglądarki lub menedżera plików.
 
 ## Zastępcze ładowanie Google Fonts
 

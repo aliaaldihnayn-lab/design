@@ -79,8 +79,13 @@ See [AI Chat](/programmable/ai-chat) for setup and provider details.
 
 Connect Claude Code, Cursor, Windsurf, or any MCP client to read and write `.fig` files headlessly. 90+ tools. Two transports: stdio and HTTP.
 
+The MCP server is not on npm yet; install it from a clone of the repository:
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ```json
@@ -115,7 +120,7 @@ lawha tree                     # Live document
 lawha export -f png            # Screenshot canvas
 ```
 
-All commands support `--json`. Install: `npm install -g @lawha/cli` (or `bun add -g @lawha/cli`).
+All commands support `--json`. The CLI is not published to npm yet; run it from a clone of the repository with `bun lawha`.
 
 ## Real-Time Collaboration
 
@@ -130,15 +135,13 @@ P2P via WebRTC — no server required. Share a link and edit together.
 
 ## Desktop & Web
 
-**Desktop** — Tauri v2, ~7 MB. macOS (signed & notarized), Windows, Linux. Native menus, offline, autosave.
+**Desktop** — Tauri v2 apps for macOS (Apple silicon and Intel) and Windows (x64), with installers of about 23–26 MB (preview 0.17.13). Native menus, offline, autosave, and updates that install themselves from the preview release.
 
-**Web** — runs at [app.lawha.invalid](https://app.lawha.invalid), installable as a PWA on mobile with touch-optimized UI.
+**Android** — an APK for arm64 phones and tablets, with pinch zoom, two-finger pan, a long-press canvas menu and touch-sized handles. It offers each new version when it starts.
 
-**Homebrew:**
+**Web** — runs at [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable as a PWA on mobile with touch-optimized UI.
 
-```sh
-brew install --cask lawha
-```
+**Download:** installers for macOS, Windows and Android are on the [download page](/download). The preview builds are not signed: on macOS, right-click Lawha and choose Open the first time; on Windows, if SmartScreen warns, choose More info, then Run anyway; on Android, allow installs from your browser or file manager.
 
 ## Google Fonts Fallback
 

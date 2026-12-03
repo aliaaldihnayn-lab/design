@@ -73,8 +73,13 @@ Les appels d’outils apparaissent sur une chronologie repliable. Pour vérifier
 
 Claude Code, Cursor, Windsurf et les autres clients MCP peuvent lire et modifier des fichiers `.fig` grâce à plus de 90 outils. stdio et HTTP sont disponibles.
 
+Le serveur MCP n’est pas encore sur npm ; installez-le depuis un clone du dépôt :
+
 ```sh
-npm install -g @lawha/mcp
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/mcp
 ```
 
 ## CLI
@@ -90,7 +95,7 @@ lawha analyze clusters design.fig  # Structures répétées
 lawha eval design.fig -c "..."     # Figma Plugin API
 ```
 
-Toutes les commandes acceptent `--json`. Installation : `npm install -g @lawha/cli` ou `bun add -g @lawha/cli`.
+Toutes les commandes acceptent `--json`. La CLI n’est pas encore publiée sur npm ; lancez-la depuis un clone du dépôt avec `bun lawha`.
 
 ## Collaboration en temps réel
 
@@ -98,9 +103,13 @@ La collaboration fonctionne directement entre participants via WebRTC et ne néc
 
 ## Bureau et Web
 
-**Bureau :** Tauri v2, environ 7 Mo, pour macOS, Windows et Linux, avec menus natifs, fonctionnement hors ligne et enregistrement automatique.
+**Bureau :** apps Tauri v2 pour macOS (Apple Silicon et Intel) et Windows (x64), avec des programmes d’installation d’environ 23 à 26 Mo (préversion 0.17.13), menus natifs, fonctionnement hors ligne, enregistrement automatique et mises à jour qui s’installent seules depuis la préversion.
 
-**Web :** [app.lawha.invalid](https://app.lawha.invalid), installable comme PWA et adapté aux écrans tactiles.
+**Android :** un APK pour téléphones et tablettes arm64, avec zoom et déplacement à deux doigts, menu du canevas par appui long et poignées adaptées au doigt. Il propose chaque nouvelle version au démarrage.
+
+**Web :** [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app), installable comme PWA et adapté aux écrans tactiles.
+
+**Téléchargement :** les programmes d’installation pour macOS, Windows et Android sont sur la [page de téléchargement](/fr/download). Les préversions ne sont pas signées : sous macOS, faites la première fois un clic droit sur Lawha et choisissez Ouvrir ; sous Windows, si SmartScreen avertit, affichez les informations supplémentaires puis choisissez de l’exécuter quand même ; sous Android, autorisez les installations depuis votre navigateur ou gestionnaire de fichiers.
 
 ## Chargement de secours depuis Google Fonts
 

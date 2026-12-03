@@ -9,10 +9,13 @@ CLI позволяет изучать документы дизайна без �
 
 ::: tip Установка
 
+CLI пока нет в npm. Запускайте его из клона репозитория и вводите `bun lawha` там, где на этой странице написано `lawha`:
+
 ```sh
-npm install -g @lawha/cli
-# или
-bun add -g @lawha/cli
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+bun lawha --help
 ```
 
 :::

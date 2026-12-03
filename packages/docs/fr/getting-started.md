@@ -2,21 +2,15 @@
 
 ## Version web
 
-Lawha fonctionne directement dans le navigateur et ne nécessite aucune installation. Ouvrez [app.lawha.invalid](https://app.lawha.invalid) pour commencer à créer.
+Lawha fonctionne directement dans le navigateur et ne nécessite aucune installation. Ouvrez [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app) pour commencer à créer.
 
 Si vous souhaitez développer votre propre produit avec Lawha plutôt que vous limiter à l'application par défaut, consultez la section [Automatisation](/programmable/) et la documentation du [Vue SDK](/programmable/sdk/).
 
 ## Application de bureau
 
-Les versions prêtes à l'emploi pour macOS, Windows et Linux sont disponibles sur la [page de téléchargement](/fr/download).
+Les programmes d’installation pour macOS (Apple Silicon et Intel), Windows (x64) et Android sont sur la [page de téléchargement](/fr/download), qui explique aussi comment ouvrir chacun la première fois.
 
-| Plateforme | Fichier |
-| --------------------- | -------------------- |
-| macOS (Apple Silicon) | `.dmg` (aarch64) |
-| macOS (Intel) | `.dmg` (x64) |
-| Windows (x64) | `.msi` / `.exe` |
-| Windows (ARM) | `.msi` / `.exe` |
-| Linux (x64) | `.AppImage` / `.deb` |
+La CLI n’est pas encore publiée sur npm ; lancez-la depuis un clone du dépôt avec `bun lawha`.
 
 ## Configuration requise {#system-requirements}
 
@@ -29,21 +23,6 @@ Lawha affiche le rendu avec CanvasKit sur WebGL et s’appuie sur des fonctionna
 | Linux | WebKitGTK 2.40 ou version ultérieure (`webkit2gtk-4.1`). |
 
 Lorsque le moteur est trop ancien, Lawha indique ce qu’il faut mettre à jour au lieu d’afficher une fenêtre vide. Si cet avis apparaît sur un système conforme, utilisez son lien « Report a problem », qui préremplit les informations sur le navigateur et le moteur.
-
-## Installation sous macOS avec Homebrew
-
-```sh
-brew install --cask lawha
-```
-
-Cette commande installe l’application signée pour les Mac équipés d’une puce Apple Silicon ou d’un processeur Intel depuis le [catalogue officiel Homebrew](https://formulae.brew.sh/cask/lawha). Les mises à jour sont examinées par Homebrew et peuvent arriver après les versions GitHub. En attendant, utilisez le [téléchargement direct](https://github.com/aliaaldihnayn-lab/design/releases/latest). La CLI s’installe séparément : `npm install -g @lawha/cli`.
-
-Si vous utilisiez le tap personnalisé archivé, migrez avec :
-
-```sh
-brew uninstall lawha/tap/lawha
-brew install --cask lawha
-```
 
 ## Compiler le code source {#building-from-source}
 

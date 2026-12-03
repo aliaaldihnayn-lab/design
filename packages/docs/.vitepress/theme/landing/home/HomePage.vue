@@ -2,15 +2,9 @@
 import { withBase } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 
-import {
-  ar,
-  en,
-  RELEASE_URL,
-  SOURCE_URL,
-  WEB_APP_URL,
-  type HomeLocale,
-  type HomeShot
-} from './content'
+import { PLATFORM_NAMES } from '../download/format'
+import { PREVIEW_FILES, PREVIEW_RELEASE_URL } from '../download/preview'
+import { ar, en, SOURCE_URL, WEB_APP_URL, type HomeLocale, type HomeShot } from './content'
 
 import './home.css'
 
@@ -86,7 +80,7 @@ onBeforeUnmount(() => {
           <h1 id="home-title">{{ messages.hero.title }}</h1>
           <p class="home-lead">{{ messages.hero.lead }}</p>
           <div class="home-actions">
-            <a class="home-button home-button-solid" :href="RELEASE_URL" rel="noopener">
+            <a class="home-button home-button-solid" href="#platforms">
               {{ messages.hero.download }}
             </a>
             <a class="home-button home-button-outline" :href="WEB_APP_URL" rel="noopener">
@@ -149,19 +143,34 @@ onBeforeUnmount(() => {
           </h2>
           <p class="home-lead">{{ messages.platforms.lead }}</p>
           <ul class="home-platform-list">
-            <li v-for="platform in messages.platforms.items" :key="platform.name">
-              <strong>{{ platform.name }}</strong>
-              <span>{{ platform.detail }}</span>
+            <li v-for="file in PREVIEW_FILES" :key="file.id">
+              <a
+                class="home-platform-link"
+                :href="file.url"
+                :aria-label="`${messages.platforms.get} ${PLATFORM_NAMES[file.platform]}, ${messages.platforms.files[file.id]}: ${file.name}`"
+                download
+              >
+                <strong>{{ PLATFORM_NAMES[file.platform] }}</strong>
+                <span>{{ messages.platforms.files[file.id] }}</span>
+                <code dir="ltr">{{ file.name }}</code>
+              </a>
+            </li>
+            <li>
+              <a class="home-platform-link" :href="WEB_APP_URL" rel="noopener">
+                <strong>{{ messages.platforms.webPlatform.name }}</strong>
+                <span>{{ messages.platforms.webPlatform.detail }}</span>
+              </a>
             </li>
           </ul>
           <div class="home-actions">
-            <a class="home-button home-button-solid" :href="RELEASE_URL" rel="noopener">
+            <a class="home-button home-button-solid" :href="PREVIEW_RELEASE_URL" rel="noopener">
               {{ messages.platforms.download }}
             </a>
             <a class="home-button home-button-outline" :href="WEB_APP_URL" rel="noopener">
               {{ messages.platforms.web }}
             </a>
           </div>
+          <p class="home-note">{{ messages.platforms.macNote }}</p>
           <p class="home-note">{{ messages.platforms.note }}</p>
         </div>
         <figure class="home-phone">

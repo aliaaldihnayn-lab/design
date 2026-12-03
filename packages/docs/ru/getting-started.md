@@ -2,21 +2,15 @@
 
 ## Веб-версия
 
-Lawha работает прямо в браузере и не требует установки. Чтобы начать работу, откройте [app.lawha.invalid](https://app.lawha.invalid).
+Lawha работает прямо в браузере и не требует установки. Чтобы начать работу, откройте [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app).
 
 Если вы хотите создать на основе Lawha собственный продукт, а не только пользоваться готовым приложением, перейдите в раздел [Программирование и автоматизация](/programmable/) или прочитайте документацию [Vue SDK](/programmable/sdk/).
 
 ## Приложение для компьютера
 
-Готовые версии для macOS, Windows и Linux можно скачать на [странице загрузки](/ru/download).
+Установщики для macOS (Apple Silicon и Intel), Windows (x64) и Android находятся на [странице загрузки](/ru/download); там же написано, как открыть каждый из них в первый раз.
 
-| Платформа | Файл |
-| --------------------- | -------------------- |
-| macOS (Apple Silicon) | `.dmg` (aarch64) |
-| macOS (Intel) | `.dmg` (x64) |
-| Windows (x64) | `.msi` / `.exe` |
-| Windows (ARM) | `.msi` / `.exe` |
-| Linux (x64) | `.AppImage` / `.deb` |
+CLI пока не опубликован в npm; запускайте его из клона репозитория командой `bun lawha`.
 
 ## Системные требования {#system-requirements}
 
@@ -29,21 +23,6 @@ Lawha отрисовывает графику через CanvasKit на WebGL и
 | Linux | WebKitGTK 2.40 или новее (`webkit2gtk-4.1`). |
 
 Если движок слишком старый, Lawha вместо пустого окна показывает, что нужно обновить. Если вы видите такое уведомление в системе, которая подходит под требования, воспользуйтесь ссылкой «Report a problem»: в ней уже указаны сведения о браузере и движке.
-
-## Установка в macOS через Homebrew
-
-```sh
-brew install --cask lawha
-```
-
-Команда устанавливает подписанное приложение для Mac с Apple Silicon или Intel из [официального каталога Homebrew](https://formulae.brew.sh/cask/lawha). Обновления проходят проверку в Homebrew и могут появляться позже релизов на GitHub. До обновления каталога используйте [прямую загрузку](https://github.com/aliaaldihnayn-lab/design/releases/latest). CLI устанавливается отдельно: `npm install -g @lawha/cli`.
-
-Если вы использовали архивный собственный tap, перейдите так:
-
-```sh
-brew uninstall lawha/tap/lawha
-brew install --cask lawha
-```
 
 ## Сборка из исходного кода {#building-from-source}
 

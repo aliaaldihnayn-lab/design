@@ -146,11 +146,17 @@ export interface LandingMessages {
     onGitHub: string
     /** Shown when the site was built without the release list. */
     unavailable: string
+    /** How to open each platform's preview build the first time; shown under the downloads. */
+    install: {
+      title: string
+      mac: string
+      windows: string
+      android: string
+    }
     others: {
       title: string
-      homebrew: TitledDetail
       web: TitledDetail & { action: string }
-      cli: TitledDetail
+      cli: TitledDetail & { action: string }
       source: TitledDetail & { action: string }
     }
     beta: {

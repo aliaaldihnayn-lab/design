@@ -9,10 +9,13 @@ Die CLI liest `.fig`-Dateien, ohne den Editor zu öffnen. Läuft die Desktop-App
 
 ::: tip Installation
 
+Die CLI ist noch nicht auf npm. Sie läuft aus einem Klon des Repositorys; wo diese Seite `lawha` schreibt, `bun lawha` eingeben:
+
 ```sh
-npm install -g @lawha/cli
-# oder
-bun add -g @lawha/cli
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+bun lawha --help
 ```
 
 :::

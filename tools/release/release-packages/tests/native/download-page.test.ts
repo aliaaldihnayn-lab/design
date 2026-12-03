@@ -12,19 +12,20 @@ function asset(name: string) {
 
 const published = desktopTargets.flatMap((target) => desktopAssets(target, VERSION))
 
-test('the download page lists every installer a release publishes', () => {
+test('the download page lists the macOS and Windows installers a release publishes', () => {
   const installers = published.filter((file) => !file.name.endsWith('.app.tar.gz'))
   const files = installers.map((file) => classifyAsset(asset(file.name)))
+  // Lawha ships macOS, Windows and Android builds; MSIs and Linux packages are not offered.
   expect(files.map((file) => file && `${file.platform}/${file.arch}/${file.format}`)).toEqual([
     'mac/arm64/dmg',
     'mac/x64/dmg',
     'windows/x64/exe',
-    'windows/x64/msi',
+    null,
     'windows/arm64/exe',
-    'windows/arm64/msi',
-    'linux/x64/appimage',
-    'linux/x64/deb',
-    'linux/x64/rpm'
+    null,
+    null,
+    null,
+    null
   ])
 })
 
@@ -51,9 +52,6 @@ test('a platform lists Apple Silicon or x64 first, then installers in format ord
   expect(filesFor(release, 'mac').map((file) => file.arch)).toEqual(['arm64', 'x64'])
   expect(filesFor(release, 'windows').map((file) => `${file.arch} ${file.format}`)).toEqual([
     'x64 exe',
-    'x64 msi',
-    'arm64 exe',
-    'arm64 msi'
+    'arm64 exe'
   ])
-  expect(filesFor(release, 'linux').map((file) => file.format)).toEqual(['appimage', 'deb', 'rpm'])
 })

@@ -1,10 +1,13 @@
 import { maxBy, partition } from 'es-toolkit/array'
 
-export const PLATFORMS = ['mac', 'windows', 'linux'] as const
+import { PREVIEW_FILES } from './preview'
+
+/** What Lawha ships installers for: the desktop apps and the Android app. */
+export const PLATFORMS = ['mac', 'windows', 'android'] as const
 export type Platform = (typeof PLATFORMS)[number]
 export type Arch = 'arm64' | 'x64'
 /** Installer formats, in the order a platform's list shows them. */
-export const FILE_FORMATS = ['dmg', 'exe', 'msi', 'appimage', 'deb', 'rpm'] as const
+export const FILE_FORMATS = ['dmg', 'exe', 'apk'] as const
 export type FileFormat = (typeof FILE_FORMATS)[number]
 
 /** A file someone downloads to install the app; updater payloads and signatures are left out. */
@@ -37,22 +40,16 @@ export interface Releases {
 }
 
 /**
- * How the release workflow names each installer (`tools/release/release-packages`): the format
- * by its extension, and the architecture by the target in the name.
+ * How a stable release names each installer (`tools/release/release-packages`): the format by
+ * its extension, and the architecture by the target in the name. Only what Lawha ships is
+ * offered, so Windows MSIs and Linux packages are left out. The preview release's files are
+ * matched by name from `PREVIEW_FILES`.
  */
 const FILE_PATTERNS: { pattern: RegExp; platform: Platform; arch: Arch; format: FileFormat }[] = [
   { pattern: /_aarch64\.dmg$/, platform: 'mac', arch: 'arm64', format: 'dmg' },
   { pattern: /_x64\.dmg$/, platform: 'mac', arch: 'x64', format: 'dmg' },
   { pattern: /_x64-setup\.exe$/, platform: 'windows', arch: 'x64', format: 'exe' },
-  { pattern: /_arm64-setup\.exe$/, platform: 'windows', arch: 'arm64', format: 'exe' },
-  { pattern: /_x64_[\w-]+\.msi$/, platform: 'windows', arch: 'x64', format: 'msi' },
-  { pattern: /_arm64_[\w-]+\.msi$/, platform: 'windows', arch: 'arm64', format: 'msi' },
-  { pattern: /_amd64\.AppImage$/, platform: 'linux', arch: 'x64', format: 'appimage' },
-  { pattern: /_aarch64\.AppImage$/, platform: 'linux', arch: 'arm64', format: 'appimage' },
-  { pattern: /_amd64\.deb$/, platform: 'linux', arch: 'x64', format: 'deb' },
-  { pattern: /_arm64\.deb$/, platform: 'linux', arch: 'arm64', format: 'deb' },
-  { pattern: /\.x86_64\.rpm$/, platform: 'linux', arch: 'x64', format: 'rpm' },
-  { pattern: /\.aarch64\.rpm$/, platform: 'linux', arch: 'arm64', format: 'rpm' }
+  { pattern: /_arm64-setup\.exe$/, platform: 'windows', arch: 'arm64', format: 'exe' }
 ]
 
 /** The installer a release asset is, or null for signatures, updater payloads, and manifests. */
@@ -63,15 +60,17 @@ export function classifyAsset(asset: {
 }): ReleaseFile | null {
   // Lawha Chromium (`Lawha-Chromium_…`) shares the release but is not offered here.
   if (asset.name.startsWith('Lawha-Chromium_')) return null
-  const match = FILE_PATTERNS.find(({ pattern }) => pattern.test(asset.name))
+  const match =
+    PREVIEW_FILES.find((file) => file.name === asset.name) ??
+    FILE_PATTERNS.find(({ pattern }) => pattern.test(asset.name))
   if (!match) return null
   const { platform, arch, format } = match
   return { platform, arch, format, ...asset }
 }
 
-/** Files of one platform, Apple Silicon and ARM first on the Mac, x64 first elsewhere. */
+/** Files of one platform, Apple Silicon and ARM first on the Mac and Android, x64 on Windows. */
 export function filesFor(release: Release, platform: Platform): ReleaseFile[] {
-  const archFirst: Arch = platform === 'mac' ? 'arm64' : 'x64'
+  const archFirst: Arch = platform === 'windows' ? 'x64' : 'arm64'
   return release.files
     .filter((file) => file.platform === platform)
     .toSorted(
@@ -79,6 +78,27 @@ export function filesFor(release: Release, platform: Platform): ReleaseFile[] {
         Number(b.arch === archFirst) - Number(a.arch === archFirst) ||
         FILE_FORMATS.indexOf(a.format) - FILE_FORMATS.indexOf(b.format)
     )
+}
+
+/**
+ * The version a release names: its tag (`v0.16.0`), or for the preview release, whose tag is
+ * always `desktop-preview`, the version in its title (`Lawha 0.17.13 (preview)`).
+ */
+export function releaseVersion(release: { tag_name: string; name: string | null }): string {
+  if (/^v?\d/.test(release.tag_name)) return release.tag_name.replace(/^v/, '')
+  return release.name?.match(/\d+\.\d+\.\d+/)?.[0] ?? release.tag_name
+}
+
+/**
+ * When a release last changed: the preview release keeps its tag and replaces its files on each
+ * build, so the newest file is newer than the release itself.
+ */
+export function releaseDate(release: {
+  published_at: string
+  assets: readonly { updated_at: string }[]
+}): string {
+  const dates = [release.published_at, ...release.assets.map((asset) => asset.updated_at)]
+  return maxBy(dates, (date) => Date.parse(date)) ?? release.published_at
 }
 
 /**

@@ -4,7 +4,7 @@ landing: true
 sidebar: false
 aside: false
 title: Télécharger Lawha
-description: Téléchargez l’app de bureau Lawha pour macOS, Windows et Linux, ou installez-la avec Homebrew.
+description: Téléchargez Lawha pour macOS, Windows et Android, ou ouvrez-le dans le navigateur.
 ---
 
 <script setup>

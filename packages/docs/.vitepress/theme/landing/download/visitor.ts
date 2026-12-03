@@ -8,14 +8,16 @@ export interface VisitorSystem {
   arch: Arch | null
 }
 
-/** The desktop platform a browser runs on, from its user agent and how many touches it takes. */
+/**
+ * The platform a browser runs on, from its user agent and how many touches it takes; null for a
+ * system Lawha has no installer for, which gets the full list instead.
+ */
 export function platformOf(userAgent: string, touchPoints: number): Platform | null {
-  // Phones and tablets get the full list rather than a desktop installer. An iPad asks for
-  // desktop sites as a Mac does, but no Mac has a touch screen.
-  if (/Android|iPhone|iPad/.test(userAgent)) return null
+  if (/Android/.test(userAgent)) return 'android'
+  // An iPad asks for desktop sites as a Mac does, but no Mac has a touch screen.
+  if (/iPhone|iPad/.test(userAgent)) return null
   if (/Mac OS X|Macintosh/.test(userAgent)) return touchPoints > 1 ? null : 'mac'
   if (/Windows/.test(userAgent)) return 'windows'
-  if (/Linux|X11/.test(userAgent)) return 'linux'
   return null
 }
 

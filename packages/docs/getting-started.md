@@ -2,21 +2,15 @@
 
 ## Try Online
 
-Lawha runs in the browser — no installation required. Open [app.lawha.invalid](https://app.lawha.invalid) to start designing.
+Lawha runs in the browser — no installation required. Open [lawha-aliaaldihnayn-4860.vercel.app](https://lawha-aliaaldihnayn-4860.vercel.app) to start designing.
 
 If you want to build on top of it instead of only using the default app, see the [Programmable](/programmable/) section and the [Vue SDK](/programmable/sdk/).
 
 ## Download Desktop App
 
-Pre-built binaries for macOS, Windows, and Linux are available on the [download page](/download).
+Installers for macOS (Apple silicon and Intel), Windows (x64) and Android are on the [download page](/download), which also says how to open each one the first time.
 
-| Platform | Download |
-| --------------------- | -------------------- |
-| macOS (Apple Silicon) | `.dmg` (aarch64) |
-| macOS (Intel) | `.dmg` (x64) |
-| Windows (x64) | `.msi` / `.exe` |
-| Windows (ARM) | `.msi` / `.exe` |
-| Linux (x64) | `.AppImage` / `.deb` |
+The CLI is not published to npm yet; run it from a clone of the repository with `bun lawha`.
 
 ## System Requirements
 
@@ -29,23 +23,6 @@ Lawha renders with CanvasKit on WebGL and relies on current web platform feature
 | Linux | WebKitGTK 2.40 or later (`webkit2gtk-4.1`). |
 
 When the engine is too old, Lawha shows what to update instead of a blank window. If you see that notice on a system that meets the requirements, use its "Report a problem" link, which prefills the browser and engine details.
-
-## macOS via Homebrew
-
-```sh
-brew install --cask lawha
-```
-
-This installs the signed macOS app (Apple Silicon and Intel) from the [official Homebrew cask](https://formulae.brew.sh/cask/lawha). Homebrew updates are reviewed upstream and may lag behind GitHub releases. For a release not yet available through Homebrew, use the [direct download](https://github.com/aliaaldihnayn-lab/design/releases/latest).
-
-The desktop cask does not install the CLI; install it separately with `npm install -g @lawha/cli`.
-
-If you used the archived custom tap, migrate with:
-
-```sh
-brew uninstall lawha/tap/lawha
-brew install --cask lawha
-```
 
 ## Building from Source
 

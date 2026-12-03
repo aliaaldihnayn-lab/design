@@ -10,6 +10,8 @@ import {
 import type { NavLabels, ProgrammableLabels, SidebarLabels } from './labels.ts'
 import type { DefaultTheme } from 'vitepress'
 
+import { WEB_APP_URL } from './web-app.ts'
+
 export const localeThemeConfig = (
   prefix: string,
   nav: NavLabels,
@@ -26,7 +28,7 @@ export const localeThemeConfig = (
     { text: nav.sdk, link: `${prefix}/programmable/sdk/` },
     { text: nav.reference, link: `${prefix}/reference/keyboard-shortcuts` },
     { text: nav.development, link: '/development/contributing' },
-    { text: nav.openApp, link: 'https://app.lawha.invalid' },
+    { text: nav.openApp, link: WEB_APP_URL },
   ],
   sidebar: {
     [`${prefix}/user-guide/`]: userGuideSidebar(prefix, sidebar),

@@ -9,10 +9,13 @@ CLI pozwala analizować dokumenty projektu bez uruchamiania edytora. Te same pol
 
 ::: tip Instalacja
 
+CLI nie ma jeszcze w npm. Uruchom je z klonu repozytorium i wpisuj `bun lawha` tam, gdzie ta strona podaje `lawha`:
+
 ```sh
-npm install -g @lawha/cli
-# albo
-bun add -g @lawha/cli
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+bun lawha --help
 ```
 
 :::

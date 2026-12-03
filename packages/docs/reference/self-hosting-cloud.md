@@ -30,10 +30,13 @@ BETTER_AUTH_SECRET=$(openssl rand -hex 32) docker compose -f compose.self-hosted
 
 Open `http://localhost:8787` and sign up; the confirmation email is at `http://localhost:8025`. Its storage keys and passwords are fixed development values, and it answers only on this machine, so set up your own database, storage, and email for a server other people use.
 
-The server alone is also published to npm as `@lawha/cloud` and runs on Node 22 or later. It does not include the editor and pages, `dist-cloud/`, which are built from a checkout as below; without them the server runs its API alone.
+The server alone, `@lawha/cloud`, runs on Node 22 or later. It is not on npm yet; install it from a clone of the repository to put `lawha-cloud` on your `PATH`. It does not include the editor and pages, `dist-cloud/`, which are built from a checkout as below; without them the server runs its API alone.
 
 ```sh
-npm install -g @lawha/cloud
+git clone https://github.com/aliaaldihnayn-lab/design.git
+cd design
+bun install && bun run build:packages
+npm install -g ./packages/cloud
 lawha-cloud --help
 ```
 
