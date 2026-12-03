@@ -26,6 +26,8 @@
   "themeAuto": "Automatico",
   "moveToPage": "Sposta nella pagina",
   "autoArrange": "Disponi automaticamente",
+  "selectSame": "Seleziona uguali",
+  "selectOnly": "Seleziona solo",
   "createInstance": "Crea istanza",
   "hide": "Nascondi",
   "show": "Mostra",

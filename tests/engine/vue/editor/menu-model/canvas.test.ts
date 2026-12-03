@@ -29,7 +29,12 @@ function options(overrides: Partial<CanvasMenuOptions> = {}): CanvasMenuOptions 
     otherPages: [],
     moveSelectionToPage: (pageId: string) => pageId,
     selection: selection(),
-    t: { moveToPage: 'Move to page', autoArrange: 'Auto arrange' },
+    t: {
+      moveToPage: 'Move to page',
+      autoArrange: 'Auto arrange',
+      selectSame: 'Select same',
+      selectOnly: 'Select only'
+    },
     ...overrides
   } as CanvasMenuOptions
 }
@@ -43,6 +48,10 @@ describe('buildCanvasContextMenu', () => {
     expect(itemIds(buildCanvasContextMenu(options()))).toEqual([
       'selection.duplicate',
       'selection.delete',
+      '---',
+      'selection.selectSimilar',
+      'Select same',
+      'Select only',
       '---',
       'selection.bringForward',
       'selection.bringToFront',

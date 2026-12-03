@@ -28,6 +28,8 @@ export const APP_MENU_LABEL_KEYS: Partial<Record<string, MenuMessageKey>> = {
   'paste-to-replace': 'pasteToReplace',
   'selection.rename': 'renameSelection',
   'selection.moveToPage': 'moveToPage',
+  'select-same': 'selectSame',
+  'select-only': 'selectOnly',
   'arrange-layout': 'autoArrange',
   language: 'language',
   preferences: 'preferences',

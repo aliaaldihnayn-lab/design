@@ -3,7 +3,7 @@ import type { EditorCommandId } from '#vue/editor/commands/types'
 export const EDIT_MENU_COMMAND_GROUPS = [
   ['edit.undo', 'edit.redo'],
   ['selection.duplicate', 'selection.delete'],
-  ['selection.selectAll']
+  ['selection.selectAll', 'selection.selectSimilar']
 ] satisfies ReadonlyArray<ReadonlyArray<EditorCommandId>>
 
 export const VIEW_MENU_COMMANDS = [

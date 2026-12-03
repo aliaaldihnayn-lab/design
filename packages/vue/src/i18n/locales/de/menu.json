@@ -26,6 +26,8 @@
   "language": "Sprache",
   "moveToPage": "Auf Seite verschieben",
   "autoArrange": "Automatisch anordnen",
+  "selectSame": "Gleiche auswählen",
+  "selectOnly": "Nur auswählen",
   "createInstance": "Instanz erstellen",
   "hide": "Ausblenden",
   "show": "Einblenden",

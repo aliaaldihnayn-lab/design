@@ -53,5 +53,11 @@
   "stateInteractions": "Con interazioni",
   "stateStories": "Con storie utente",
   "stateComments": "Con commenti",
-  "stateRecent": "Modificato di recente"
+  "stateRecent": "Modificato di recente",
+  "selectOnlyHint": "Seleziona solo: {filter}",
+  "selectOnlyCount": {
+    "one": "{count} livello",
+    "many": "{count} livelli"
+  },
+  "selectOnlyClear": "Torna a selezionare tutti i livelli"
 }

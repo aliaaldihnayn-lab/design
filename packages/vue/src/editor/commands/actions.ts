@@ -17,6 +17,25 @@ export function createEditorCommandActions(commands: Record<EditorCommandId, Edi
     shortcut = editorCommandMetadata(id).shortcut
   ): EditorCommandMenuItem {
     const command = getCommand(id)
+    const checked = command.checked
+    if (checked) {
+      // A command that toggles a setting shows as a checkbox; checking it runs the command.
+      return {
+        id,
+        label: command.label,
+        shortcut: formatShortcut(shortcut),
+        get disabled() {
+          return !command.enabled.value
+        },
+        get checked() {
+          return checked.value
+        },
+        action: () => runCommand(id),
+        onCheckedChange: (value: boolean) => {
+          if (value !== checked.value) runCommand(id)
+        }
+      }
+    }
     return {
       id,
       label: command.label,

@@ -54,5 +54,12 @@
   "stateInteractions": "Z interakcjami",
   "stateStories": "Z historyjkami użytkownika",
   "stateComments": "Z komentarzami",
-  "stateRecent": "Niedawno edytowana"
+  "stateRecent": "Niedawno edytowana",
+  "selectOnlyHint": "Zaznaczaj tylko: {filter}",
+  "selectOnlyCount": {
+    "one": "{count} warstwa",
+    "few": "{count} warstwy",
+    "many": "{count} warstw"
+  },
+  "selectOnlyClear": "Znów zaznaczaj wszystkie warstwy"
 }

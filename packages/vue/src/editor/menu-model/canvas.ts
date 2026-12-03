@@ -1,3 +1,4 @@
+import { SELECT_ONLY_COMMANDS, SELECT_SAME_COMMANDS } from '#vue/editor/commands/similar'
 import type { EditorCommandId } from '#vue/editor/commands/types'
 import type { useEditorCommands } from '#vue/editor/commands/use'
 import type { MenuActionNode, MenuEntry, MenuSeparatorNode } from '#vue/editor/menu-model/types'
@@ -15,12 +16,15 @@ type CanvasMenuCommand =
   | 'selection.ungroupWhenGroup'
   | 'selection.moveToPageWhenAvailable'
   | 'selection.arrangeWhenAvailable'
+  | 'selection.similarActions'
 
 type CanvasMenuGroup = readonly CanvasMenuCommand[]
 
 type CanvasMenuTranslations = {
   moveToPage: string
   autoArrange: string
+  selectSame: string
+  selectOnly: string
 }
 
 export type CanvasMenuOptions = {
@@ -33,6 +37,7 @@ export type CanvasMenuOptions = {
 
 const CANVAS_MENU_GROUPS = [
   ['selection.duplicate', 'selection.delete'],
+  ['selection.similarActions'],
   [
     'selection.moveToPageWhenAvailable',
     'selection.bringForward',
@@ -121,6 +126,31 @@ function iconItems({ commandMenuItem, selection }: CanvasMenuOptions): MenuEntry
   return selection.isIcon.value ? [commandMenuItem('selection.detachIcon')] : []
 }
 
+/**
+ * Select Similar and the Select Same criteria, with the selection as the template, and Select
+ * Only, which sets what the next marquee picks, as Illustrator's Select › Same and Figma's Select
+ * matching layers offer them.
+ */
+export function similarMenuEntries(
+  commandMenuItem: CommandMenuItem,
+  t: Pick<CanvasMenuTranslations, 'selectSame' | 'selectOnly'>
+): MenuEntry[] {
+  const same = (Object.keys(SELECT_SAME_COMMANDS) as EditorCommandId[]).map((id) =>
+    commandMenuItem(id)
+  )
+  const only = (Object.keys(SELECT_ONLY_COMMANDS) as EditorCommandId[]).map((id) =>
+    commandMenuItem(id)
+  )
+  return [
+    commandMenuItem('selection.selectSimilar'),
+    {
+      label: t.selectSame,
+      sub: [...same, separator(), commandMenuItem('selection.selectSimilarInParent')]
+    } satisfies MenuActionNode,
+    { label: t.selectOnly, sub: only } satisfies MenuActionNode
+  ]
+}
+
 function conditionalCommand(command: CanvasMenuCommand, options: CanvasMenuOptions): MenuEntry[] {
   switch (command) {
     case 'selection.moveToPageWhenAvailable':
@@ -135,6 +165,10 @@ function conditionalCommand(command: CanvasMenuCommand, options: CanvasMenuOptio
       return instanceItems(options)
     case 'selection.iconActions':
       return iconItems(options)
+    case 'selection.similarActions':
+      return options.selection.hasSelection.value
+        ? similarMenuEntries(options.commandMenuItem, options.t)
+        : []
     case 'selection.ungroupWhenGroup':
       return options.selection.isGroup.value ? [options.commandMenuItem('selection.ungroup')] : []
     default:

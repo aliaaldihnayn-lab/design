@@ -1,6 +1,7 @@
 export { useEditorCommands } from './use'
 export { EDITOR_COMMAND_METADATA, editorCommandMetadata } from './registry'
 export { formatShortcut, shortcutPlatform } from './shortcut'
+export { SELECT_ONLY_COMMANDS, SELECT_SAME_COMMANDS } from './similar'
 export type { EditorCommandMetadata } from './registry'
 export type { ShortcutPlatform } from './shortcut'
 export type { EditorCommand, EditorCommandId } from './use'

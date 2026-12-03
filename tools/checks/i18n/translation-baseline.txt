@@ -49,6 +49,7 @@ de:code.sourceReact
 de:code.styling
 de:code.stylingCSS
 de:code.stylingTailwind
+de:commands.selectOnlyText
 de:common.ok
 de:diagnostics.categoryMCP
 de:diagnostics.categoryRenderer
@@ -163,6 +164,7 @@ fr:code.sourceReact
 fr:code.stylingCSS
 fr:code.stylingTailwind
 fr:collaboration.microphone
+fr:commands.selectOnlyImages
 fr:common.ok
 fr:diagnostics.categoryDocument
 fr:diagnostics.categoryMCP

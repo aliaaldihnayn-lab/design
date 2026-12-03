@@ -54,5 +54,12 @@
   "stateInteractions": "С взаимодействиями",
   "stateStories": "С пользовательскими историями",
   "stateComments": "С комментариями",
-  "stateRecent": "Недавно изменённые"
+  "stateRecent": "Недавно изменённые",
+  "selectOnlyHint": "Выделять только: {filter}",
+  "selectOnlyCount": {
+    "one": "{count} слой",
+    "few": "{count} слоя",
+    "many": "{count} слоёв"
+  },
+  "selectOnlyClear": "Снова выделять все слои"
 }

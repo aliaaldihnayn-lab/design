@@ -2,9 +2,10 @@ import type { SceneNode } from '@lawha/scene-graph'
 import { readIcon } from '@lawha/scene-graph/icons'
 
 import type { EditorCommandMapOptions } from './context'
+import type { SimilarCommandId } from './similar'
 import type { EditorCommand, EditorCommandId } from './types'
 
-type SelectionCommandId = Extract<EditorCommandId, `selection.${string}`>
+type SelectionCommandId = Exclude<Extract<EditorCommandId, `selection.${string}`>, SimilarCommandId>
 
 function selectedMaskTarget(nodes: SceneNode[], editor: EditorCommandMapOptions['editor']) {
   if (nodes.length === 0) return null

@@ -25,6 +25,8 @@
   "toggleUI": "Alternar interfaz",
   "moveToPage": "Mover a página",
   "autoArrange": "Organizar automáticamente",
+  "selectSame": "Seleccionar iguales",
+  "selectOnly": "Seleccionar solo",
   "createInstance": "Crear instancia",
   "hide": "Ocultar",
   "show": "Mostrar",
