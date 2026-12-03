@@ -48,6 +48,7 @@ export interface VanishedLayer {
   reason: string
 }
 
+/** Containers that cut their children to their box; sections, like groups, do not. */
 const CLIPPING_TYPES = new Set(['FRAME', 'COMPONENT', 'INSTANCE'])
 
 async function readLayers(page: Page): Promise<{
@@ -55,16 +56,45 @@ async function readLayers(page: Page): Promise<{
   pageId: string
   view: { panX: number; panY: number; zoom: number }
 }> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const store = window.lawha?.getStore?.()
     if (!store) throw new Error('Lawha store not initialized')
     const pageId = store.state.currentPageId
+    /** The colour at the centre of an image, which a fill that covers its layer shows there. */
+    const imageCentres = new Map<string, { r: number; g: number; b: number } | null>()
+    const imageCentre = async (hash: string) => {
+      if (imageCentres.has(hash)) return imageCentres.get(hash) ?? null
+      const bytes = store.graph.images.get(hash)
+      let centre: { r: number; g: number; b: number } | null = null
+      if (bytes) {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]))
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+        const context = canvas.getContext('2d')
+        context?.drawImage(bitmap, 0, 0)
+        const data = context?.getImageData(
+          Math.floor(bitmap.width / 2),
+          Math.floor(bitmap.height / 2),
+          1,
+          1
+        ).data
+        if (data && data[3] === 255)
+          centre = { r: data[0] / 255, g: data[1] / 255, b: data[2] / 255 }
+      }
+      imageCentres.set(hash, centre)
+      return centre
+    }
     const layers: LayerRecord[] = []
     const pending = [...(store.graph.getNode(pageId)?.childIds ?? [])].reverse()
     for (let id = pending.pop(); id; id = pending.pop()) {
       const node = store.graph.getNode(id)
       if (!node) continue
-      const fill = node.fills.find((f) => f.visible && f.type === 'SOLID')
+      // The top fill is what shows at the centre: a solid colour, or an image's centre.
+      const fill = node.fills.findLast((paint) => paint.visible)
+      let solid: { r: number; g: number; b: number } | null = null
+      if (fill?.type === 'SOLID' && fill.opacity === 1 && fill.color.a === 1)
+        solid = { r: fill.color.r, g: fill.color.g, b: fill.color.b }
+      else if (fill?.type === 'IMAGE' && fill.opacity === 1 && fill.imageHash)
+        solid = await imageCentre(fill.imageHash)
       layers.push({
         id: node.id,
         name: node.name,
@@ -81,10 +111,7 @@ async function readLayers(page: Page): Promise<{
         clipsContent: node.clipsContent,
         childIds: [...node.childIds],
         parentId: node.parentId,
-        solid:
-          fill?.opacity === 1 && fill.color.a === 1
-            ? { r: fill.color.r, g: fill.color.g, b: fill.color.b }
-            : null
+        solid
       })
       pending.push(...[...node.childIds].reverse())
     }

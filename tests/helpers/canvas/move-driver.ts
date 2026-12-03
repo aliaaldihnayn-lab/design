@@ -5,7 +5,7 @@ import type { Vector } from '@lawha/scene-graph/primitives'
 /** A layer to build, nested by `children`; `parent` names a layer built before it. */
 export interface LayerSpec {
   key: string
-  type: 'FRAME' | 'RECTANGLE' | 'ELLIPSE' | 'TEXT' | 'GROUP'
+  type: 'FRAME' | 'RECTANGLE' | 'ELLIPSE' | 'TEXT' | 'GROUP' | 'SECTION'
   x: number
   y: number
   width: number
