@@ -15,7 +15,9 @@ test('fixed-size text in a family that arrives late shows once it arrives', asyn
   let held = 0
   await page.route('**/NotoNaskhArabic-Regular.ttf', async (route) => {
     held++
-    await new Promise((resolve) => setTimeout(resolve, FONT_DELAY_MS))
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, FONT_DELAY_MS)
+    })
     await route.continue()
   })
   await page.goto('/?test&no-rulers')
