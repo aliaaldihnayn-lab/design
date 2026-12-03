@@ -167,3 +167,24 @@ test('⌘B bolds a selected text layer without opening it', async ({ page }) => 
 
   expect(await weight()).toBe(700)
 })
+
+test('on Windows, reload and browser keys never reach WebView2, app keys still work', async ({
+  page
+}) => {
+  const editor = await openDesktopEditor(page, 'windows')
+  const [bottom] = await stackOfThree(editor)
+  await focusPageField(page)
+
+  // In a field the app leaves Ctrl+R and F5 alone; WebView2 would reload the editor.
+  expect(await pressOnLayout(page, { key: 'r', code: 'KeyR', ctrlKey: true })).toBe(true)
+  expect(await pressOnLayout(page, { key: 'F5', code: 'F5' })).toBe(true)
+  expect(await pressOnLayout(page, { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true })).toBe(
+    true
+  )
+  // Typing is untouched.
+  expect(await pressOnLayout(page, { key: 'r', code: 'KeyR' })).toBe(false)
+
+  await page.getByTestId('canvas-element').focus()
+  expect(await pressOnLayout(page, { key: ']', code: 'BracketRight', ctrlKey: true })).toBe(true)
+  expect((await layerOrder(page)).indexOf(bottom)).toBe(1)
+})
