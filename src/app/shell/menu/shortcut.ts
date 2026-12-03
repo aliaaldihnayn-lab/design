@@ -35,16 +35,42 @@ function normalizeShortcutToken(shortcut: string): string {
     : shortcut.replaceAll('↩', 'Enter').replaceAll('⇞', 'PageUp').replaceAll('⇟', 'PageDown')
 }
 
+/**
+ * The physical key each punctuation and digit token sits on in the US layout. The registry matches
+ * these by key code, so ⌘] stays on the same key when an Arabic layout types د there, and ⌘1 when
+ * the digit row types Arabic-Indic digits.
+ */
+const KEY_CODES: Partial<Record<string, string>> = {
+  '[': 'BracketLeft',
+  ']': 'BracketRight',
+  '\\': 'Backslash',
+  "'": 'Quote',
+  ',': 'Comma',
+  '.': 'Period',
+  '/': 'Slash',
+  ';': 'Semicolon',
+  '`': 'Backquote',
+  '=': 'Equal',
+  '-': 'Minus'
+}
+
+function tinykeysKey(key: string): string {
+  if (/^[A-Z]$/.test(key)) return `Key${key}`
+  if (/^\d$/.test(key)) return `Digit${key}`
+  return KEY_CODES[key] ?? key
+}
+
 /** A letter becomes its key code, which the keyboard registry matches by layout (`shortcutCode`). */
 export function shortcutTokenToTinykeys(shortcut: string | undefined): string | undefined {
-  return shortcut
-    ? normalizeShortcutToken(shortcut)
-        .replaceAll('MOD', '$mod')
-        .replaceAll('CTRL', 'Control')
-        .replaceAll('SHIFT', 'Shift')
-        .replaceAll('ALT', 'Alt')
-        .replace(/(^|\+)([A-Z])$/, '$1Key$2')
-    : undefined
+  if (!shortcut) return undefined
+  const parts = normalizeShortcutToken(shortcut).split('+')
+  // A lone `+` token would split into empty parts; no shortcut in the schema uses one.
+  const key = parts.pop() ?? ''
+  const modifiers = parts.map(
+    (modifier) =>
+      ({ MOD: '$mod', CTRL: 'Control', SHIFT: 'Shift', ALT: 'Alt' })[modifier] ?? modifier
+  )
+  return [...modifiers, tinykeysKey(key)].join('+')
 }
 
 export function shortcutTokenToAccelerator(shortcut: string | undefined): string | undefined {

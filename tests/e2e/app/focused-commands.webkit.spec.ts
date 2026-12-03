@@ -1,6 +1,7 @@
 import type { EditorCommandId } from '@lawha/vue/editor/commands'
 
 import type { runFocusedCommand } from '@/app/shell/commands/focused'
+import type { MenuCommandOrigin } from '@/app/shell/keyboard/menu-keys'
 
 import { expect, test, useEditorSetup } from '#tests/e2e/fixtures'
 
@@ -8,17 +9,26 @@ const editor = useEditorSetup()
 
 type FocusedCommands = { runFocusedCommand: typeof runFocusedCommand }
 
-/** Runs a command as the native menu does, and returns the commands that reached the editor. */
-function runAsNativeMenu(id: EditorCommandId): Promise<string[]> {
-  return editor.page.evaluate(async (id) => {
-    const modulePath = '/src/app/shell/commands/focused.ts'
-    const commands: FocusedCommands = await import(modulePath)
-    const store = window.lawha?.getStore?.()
-    if (!store) throw new Error('Lawha store not initialized')
-    const ran: string[] = []
-    commands.runFocusedCommand(store, (command) => ran.push(command), id)
-    return ran
-  }, id)
+/**
+ * Runs a command as the native menu does, by default for a key the page let through, and returns
+ * the commands that reached the editor.
+ */
+function runAsNativeMenu(
+  id: EditorCommandId,
+  origin: Exclude<MenuCommandOrigin, 'handled'> = 'key'
+): Promise<string[]> {
+  return editor.page.evaluate(
+    async ({ id, origin }) => {
+      const modulePath = '/src/app/shell/commands/focused.ts'
+      const commands: FocusedCommands = await import(modulePath)
+      const store = window.lawha?.getStore?.()
+      if (!store) throw new Error('Lawha store not initialized')
+      const ran: string[] = []
+      commands.runFocusedCommand(store, (command) => ran.push(command), id, origin)
+      return ran
+    },
+    { id, origin }
+  )
 }
 
 async function focusTextField(value: string) {
@@ -60,6 +70,16 @@ test('canvas commands wait while a text field has focus, view commands do not', 
   expect(await runAsNativeMenu('selection.duplicate')).toEqual([])
   expect(await runAsNativeMenu('selection.group')).toEqual([])
   expect(await runAsNativeMenu('view.zoomFit')).toEqual(['view.zoomFit'])
+})
+
+test('a click on the menu acts on the document while a text field has focus', async () => {
+  const field = await focusTextField('')
+  await field.pressSequentially('abc')
+
+  expect(await runAsNativeMenu('selection.duplicate', 'click')).toEqual(['selection.duplicate'])
+  // Undo still belongs to the field, as Edit → Undo does in every Mac app.
+  expect(await runAsNativeMenu('edit.undo', 'click')).toEqual([])
+  await expect(field).toHaveValue('')
 })
 
 test('menu commands act on the document when the canvas has focus', async () => {

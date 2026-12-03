@@ -1,7 +1,7 @@
 import { useActiveElement } from '@vueuse/core'
 import { computed } from 'vue'
 
-import { useEditorCommands } from '@lawha/vue/editor/commands'
+import { shortcutPlatform, useEditorCommands } from '@lawha/vue/editor/commands'
 import { useViewportKind } from '@lawha/vue/editor/viewport-kind'
 
 import { useAIChat } from '@/app/ai/chat/use'
@@ -11,6 +11,7 @@ import { bindEditorClipboard } from '@/app/shell/keyboard/clipboard'
 import { isInputElement } from '@/app/shell/keyboard/focus'
 import { bindNudgeKeys } from '@/app/shell/keyboard/nudging'
 import { registerKeyboardShortcuts } from '@/app/shell/keyboard/registry'
+import { blockWebViewBrowserKeys } from '@/app/shell/keyboard/webview-keys'
 import { openFileDialog } from '@/app/shell/menu/use'
 import {
   closeTab,
@@ -19,6 +20,7 @@ import {
   switchAdjacentTab,
   activeTab as activeTabRef
 } from '@/app/tabs'
+import { isTauri } from '@/app/tauri/env'
 
 export function useKeyboard() {
   const { activeTab } = useAIChat()
@@ -38,6 +40,8 @@ export function useKeyboard() {
 
   bindEditorClipboard(store)
   bindNudgeKeys(store)
+  // WebView2 reloads, navigates, prints, and finds on keys the page leaves alone.
+  if (isTauri() && shortcutPlatform() === 'windows') blockWebViewBrowserKeys()
 
   registerKeyboardShortcuts({
     inputFocused,

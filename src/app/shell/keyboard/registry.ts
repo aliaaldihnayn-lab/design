@@ -9,6 +9,7 @@ import { editorCommandMetadata, type EditorCommandId } from '@lawha/vue/editor/c
 
 import { isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
 import { useComments } from '@/app/comments/use'
+import { pasteClipboardToReplace } from '@/app/editor/clipboard/paste/replace'
 import {
   copySelectionProperties,
   pasteClipboardProperties
@@ -20,11 +21,19 @@ import { openSettingsDialog } from '@/app/settings/dialog'
 import { setSnappingPreference } from '@/app/settings/preferences/apply'
 import { isButtonActivation, isEditing } from '@/app/shell/keyboard/focus'
 import { shortcutEvent } from '@/app/shell/keyboard/layout'
+import { menuKeys } from '@/app/shell/keyboard/menu-keys'
+import { hasOpenDismissableLayer, PICKER_SELECTOR } from '@/app/shell/keyboard/overlay'
 import { bindSpaceHandTool } from '@/app/shell/keyboard/space-tool'
 import type {
   KeyboardShortcutOptions,
   KeyboardShortcutRunOptions
 } from '@/app/shell/keyboard/types'
+import {
+  alignSelected,
+  toggleSelectedTextBold,
+  toggleSelectedTextItalic,
+  toggleSelectedTextUnderline
+} from '@/app/shell/menu/actions/editor'
 import { appMenuTinykeysShortcut } from '@/app/shell/menu/shortcut'
 import { showsDocument } from '@/app/tabs'
 
@@ -72,6 +81,18 @@ function arrangeShortcuts(): ShortcutDefinition[] {
   })
 }
 
+/**
+ * Shortcuts the menu schema names that no editor command carries, so they work in the browser and
+ * on Windows, where the native menu never sees a key the web view has, by key position on any
+ * layout.
+ */
+function menuShortcuts(runs: Record<string, ShortcutAction>): ShortcutDefinition[] {
+  return Object.entries(runs).flatMap(([id, run]) => {
+    const keys = appMenuTinykeysShortcut(id)
+    return keys ? [{ id, keys, run }] : []
+  })
+}
+
 function zoomAtViewportCenter(delta: number): ShortcutAction {
   return ({ store }) => {
     const center = store.viewportCanvasCenter()
@@ -79,10 +100,14 @@ function zoomAtViewportCenter(delta: number): ShortcutAction {
   }
 }
 
+/**
+ * The digit row by key position, so a layout that types Arabic-Indic digits there still sets
+ * opacity, and the number pad by the digit it types, so with Num Lock off its keys still move.
+ */
 function opacityBindings(): ShortcutDefinition[] {
   return ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => ({
     id: `selection-opacity-${digit}`,
-    keys: digit,
+    keys: `(${digit}|Digit${digit})`,
     run: ({ keyEvent, actions }) => {
       if (keyEvent.metaKey || keyEvent.ctrlKey || keyEvent.altKey || keyEvent.shiftKey) return
       actions.opacityDigit(digit)
@@ -115,15 +140,6 @@ function siblingShortcut(
 
 const EDITOR_SHORTCUT_OVERLAY_SELECTOR =
   '[data-picker-content], [role="dialog"], [role="listbox"], [role="menu"]'
-const PICKER_SELECTOR = '[data-picker-content]'
-/**
- * A layer that is open. A toolbar floating over the canvas (`data-floating-toolbar`), such as
- * FigJam's selection toolbar while the UI is hidden, stays open beside the canvas and keeps its
- * shortcuts working, Ctrl+\ to bring the UI back among them.
- */
-const OPEN_LAYER_SELECTOR =
-  '[data-dismissable-layer]:not([data-state="closed"]):not([data-floating-toolbar])'
-
 function originatedInOverlay(event: KeyboardEvent, allowPickers = false) {
   return event
     .composedPath()
@@ -133,13 +149,6 @@ function originatedInOverlay(event: KeyboardEvent, allowPickers = false) {
         target.matches(EDITOR_SHORTCUT_OVERLAY_SELECTOR) &&
         !(allowPickers && target.closest(PICKER_SELECTOR))
     )
-}
-
-/** A popover, menu, or dialog that is open; one fading out after closing no longer counts. */
-function hasOpenDismissableLayer(allowPickers = false) {
-  return [...document.querySelectorAll(OPEN_LAYER_SELECTOR)].some(
-    (layer) => !(allowPickers && layer.closest(PICKER_SELECTOR))
-  )
 }
 
 /**
@@ -396,6 +405,18 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       'selection.booleanExclude',
       'selection.flatten'
     ),
+    ...menuShortcuts({
+      'paste-to-replace': ({ store }) => void pasteClipboardToReplace(store),
+      'text.bold': () => toggleSelectedTextBold(),
+      'text.italic': () => toggleSelectedTextItalic(),
+      'text.underline': () => toggleSelectedTextUnderline(),
+      'arrange.align-left': () => alignSelected('horizontal', 'min'),
+      'arrange.align-center': () => alignSelected('horizontal', 'center'),
+      'arrange.align-right': () => alignSelected('horizontal', 'max'),
+      'arrange.align-top': () => alignSelected('vertical', 'min'),
+      'arrange.align-middle': () => alignSelected('vertical', 'center'),
+      'arrange.align-bottom': () => alignSelected('vertical', 'max')
+    }),
     {
       id: 'remove-auto-layout',
       keys: 'Alt+Shift+KeyA',
@@ -457,6 +478,7 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
   )
   const globalHandler = createKeybindingsHandler(globalBindings)
 
+  useEventListener(window, 'keydown', (event) => menuKeys.noteKeyDown(event), { capture: true })
   useEventListener(window, 'keydown', (event) => editorHandler(shortcutEvent(event)), {
     capture: true
   })

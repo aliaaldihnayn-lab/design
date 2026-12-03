@@ -4,6 +4,7 @@ import { useEditorStore } from '@/app/editor/active-store'
 import { isArrangeCommand, runArrange } from '@/app/editor/selection/arrange'
 import { clearRecentFiles, forgetRecentFile, recentLocalFileAt } from '@/app/recent-files'
 import { onCanvasSelection, runFocusedCommand } from '@/app/shell/commands/focused'
+import type { MenuCommandOrigin } from '@/app/shell/keyboard/menu-keys'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
 import { watchNativeMenuFeatures } from '@/app/shell/menu/features'
@@ -43,7 +44,7 @@ export function useEditorMenu() {
   const plugins = usePluginMenu(store)
   plugins.watchNativeMenu()
 
-  const actions: Partial<Record<string, () => void>> = {
+  const actions: Partial<Record<string, (origin: MenuCommandOrigin) => void>> = {
     new: () => createTab(),
     'new-tab': () => openNewFileTab(),
     open: () => void openFileDialog(),
@@ -88,7 +89,7 @@ export function useEditorMenu() {
     ...createSharedEditorMenuActions(setTheme)
   }
 
-  useNativeMenuEvents((id) => {
+  useNativeMenuEvents((id, origin) => {
     if (id === 'clear-recent-files') {
       void clearRecentFiles()
       return
@@ -112,13 +113,13 @@ export function useEditorMenu() {
     }
     // Arrange answers an instance's own layers with the reason, as its keys do.
     if (isArrangeCommand(id)) {
-      onCanvasSelection(() => runArrange(store, id))()
+      onCanvasSelection(() => runArrange(store, id))(origin)
       return
     }
     if (COMMAND_MENU_IDS.has(id as EditorCommandId)) {
-      runFocusedCommand(store, runCommand, id as EditorCommandId)
+      runFocusedCommand(store, runCommand, id as EditorCommandId, origin)
       return
     }
-    actions[id]?.()
+    actions[id]?.(origin)
   })
 }

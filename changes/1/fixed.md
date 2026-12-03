@@ -6,3 +6,8 @@
 - In the prototype player, mouse enter, mouse leave, mouse down, mouse up, drag, focus, and blur triggers run on screens that have them (#1).
 - Arranging the layers of an instance or a slot's content no longer loses the new order on save or the next component update: an instance's own layers keep their component's order, as in Figma, and a slot's content is claimed by the instance before it is reordered (#1).
 - `appendChild` on a layer's own parent, from scripts, plugins, AI and MCP, moves the layer to the top of its parent, as in Figma (#1).
+- Every keyboard shortcut runs once in the desktop app on macOS and Windows and in the browser, matched by key position, so ⌘], ⌘[, ], [, Align, Bold and the opacity digits also work on Arabic and other non-Latin layouts (#1).
+- Align, Bold, Italic, Underline, and Paste to replace shortcuts work in the browser and the Windows app, not only from the macOS menu (#1).
+- Choosing a command such as Bring Forward or Group in the desktop menu acts on the selection even while a panel field has focus (#1).
+- On Windows, Ctrl+R, F5, and other browser keys no longer reload the desktop app and lose unsaved work (#1).
+- On Linux, typing ], [, N, or Backspace in a text field no longer triggers menu commands (#1).
