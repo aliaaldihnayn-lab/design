@@ -198,6 +198,9 @@ export function handleMoveMove(
     if (!isPastDragStartThreshold(d, sx, sy)) return
     d.dragStarted = true
   }
+  // Drawn over the page while they move, so a frame's clip never hides them; a duplicate drag
+  // starts already moving.
+  editor.setMovingLayers(d.originals.keys())
 
   let { dx, dy } = lockToAxis(cx - d.startX, cy - d.startY, modifiers.shiftKey === true)
 
@@ -334,10 +337,12 @@ export function cancelMove(d: DragMove, editor: Editor) {
     restoreOriginalPositions(d, editor)
   }
   editor.setDropTarget(null)
+  editor.setMovingLayers([])
   editor.requestRender()
 }
 
 export function handleMoveUp(d: DragMove, editor: Editor) {
+  editor.setMovingLayers([])
   if (!d.dragStarted) {
     editor.setLayoutInsertIndicator(null)
     editor.setSnapGuides([])

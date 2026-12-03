@@ -69,6 +69,10 @@ export interface RenderOverlays {
   guides?: GuideOverlayState
   rotationPreview?: RotationPreview | null
   dropTargetId?: string | null
+  /** Layers a pointer drag moves, drawn over the page out of their frames' clips. */
+  movingIds?: ReadonlySet<string>
+  /** Moving layers the scene walk leaves out of their places, since they draw over the page. */
+  liftedIds?: ReadonlySet<string>
   layoutInsertIndicator?: {
     x: number
     y: number

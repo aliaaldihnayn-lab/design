@@ -314,12 +314,14 @@ function nodeIsolationLayerBounds(
 }
 
 /**
- * Whether the canvas draws a node itself: not hidden, a mask, blocked on fonts, drawn live by
- * node-edit mode, or left to a live island while the canvas previews.
+ * Whether the canvas draws a node itself: not hidden, a mask, blocked on fonts, lifted over the
+ * page while it is dragged, drawn live by node-edit mode, or left to a live island while the
+ * canvas previews.
  */
 function drawsNode(node: SceneNode, overlays: RenderOverlays): boolean {
   if (node.internalOnly || !node.visible || node.isMask || fontManager.isNodeBlocked(node.id))
     return false
+  if (overlays.liftedIds?.has(node.id)) return false
   return overlays.nodeEditState?.nodeId !== node.id && !overlays.playIslands?.has(node.id)
 }
 

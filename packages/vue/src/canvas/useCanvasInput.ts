@@ -68,7 +68,11 @@ export function useCanvasInput(
   // layers move, resize, or rotate.
   watch(
     () => drag.value?.type,
-    (type) => editor.setTransforming(type === 'move' || type === 'resize' || type === 'rotate')
+    (type) => {
+      editor.setTransforming(type === 'move' || type === 'resize' || type === 'rotate')
+      // A drag that ends any way at all puts moved layers back under their frames' clips.
+      if (type !== 'move') editor.setMovingLayers([])
+    }
   )
   const canvasLabelEdit = createCanvasLabelEdit(editor)
   const cursorOverride = ref<string | null>(null)

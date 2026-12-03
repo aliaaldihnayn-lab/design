@@ -41,6 +41,7 @@ export function cloneCanvasPaneState(id: string, source: CanvasPaneState): Canva
     guides: { preview: null, hovered: null, selected: null, redline: null },
     rotationPreview: null,
     dropTargetId: null,
+    movingIds: new Set<string>(),
     layoutInsertIndicator: null,
     autoLayoutHover: null,
     shapeHandleHover: null,

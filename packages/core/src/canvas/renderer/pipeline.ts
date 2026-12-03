@@ -13,6 +13,7 @@ import { resolveEditorProfile } from '#core/editor/views/profile'
 import type { EditorProfile } from '#core/editor/views/types'
 import { emitNavigationTrace } from '#core/profiler'
 
+import { liftedLayers, renderWithLiftedLayers } from './lifted'
 import { drawChromePass, drawLabelPass, drawOverlayPass } from './overlay-pass'
 import { hasTransientPreviews, renderPageWithPreviews } from './transient-previews'
 
@@ -140,6 +141,7 @@ export function renderFromEditorState(
       guides: state.guides,
       rotationPreview: state.rotationPreview,
       dropTargetId: state.dropTargetId,
+      movingIds: state.movingIds,
       layoutInsertIndicator: state.layoutInsertIndicator,
       penState: state.penState
         ? {
@@ -169,7 +171,10 @@ export function renderFromEditorState(
 
 function sceneContentDependsOnOverlay(overlays: RenderOverlays): boolean {
   return (
-    overlays.rotationPreview != null || overlays.nodeEditState != null || overlays.playing === true
+    overlays.rotationPreview != null ||
+    overlays.nodeEditState != null ||
+    overlays.playing === true ||
+    (overlays.movingIds?.size ?? 0) > 0
   )
 }
 
@@ -418,12 +423,16 @@ function renderPageChildren(
   graph: SceneGraph,
   overlays: RenderOverlays
 ): void {
-  if (renderPageWithPreviews(r, canvas, graph, overlays)) return
-  const pageNode = graph.getNode(r.pageId ?? graph.rootId)
-  if (!pageNode) return
-  for (const childId of pageNode.childIds) {
-    r.renderNode(canvas, graph, childId, overlays)
+  const pageId = r.pageId ?? graph.rootId
+  const drawPage = (overlays: RenderOverlays) => {
+    if (renderPageWithPreviews(r, canvas, graph, overlays)) return
+    for (const childId of graph.getNode(pageId)?.childIds ?? []) {
+      r.renderNode(canvas, graph, childId, overlays)
+    }
   }
+  const lifted = liftedLayers(graph, pageId, overlays.movingIds)
+  if (lifted.length === 0) drawPage(overlays)
+  else renderWithLiftedLayers(r, canvas, graph, lifted, overlays, drawPage)
 }
 
 function recordScenePicture(

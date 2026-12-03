@@ -428,6 +428,7 @@ export function createEditor(options?: EditorOptions) {
     state.guides = { preview: null, hovered: null, selected: null, redline: null }
     state.layoutInsertIndicator = null
     state.dropTargetId = null
+    state.movingIds = new Set()
     pages.clearPageViewports()
     for (const renderer of _renderers) renderer.tiledScene.invalidateStructure()
     emitEditorEvent('graph:replaced', _graph)

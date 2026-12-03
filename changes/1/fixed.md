@@ -6,3 +6,4 @@
 - In the prototype player, mouse enter, mouse leave, mouse down, mouse up, drag, focus, and blur triggers run on screens that have them (#1).
 - Arranging the layers of an instance or a slot's content no longer loses the new order on save or the next component update: an instance's own layers keep their component's order, as in Figma, and a slot's content is claimed by the instance before it is reordered (#1).
 - `appendChild` on a layer's own parent, from scripts, plugins, AI and MCP, moves the layer to the top of its parent, as in Figma (#1).
+- A layer dragged out of a frame that clips its content stays in sight while it moves, drawn over the canvas until it is dropped onto the page or another frame, as in Figma (#1).

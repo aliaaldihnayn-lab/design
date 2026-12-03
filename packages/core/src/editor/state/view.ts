@@ -11,6 +11,7 @@ export function createDefaultEditorViewState(pageId: string): EditorViewState {
     guides: createGuideOverlayState(),
     rotationPreview: null,
     dropTargetId: null,
+    movingIds: new Set<string>(),
     layoutInsertIndicator: null,
     hoveredNodeId: null,
     transforming: false,

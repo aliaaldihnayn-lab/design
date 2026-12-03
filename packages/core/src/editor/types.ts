@@ -155,6 +155,11 @@ export interface EditorViewState {
   guides: GuideOverlayState
   rotationPreview: RotationPreview | null
   dropTargetId: string | null
+  /**
+   * Layers a pointer drag is moving. The canvas draws them over the page, out of the clip of the
+   * frame that holds them, so a layer dragged out of its frame stays in sight, as in Figma.
+   */
+  movingIds: ReadonlySet<string>
   layoutInsertIndicator: {
     parentId: string
     index: number

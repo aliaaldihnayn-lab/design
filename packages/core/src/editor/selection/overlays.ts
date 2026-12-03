@@ -86,6 +86,15 @@ export function createSelectionOverlayActions(ctx: EditorContext) {
     ctx.requestRepaint()
   }
 
+  /** Marks the layers a pointer drag moves, which the canvas lifts out of their frames' clips. */
+  function setMovingLayers(ids: Iterable<string>) {
+    const next = new Set(ids)
+    const current = ctx.state.movingIds
+    if (next.size === current.size && [...next].every((id) => current.has(id))) return
+    ctx.state.movingIds = next
+    ctx.requestRepaint()
+  }
+
   function setLayoutInsertIndicator(indicator: typeof ctx.state.layoutInsertIndicator) {
     if (ctx.state.layoutInsertIndicator === indicator) return
     ctx.state.layoutInsertIndicator = indicator
@@ -132,6 +141,7 @@ export function createSelectionOverlayActions(ctx: EditorContext) {
     setCodeFocusNode,
     setMeasurementMode,
     setDropTarget,
+    setMovingLayers,
     setRenamingLabel,
     setLayoutInsertIndicator,
     setAutoLayoutHover,
