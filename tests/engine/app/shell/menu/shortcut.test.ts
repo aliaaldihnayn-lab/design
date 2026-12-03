@@ -20,6 +20,19 @@ describe('app menu shortcut conversion', () => {
     expect(shortcutTokenToTinykeys('CTRL+ALT+T')).toBe('Control+Alt+KeyT')
   })
 
+  test('punctuation and digits become the physical key, whatever the layout types there', () => {
+    expect(shortcutTokenToTinykeys('MOD+]')).toBe('$mod+BracketRight')
+    expect(shortcutTokenToTinykeys('[')).toBe('BracketLeft')
+    expect(shortcutTokenToTinykeys('ALT+MOD+\\')).toBe('Alt+$mod+Backslash')
+    expect(shortcutTokenToTinykeys("SHIFT+'")).toBe('Shift+Quote')
+    expect(shortcutTokenToTinykeys('MOD+,')).toBe('$mod+Comma')
+    expect(shortcutTokenToTinykeys('MOD+=')).toBe('$mod+Equal')
+    expect(shortcutTokenToTinykeys('MOD+-')).toBe('$mod+Minus')
+    expect(shortcutTokenToTinykeys('SHIFT+1')).toBe('Shift+Digit1')
+    expect(shortcutTokenToTinykeys('MOD+ALT+↩')).toBe('$mod+Alt+Enter')
+    expect(shortcutTokenToTinykeys('⇟')).toBe('PageDown')
+  })
+
   test('converts shortcut tokens to native accelerators', () => {
     expect(shortcutTokenToAccelerator('MOD+SHIFT+S')).toBe('CmdOrCtrl+Shift+S')
     expect(shortcutTokenToAccelerator('ALT+A')).toBe('Alt+A')
