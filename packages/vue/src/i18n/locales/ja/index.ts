@@ -39,6 +39,7 @@ import statuses from './statuses.json'
 import storageErrors from './storage-errors.json'
 import storage from './storage.json'
 import stories from './stories.json'
+import tasks from './tasks.json'
 import tools from './tools.json'
 import updates from './updates.json'
 import variables from './variables/panel.json'
@@ -86,6 +87,7 @@ export default {
   storageErrors,
   stories,
   storage,
+  tasks,
   tools,
   updates,
   variables,

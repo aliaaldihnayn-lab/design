@@ -43,6 +43,7 @@ import {
   storageErrorMessages,
   storiesMessages,
   storageMessages,
+  tasksMessages,
   toolMessages,
   updatesMessages,
   cloudMessages,
@@ -93,6 +94,7 @@ export const useStatusMessages = () => useI18nNamespace(statusMessages)
 export const useStorageErrorMessages = () => useI18nNamespace(storageErrorMessages)
 export const useStoriesMessages = () => useI18nNamespace(storiesMessages)
 export const useStorageMessages = () => useI18nNamespace(storageMessages)
+export const useTaskMessages = () => useI18nNamespace(tasksMessages)
 export const useToolMessages = () => useI18nNamespace(toolMessages)
 export const useUpdateMessages = () => useI18nNamespace(updatesMessages)
 export const useCloudMessages = () => useI18nNamespace(cloudMessages)
