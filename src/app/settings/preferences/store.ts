@@ -7,6 +7,12 @@ import { COMMENT_SORTS, type CommentSort } from '@lawha/scene-graph/comments'
 
 import { DEFAULT_AGENT_STEPS, resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
 import {
+  DEFAULT_PANEL_ORDER,
+  normalizePanelOrder,
+  type PanelOrder,
+  type StoredPanelOrder
+} from '@/app/editor/panel-order/model'
+import {
   DEFAULT_TOOLBAR_LAYOUT,
   normalizeToolbarLayout,
   type ToolbarLayout
@@ -101,6 +107,8 @@ export interface AppPreferences {
   designCheck: DesignCheckPreferences
   comments: CommentPreferences
   toolbar: ToolbarLayout
+  /** The order of the side panels' tabs and sections, as the person dragged them. */
+  panels: PanelOrder
   onboarding: {
     aiSetup: AISetupState
   }
@@ -132,6 +140,7 @@ export const DEFAULT_APP_PREFERENCES: Readonly<AppPreferences> = {
     sort: 'newest'
   },
   toolbar: structuredClone(DEFAULT_TOOLBAR_LAYOUT),
+  panels: structuredClone(DEFAULT_PANEL_ORDER),
   onboarding: { aiSetup: 'pending' },
   sharing: { dailyPing: true, usageStats: 'unset' },
   notifications: { agentNeedsInput: true, agentFinished: false, agentFailed: false }
@@ -210,6 +219,18 @@ const appPreferencesSchema = section({
       v.transform(({ groups, hidden }) => normalizeToolbarLayout(groups, hidden))
     ),
     () => structuredClone(DEFAULT_TOOLBAR_LAYOUT)
+  ),
+  panels: v.fallback(
+    v.pipe(
+      v.object({
+        propertiesTabs: v.fallback(v.array(v.unknown()), () => []),
+        sections: v.fallback(v.record(v.string(), v.unknown()), () => ({})),
+        sidebarTabs: v.fallback(v.array(v.unknown()), () => []),
+        fileSections: v.fallback(v.array(v.unknown()), () => [])
+      }),
+      v.transform((stored) => normalizePanelOrder(stored))
+    ),
+    () => structuredClone(DEFAULT_PANEL_ORDER)
   ),
   onboarding: section({
     aiSetup: v.fallback(v.picklist(AI_SETUP_STATES), defaults.onboarding.aiSetup)
@@ -319,4 +340,8 @@ export function updateCommentPreferences(changes: Partial<CommentPreferences>): 
 
 export function updateToolbarLayout(toolbar: ToolbarLayout): void {
   appPreferences.value = { ...appPreferences.value, toolbar }
+}
+
+export function updatePanelOrder(panels: StoredPanelOrder): void {
+  appPreferences.value = { ...appPreferences.value, panels: normalizePanelOrder(panels) }
 }
