@@ -476,3 +476,38 @@ describe('BrowserRpcBridge reconnection', () => {
     await tokenClosed
   })
 })
+
+describe('BrowserRpcBridge progress', () => {
+  test('passes the app’s progress on a call to its listener before the response', async () => {
+    const pair = await setupWsPair()
+    const bridge = createBrowserRPCBridge({
+      authToken: AUTH_TOKEN,
+      onConnectionChange: () => undefined
+    })
+    try {
+      await registerBrowser(pair.serverWs, pair.clientWs, bridge)
+      // The app answers a call with two progress reports, then its result.
+      pair.clientWs.on('message', (raw: Buffer) => {
+        const msg = JSON.parse(raw.toString()) as { type: string; id: string }
+        if (msg.type !== 'request') return
+        pair.clientWs.send(JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.25 }))
+        pair.clientWs.send(
+          JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.5, step: 'bindings' })
+        )
+        // A report out of range is dropped.
+        pair.clientWs.send(JSON.stringify({ type: 'progress', id: msg.id, fraction: 3 }))
+        pair.clientWs.send(JSON.stringify({ type: 'response', id: msg.id, ok: true, done: 1 }))
+      })
+      const reports: unknown[] = []
+      const result = await bridge.sendRPC(RPC_BODY, { onProgress: (p) => reports.push(p) })
+      expect(result).toMatchObject({ done: 1 })
+      expect(reports).toEqual([
+        { fraction: 0.25, step: null },
+        { fraction: 0.5, step: 'bindings' }
+      ])
+    } finally {
+      pair.wss.close()
+      pair.httpServer.close()
+    }
+  })
+})

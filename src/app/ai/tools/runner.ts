@@ -5,6 +5,7 @@ import {
   type DocumentChange
 } from '@lawha/core'
 import type { FigmaAPI } from '@lawha/core/figma-api'
+import type { TaskProgressUpdate } from '@lawha/core/tasks'
 import {
   isAtomicTool,
   isTaskTool,
@@ -55,6 +56,8 @@ export interface EditorToolCall {
    * without one records its own.
    */
   edit?: BackgroundEdit
+  /** Hears the progress of a task tool, as an MCP client does over the bridge. */
+  onProgress?: (update: TaskProgressUpdate) => void
 }
 
 /** What a task tool the person cancelled answers. */
@@ -214,7 +217,17 @@ export async function runEditorTool(call: EditorToolCall): Promise<unknown> {
   if (isTaskTool(def) && !call.task) {
     const result = await tasks.run({ title: toolTaskTitle(def.name) }, (task) => {
       call.signal?.addEventListener('abort', () => tasks.cancel(task.task.id), { once: true })
-      return runEditorTool({ ...call, task })
+      const { onProgress } = call
+      const reported: TaskHandle = onProgress
+        ? {
+            ...task,
+            report: (update) => {
+              task.report(update)
+              onProgress(update)
+            }
+          }
+        : task
+      return runEditorTool({ ...call, task: reported })
     })
     return result === undefined ? { error: CANCELLED_CALL } : result
   }

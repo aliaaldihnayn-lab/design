@@ -15,13 +15,14 @@ import { CODEGEN_PROMPT } from '@lawha/core/tools'
 
 import type { RPCJSONObject } from '#mcp/json'
 import { MAX_RESULT_BYTES, type MCPResult, fail, ok, resultTooLargeMessage } from '#mcp/result'
+import type { RPCOptions, RPCProgress } from '#mcp/rpc-types'
 import { createToolDescriptors, getMCPToolDefinitions } from '#mcp/tool/manifest'
 import type { ToolDescriptor, ToolEffect, ToolPolicy } from '#mcp/tool/metadata'
 import { resolveSafePath, writeToolOutput, writesFileOutput } from '#mcp/tool/output'
 import { isToolEnabled } from '#mcp/tool/policy'
 import { SELECTION_SCOPE_FILE_OUTPUT_ERROR } from '#mcp/tool/scope'
 
-export type RPCSender = (body: Record<string, unknown>) => Promise<unknown>
+export type RPCSender = (body: Record<string, unknown>, options?: RPCOptions) => Promise<unknown>
 export type MCPToolSettled = (context: ServerContext) => Promise<void>
 
 const automationTargetSchema = {
@@ -120,6 +121,31 @@ function agentCallId(meta: Record<string, unknown> | undefined): string | undefi
   return typeof id === 'string' && id.length > 0 && id.length <= 128 ? id : undefined
 }
 
+/**
+ * Passes the app's progress on a long call to the client as MCP progress notifications, when the
+ * client asked for them with a progress token. A transport that answers with plain JSON, as the
+ * HTTP server's does, has no stream to carry them; the reports still keep the call alive.
+ */
+export function progressNotifier(context: {
+  mcpReq: Pick<ServerContext['mcpReq'], '_meta' | 'notify'>
+}): ((progress: RPCProgress) => void) | undefined {
+  const token = context.mcpReq._meta?.progressToken
+  if (typeof token !== 'string' && typeof token !== 'number') return undefined
+  let last = -1
+  return ({ fraction, step }) => {
+    // MCP progress must increase with each notification, so only progress that moved is sent.
+    if (fraction === null || fraction <= last) return
+    const progress = fraction
+    last = progress
+    void context.mcpReq
+      .notify({
+        method: 'notifications/progress',
+        params: { progressToken: token, progress, total: 1, ...(step ? { message: step } : {}) }
+      })
+      .catch(() => undefined)
+  }
+}
+
 export function registerTools(mcpServer: McpServer, options: RegisterToolsOptions): void {
   const { policy, sendRPC, agentSession } = options
   // Sent with each tool call: the session, the client's name once it has introduced itself,
@@ -177,17 +203,20 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
           if (policy.scope === 'selection' && filePath !== null) {
             return fail(new Error(SELECTION_SCOPE_FILE_OUTPUT_ERROR))
           }
-          const result = await sendRPC({
-            command: 'tool',
-            args: {
-              ...target,
-              name: def.name,
-              args: toolArgs,
-              agent: agent(context.mcpReq._meta),
-              // A client limited to the selection says so, whatever the server's own scope.
-              ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
-            }
-          })
+          const result = await sendRPC(
+            {
+              command: 'tool',
+              args: {
+                ...target,
+                name: def.name,
+                args: toolArgs,
+                agent: agent(context.mcpReq._meta),
+                // A client limited to the selection says so, whatever the server's own scope.
+                ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
+              }
+            },
+            { onProgress: progressNotifier(context) }
+          )
           const res = result as { ok?: boolean; result?: unknown; error?: string }
           if (res.ok === false) return fail(new Error(res.error))
           const r = res.result as RPCJSONObject | undefined

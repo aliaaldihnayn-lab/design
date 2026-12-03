@@ -1,4 +1,5 @@
 import type { FigmaAPI } from '@lawha/core/figma-api'
+import type { TaskProgressUpdate } from '@lawha/core/tasks'
 
 import { agentSessionOpened, endAgentSession } from '@/app/automation/agents'
 import {
@@ -28,7 +29,14 @@ import type { EditorStore } from '@/app/editor/active-store'
 
 type FigmaFactory = (store: EditorStore, pageId?: string) => FigmaAPI
 
-type CommandHandler = (target: AutomationTarget, args: unknown) => Promise<unknown>
+/** What a command reports while it runs, which the bridge passes to the calling client. */
+export type AutomationProgress = (update: TaskProgressUpdate) => void
+
+type CommandHandler = (
+  target: AutomationTarget,
+  args: unknown,
+  progress?: AutomationProgress
+) => Promise<unknown>
 
 export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?: AutomationFiles) {
   const handleEval = createAutomationEvalHandler(makeFigma)
@@ -55,14 +63,15 @@ export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?:
   async function handleTargetCommand(
     target: AutomationTarget,
     command: string,
-    args: UnknownRecord
+    args: UnknownRecord,
+    progress?: AutomationProgress
   ): Promise<unknown> {
     if (!(await target.store.preparePageNodes(target.pageId))) {
       throw new Error(`Page "${target.pageId}" was closed before it finished loading`)
     }
     const handler = commandHandlers[command]
     const result = handler
-      ? await handler(target, args)
+      ? await handler(target, args, progress)
       : await handleRPCFallback(target, command, args)
     return responseWithTarget(result, target)
   }
@@ -70,7 +79,8 @@ export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?:
   async function handleRequest(
     store: EditorStore,
     command: string,
-    args: unknown
+    args: unknown,
+    progress?: AutomationProgress
   ): Promise<unknown> {
     if (command === 'list_documents') {
       return { ok: true, result: { documents: listAutomationDocuments(store) } }
@@ -95,7 +105,7 @@ export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?:
 
     const rawArgs = isUnknownRecord(args) ? args : {}
     const target = resolveAutomationTarget(store, rawArgs)
-    return handleTargetCommand(target, command, stripAutomationTargetArgs(rawArgs))
+    return handleTargetCommand(target, command, stripAutomationTargetArgs(rawArgs), progress)
   }
 
   return { handleRequest, handleTargetCommand }

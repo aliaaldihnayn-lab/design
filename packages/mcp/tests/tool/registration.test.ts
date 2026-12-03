@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fromUint8Array } from 'js-base64'
 
 import { createMCPSessionManager } from '#mcp/server/sessions'
-import { registerTools } from '#mcp/tool/registration'
+import { progressNotifier, registerTools } from '#mcp/tool/registration'
 
 const cleanups: (() => Promise<void>)[] = []
 afterEach(async () => {
@@ -31,7 +31,7 @@ interface ToolResult {
 }
 
 /** An MCP server over a fresh root whose app answers each tool with `results[name]`. */
-async function server(results: Record<string, unknown>) {
+async function server(results: Record<string, unknown>, progress: (number | null)[] = []) {
   const root = await mkdtemp(join(tmpdir(), 'op-mcp-root-'))
   const manager = createMCPSessionManager({
     serverVersion: '0.0.0',
@@ -41,8 +41,9 @@ async function server(results: Record<string, unknown>) {
         agentSession,
         onToolSettled,
         mcpRoot: root,
-        sendRPC: async (body) => {
+        sendRPC: async (body, options) => {
           const { args } = body as { args: { name: string } }
+          for (const fraction of progress) options?.onProgress?.({ fraction, step: 'bindings' })
           return { ok: true, result: results[args.name] }
         }
       })
@@ -67,19 +68,28 @@ async function server(results: Record<string, unknown>) {
   )
   const sessionId = init.headers.get('mcp-session-id') ?? undefined
   let id = 1
-  const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+  /** Every JSON-RPC message the call's response carries, notifications first. */
+  const messages = async (
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>
+  ): Promise<unknown[]> => {
+    const params = { name, arguments: args, ...(meta ? { _meta: meta } : {}) }
     const response = await connection.handleRequest(
-      request(
-        { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } },
-        sessionId
-      )
+      request({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params }, sessionId)
     )
     const text = await response.text()
-    const json = text.startsWith('{') ? text : (text.split('data: ')[1] ?? '')
-    const message: unknown = JSON.parse(json)
-    return (message as { result: ToolResult }).result
+    if (text.startsWith('{')) return [JSON.parse(text) as unknown]
+    return text
+      .split('\n')
+      .filter((line) => line.startsWith('data: '))
+      .map((line) => JSON.parse(line.slice('data: '.length)) as unknown)
   }
-  return { root, call }
+  const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const all = await messages(name, args)
+    return (all.at(-1) as { result: ToolResult }).result
+  }
+  return { root, call, messages }
 }
 
 const zigzag = `M0 0${Array.from({ length: 64 }, (_, i) => ` L${(i + 1) * 3} ${(i % 2) * 20}`).join('')}`
@@ -111,5 +121,43 @@ describe('MCP tool file output', () => {
     const inline = await call('export_pdf', {})
     expect(inline.content[0].type).toBe('text')
     expect(inline.content[0].text).toContain(result.base64)
+  })
+})
+
+describe('MCP tool progress', () => {
+  function context(meta: { progressToken: string } | undefined) {
+    const sent: unknown[] = []
+    const mcpReq = {
+      _meta: meta,
+      notify: async (notification: unknown) => {
+        sent.push(notification)
+      }
+    }
+    return { sent, mcpReq }
+  }
+
+  test('a client that asks for progress hears each step that moved', () => {
+    const { sent, mcpReq } = context({ progressToken: 'build-1' })
+    const notify = progressNotifier({ mcpReq })
+    for (const fraction of [0.2, 0.2, null, 0.6]) notify?.({ fraction, step: 'bindings' })
+    expect(sent).toEqual([
+      {
+        method: 'notifications/progress',
+        params: { progressToken: 'build-1', progress: 0.2, total: 1, message: 'bindings' }
+      },
+      {
+        method: 'notifications/progress',
+        params: { progressToken: 'build-1', progress: 0.6, total: 1, message: 'bindings' }
+      }
+    ])
+  })
+
+  test('a client that did not ask hears no progress', () => {
+    expect(progressNotifier(context(undefined))).toBeUndefined()
+  })
+
+  test('progress the app reports reaches the call and its result still arrives', async () => {
+    const { call } = await server({ build_design_system: { ok: 1 } }, [0.5, 1])
+    expect((await call('build_design_system', {})).isError).toBeFalsy()
   })
 })

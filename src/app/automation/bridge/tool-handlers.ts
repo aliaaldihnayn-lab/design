@@ -11,6 +11,7 @@ import {
   touchedNodeIds,
   type AgentSession
 } from '@/app/automation/agents'
+import type { AutomationProgress } from '@/app/automation/bridge/handlers'
 import { limitToSelection } from '@/app/automation/bridge/selection-scope'
 import type { AutomationTarget } from '@/app/automation/bridge/target'
 import { useLibraryService } from '@/app/libraries'
@@ -18,7 +19,11 @@ import { useLibraryService } from '@/app/libraries'
 type FigmaFactory = (store: AutomationTarget['store'], pageId?: string) => FigmaAPI
 
 export function createAutomationToolHandler(makeFigma: FigmaFactory) {
-  return async function handleTool(target: AutomationTarget, args: unknown): Promise<unknown> {
+  return async function handleTool(
+    target: AutomationTarget,
+    args: unknown,
+    progress?: AutomationProgress
+  ): Promise<unknown> {
     const toolName = (args as { name?: string }).name
     const requestedArgs = (args as { args?: Record<string, unknown> }).args ?? {}
     if (!toolName) throw new Error('Missing "name" in args')
@@ -31,7 +36,7 @@ export function createAutomationToolHandler(makeFigma: FigmaFactory) {
     // A call from an MCP session shows as that session's agent, working where the call works.
     const session = readAgentSession((args as { agent?: unknown }).agent)
     const reply = session ? agentStarted(target.store, session, target.pageId) : 0
-    const response = await runTool(target, toolName, toolArgs, session)
+    const response = await runTool(target, toolName, toolArgs, session, progress)
     if (session) {
       agentFinished(target.store, session, {
         reply,
@@ -57,7 +62,8 @@ export function createAutomationToolHandler(makeFigma: FigmaFactory) {
     target: AutomationTarget,
     toolName: string,
     toolArgs: Record<string, unknown>,
-    session: AgentSession | null
+    session: AgentSession | null,
+    progress?: AutomationProgress
   ): Promise<{ result: unknown; edited: boolean }> {
     const def = ALL_TOOLS.find((t) => t.name === toolName && isToolExposed(t, 'mcp'))
     if (!def) throw new Error(`Unknown tool: ${toolName}`)
@@ -71,7 +77,8 @@ export function createAutomationToolHandler(makeFigma: FigmaFactory) {
       figma,
       def,
       args: toolArgs,
-      reply: replyOf(target, session)
+      reply: replyOf(target, session),
+      onProgress: progress
     })
     if (def.mutates) {
       store.requestRender()

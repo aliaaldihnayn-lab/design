@@ -11,7 +11,10 @@ import { randomHex } from '@lawha/scene-graph/random'
 import { endAgentSession, readAgentSession } from '@/app/automation/agents'
 import { makeFigmaFromStore } from '@/app/automation/bridge/figma-factory'
 import type { AutomationFiles } from '@/app/automation/bridge/file-handlers'
-import { createAutomationCommandHandlers } from '@/app/automation/bridge/handlers'
+import {
+  createAutomationCommandHandlers,
+  type AutomationProgress
+} from '@/app/automation/bridge/handlers'
 import { isUnknownRecord } from '@/app/automation/bridge/target'
 import type { EditorStore } from '@/app/editor/active-store'
 
@@ -32,6 +35,9 @@ const automationRequestSchema = v.pipe(
  * bridge while the old socket is still closing, and that close must not end a session the new
  * connection carries, so a session ends only with its last connection.
  */
+/** How often a long call's progress goes to the server, in milliseconds. */
+const PROGRESS_INTERVAL_MS = 250
+
 const sessionSockets = new Map<string, Set<WebSocket>>()
 
 /**
@@ -62,8 +68,30 @@ export function connectAutomation(
     automationFiles(automationURL, token)
   )
 
-  async function handleRequest(_id: string, command: string, args: unknown): Promise<unknown> {
-    return handleAutomationRequest(getStore(), command, args)
+  async function handleRequest(
+    command: string,
+    args: unknown,
+    progress: AutomationProgress
+  ): Promise<unknown> {
+    return handleAutomationRequest(getStore(), command, args, progress)
+  }
+
+  /**
+   * Sends a long call's progress to the server, which passes it to the client and keeps the call
+   * from timing out; at most one report per interval, apart from a step change.
+   */
+  function progressSender(socket: WebSocket, id: string): AutomationProgress {
+    let sentAt = 0
+    let step: string | null = null
+    return (update) => {
+      const now = performance.now()
+      const nextStep = update.step ?? step
+      if (now - sentAt < PROGRESS_INTERVAL_MS && nextStep === step) return
+      sentAt = now
+      step = nextStep
+      if (socket.readyState !== WebSocket.OPEN) return
+      socket.send(JSON.stringify({ type: 'progress', id, fraction: update.fraction ?? null, step }))
+    }
   }
 
   function connect() {
@@ -101,7 +129,7 @@ export function connectAutomation(
           sessionSockets.set(session.session, sockets)
         }
         try {
-          const result = await handleRequest(msg.id, msg.command, msg.args)
+          const result = await handleRequest(msg.command, msg.args, progressSender(socket, msg.id))
           if (socket.readyState !== WebSocket.OPEN) return
           socket.send(JSON.stringify({ type: 'response', id: msg.id, ...(result as object) }))
         } catch (e) {
