@@ -11,6 +11,7 @@ import type { SceneNode } from '@lawha/scene-graph'
 
 import type { FigmaAPI, FigmaNodeProxy } from '#core/figma-api'
 import type { FigmaFontNameInput } from '#core/figma-api/fonts/names'
+import { inlineTaskRun, type TaskRun } from '#core/tasks'
 
 export type ToolCapability =
   | 'document:read'
@@ -24,7 +25,15 @@ export type ToolCapability =
 
 export type ToolExecution =
   | { kind: 'sync'; mutation: 'none' | 'view' | 'properties' | 'document' }
-  | { kind: 'async'; mutation: 'none' | 'view' | 'document' }
+  | {
+      kind: 'async'
+      mutation: 'none' | 'view' | 'document'
+      /**
+       * Long work that reports progress, can be cancelled, and edits in steps through its
+       * `TaskRun`, so a front end runs it as a task while the person keeps working.
+       */
+      task?: boolean
+    }
 
 export type ToolInterface = 'mcp' | 'ai' | 'webmcp'
 export type ToolExposure = Partial<Record<ToolInterface, boolean>>
@@ -49,7 +58,8 @@ export interface ToolDef extends ToolMetadata {
    * synchronous tool still edits in one step.
    */
   loadFonts: (figma: FigmaAPI, args: Record<string, unknown>) => Promise<void>
-  execute: (figma: FigmaAPI, args: Record<string, unknown>) => unknown
+  /** `run` reports progress and records steps; without one the call runs inline. */
+  execute: (figma: FigmaAPI, args: Record<string, unknown>, run?: TaskRun) => unknown
 }
 
 type ToolDefinitionMetadata = Omit<ToolMetadata, 'exposure' | 'capabilities' | 'availability'> &
@@ -64,7 +74,11 @@ export function defineTool<P extends v.ObjectEntries, R>(
       figma: FigmaAPI,
       args: v.InferOutput<v.StrictObjectSchema<P, undefined>>
     ) => FigmaFontNameInput[]
-    execute: (figma: FigmaAPI, args: v.InferOutput<v.StrictObjectSchema<P, undefined>>) => R
+    execute: (
+      figma: FigmaAPI,
+      args: v.InferOutput<v.StrictObjectSchema<P, undefined>>,
+      run: TaskRun
+    ) => R
   }
 ): ToolDef {
   const { fonts } = def
@@ -85,7 +99,8 @@ export function defineTool<P extends v.ObjectEntries, R>(
       if (!parsed.success) return
       for (const font of fonts(figma, parsed.output)) await figma.loadFontAsync(font)
     },
-    execute: (figma, args) => def.execute(figma, parseToolArgs(def.name, def.input, args))
+    execute: (figma, args, run) =>
+      def.execute(figma, parseToolArgs(def.name, def.input, args), run ?? inlineTaskRun())
   }
 }
 
@@ -111,6 +126,11 @@ export function toolChangesDocument(def: Pick<ToolDef, 'execution'>): boolean {
 
 export function isToolExposed(def: Pick<ToolDef, 'exposure'>, target: ToolInterface): boolean {
   return def.exposure[target] !== false
+}
+
+/** Whether a tool runs as a task: long, reporting progress, and editing in steps. */
+export function isTaskTool(def: Pick<ToolDef, 'execution'>): boolean {
+  return def.execution.kind === 'async' && def.execution.task === true
 }
 
 export function isAtomicTool(def: ToolDef): boolean {

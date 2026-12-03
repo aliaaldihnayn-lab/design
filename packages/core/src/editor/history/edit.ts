@@ -1,5 +1,6 @@
 import {
   captureDocumentChange,
+  type CaptureScope,
   isEmptyDocumentChange,
   restoreDocumentChange,
   type DocumentChange
@@ -19,6 +20,8 @@ export interface RecordEditOptions {
    * edit, such as a picker drag. `recordEditAsync` always does.
    */
   ownStep?: boolean
+  /** What the recording copies first; the edit's whole page by default (`CaptureScope`). */
+  capture?: CaptureScope
   /** Receives what the edit changed, also when it fails, before its step closes. */
   onRecorded?: (change: DocumentChange) => void
 }
@@ -38,7 +41,11 @@ function undoStep(ctx: EditorContext, label: string, change: DocumentChange) {
 }
 
 function begin(ctx: EditorContext, options: RecordEditOptions) {
-  const finish = captureDocumentChange(ctx.graph, options.pageId ?? ctx.state.currentPageId)
+  const finish = captureDocumentChange(
+    ctx.graph,
+    options.pageId ?? ctx.state.currentPageId,
+    options.capture
+  )
   return () => {
     const change = finish()
     // An edit that changed nothing, such as a read-only script, leaves no empty step behind.

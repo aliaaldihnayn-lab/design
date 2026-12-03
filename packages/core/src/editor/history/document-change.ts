@@ -240,18 +240,34 @@ function restoreRecords<T extends object>(
   for (const change of changes) writeRecord(target, change.id, change[side])
 }
 
+/** What a recording copies before an edit changes it. */
+export type CaptureScope =
+  /** The edit's page up front, and each other page the first time it changes. */
+  | 'pages'
+  /**
+   * Only the layers about to change, with their ancestors. It costs what the edit touches rather
+   * than what the page holds, for edits that write only through the graph's methods, which tell
+   * observers first, as the steps of a long background edit do.
+   */
+  | 'touched'
+
 /**
  * Starts recording an edit made from `pageId`. Call the returned function once the edit is
  * done, also when it failed, to stop recording and get what the edit changed.
  *
  * The page is copied up front, so values written into its layers in place are kept too. Another
- * page, or the document node, is copied the first time the edit is about to change it.
+ * page, or the document node, is copied the first time the edit is about to change it. A
+ * `touched` recording copies only the layers about to change.
  */
-export function captureDocumentChange(graph: SceneGraph, pageId: string): () => DocumentChange {
+export function captureDocumentChange(
+  graph: SceneGraph,
+  pageId: string,
+  scope: CaptureScope = 'pages'
+): () => DocumentChange {
   const captured = new Map<string, SceneNode>()
   const capturedPages = new Set([pageId])
   const created = new Set<string>()
-  capturePage(graph, pageId, captured)
+  if (scope === 'pages') capturePage(graph, pageId, captured)
   const variables = structuredClone(graph.variables)
   const collections = structuredClone(graph.variableCollections)
   const impact = createSceneMutationImpact()
@@ -260,6 +276,14 @@ export function captureDocumentChange(graph: SceneGraph, pageId: string): () => 
     created: (node) => created.add(node.id),
     before: (node) => {
       if (captured.has(node.id) || created.has(node.id)) return
+      if (scope === 'touched') {
+        // Ancestors not changed yet are as they were, and place the layer on its page.
+        for (const layer of lineage(graph.nodes, node.id)) {
+          if (captured.has(layer.id) || created.has(layer.id)) break
+          captured.set(layer.id, captureNode(layer))
+        }
+        return
+      }
       const page = pageOf(graph.nodes, node.id)
       if (page && !capturedPages.has(page)) {
         capturedPages.add(page)
@@ -351,6 +375,78 @@ export function applyDocumentChange(graph: SceneGraph, change: DocumentChange, s
     for (const update of change.updated) restoreLayer(graph, update, side)
   })
   graph.clearAbsPosCache()
+}
+
+/** The fields of `changes` that still hold their `from` side in `current`, and how many do not. */
+function stillAsLeft<T extends object>(
+  current: T,
+  changes: FieldChanges<T> | null,
+  from: Side
+): { kept: FieldChanges<T> | null; conflicts: number } {
+  if (!changes) return { kept: null, conflicts: 0 }
+  const to: Side = from === 'after' ? 'before' : 'after'
+  const kept: FieldChanges<T> = {
+    id: changes.id,
+    before: {},
+    after: {},
+    absent: { before: [], after: [] }
+  }
+  let conflicts = 0
+  for (const key of Object.keys(changes[from]) as (keyof T)[]) {
+    const left = changes.absent[from].includes(key)
+      ? !Object.hasOwn(current, key)
+      : isEqual(current[key], changes[from][key])
+    if (!left) {
+      conflicts++
+      continue
+    }
+    kept.before[key] = changes.before[key]
+    kept.after[key] = changes.after[key]
+    if (changes.absent.before.includes(key)) kept.absent.before.push(key)
+    if (changes.absent.after.includes(key)) kept.absent.after.push(key)
+  }
+  return { kept: Object.keys(kept[to]).length > 0 ? kept : null, conflicts }
+}
+
+/**
+ * The part of a change that can go back to `side` without undoing someone else's later edit:
+ * fields and variables that still hold the values the change left are restored, and those
+ * changed since are left as they are and counted as conflicts. Layers the change created or
+ * removed, and child order, are restored as they are.
+ */
+export function unconflictedChange(
+  graph: SceneGraph,
+  change: DocumentChange,
+  side: Side
+): { change: DocumentChange; conflicts: number } {
+  const from: Side = side === 'before' ? 'after' : 'before'
+  let conflicts = 0
+  const updated: LayerUpdate[] = []
+  for (const update of change.updated) {
+    const node = graph.getNode(update.id)
+    if (!node) continue
+    const fields = stillAsLeft(node, update.fields, from)
+    const source = stillAsLeft(node.source, update.source, from)
+    const fig = stillAsLeft(node.source.fig, update.fig, from)
+    conflicts += fields.conflicts + source.conflicts + fig.conflicts
+    if (fields.kept || source.kept || fig.kept)
+      updated.push({ id: update.id, fields: fields.kept, source: source.kept, fig: fig.kept })
+  }
+  const records = <T>(changes: RecordChange<T>[], live: ReadonlyMap<string, T>) =>
+    changes.filter((record) => {
+      const left = isEqual(live.get(record.id) ?? null, record[from])
+      if (!left) conflicts++
+      return left
+    })
+  return {
+    change: {
+      ...change,
+      updated,
+      variables: records(change.variables, graph.variables),
+      collections: records(change.collections, graph.variableCollections)
+    },
+    conflicts
+  }
 }
 
 /** Undoes or redoes an edit in the editor, whichever page is on screen. */

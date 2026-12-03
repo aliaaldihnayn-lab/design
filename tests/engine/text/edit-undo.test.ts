@@ -48,6 +48,7 @@ function setup() {
     getRenderers: () => [],
     runLayoutForNode: () => undefined,
     runMutationWithLayout: async (operation) => operation(),
+    holdComponentSync: (run) => run(),
     getCk: () => null,
     loadFont: async () => null,
     getViewportSize: () => ({ width: 800, height: 600 }),

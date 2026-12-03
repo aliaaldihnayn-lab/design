@@ -331,5 +331,7 @@ export interface EditorContext {
     fallbackId?: string,
     beforeLayout?: (result: T) => Promise<void> | void
   ) => Promise<T>
+  /** Holds instance syncs while `run` awaits, then syncs once (`component-sync.ts`). */
+  holdComponentSync: <T>(run: () => Promise<T>) => Promise<T>
   subscribeToGraph: () => void
 }

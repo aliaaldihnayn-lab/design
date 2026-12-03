@@ -27,6 +27,7 @@ export {
 export type { ToolDef, ToolExecution, ToolCapability } from './schema'
 export {
   isAtomicTool,
+  isTaskTool,
   isToolExposed,
   parseToolArgs,
   type ToolInterface,
