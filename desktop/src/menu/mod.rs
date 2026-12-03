@@ -1,3 +1,4 @@
+pub mod accelerator;
 pub mod events;
 
 use serde::Deserialize;
@@ -141,6 +142,14 @@ fn platform_entries<'a>(items: &'a [MenuEntry], features: &[String]) -> Vec<&'a 
     entries
 }
 
+/// The accelerator the native menu registers for `entry` on this platform.
+fn native_entry_accelerator(entry: &MenuEntry) -> Option<&str> {
+    entry
+        .accelerator
+        .as_deref()
+        .and_then(|accelerator| accelerator::native_accelerator(accelerator, std::env::consts::OS))
+}
+
 fn build_submenu<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     label: &str,
@@ -212,7 +221,7 @@ fn build_submenu<R: tauri::Runtime>(
             if let Some(id) = &entry.id {
                 item = item.id(id);
             }
-            if let Some(accelerator) = &entry.accelerator {
+            if let Some(accelerator) = native_entry_accelerator(entry) {
                 item = item.accelerator(accelerator);
             }
             builder = builder.item(&item.build(app)?);
@@ -229,7 +238,7 @@ fn build_submenu<R: tauri::Runtime>(
         let webview_handles_accelerator = cfg!(target_os = "linux")
             && matches!(entry.id.as_deref(), Some("copy" | "cut" | "paste"));
         if !webview_handles_accelerator {
-            if let Some(accelerator) = &entry.accelerator {
+            if let Some(accelerator) = native_entry_accelerator(entry) {
                 item = item.accelerator(accelerator);
             }
         }
@@ -485,7 +494,11 @@ pub fn install_app_menu<R: tauri::Runtime>(
             )?)
             .item(&PredefinedMenuItem::hide_others(
                 app,
-                build.inputs.labels.get("app.hide-others").map(String::as_str),
+                build
+                    .inputs
+                    .labels
+                    .get("app.hide-others")
+                    .map(String::as_str),
             )?)
             .item(&PredefinedMenuItem::show_all(
                 app,
