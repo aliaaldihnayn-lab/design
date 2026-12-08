@@ -192,6 +192,14 @@ export const nodeComparisonInputSchema = v.strictObject({
   to: v.pipe(v.string(), v.description('Target node ID'))
 })
 
+/** A rectangle with a non-negative size, in whatever coordinates the tool states. */
+export const rectInputSchema = v.strictObject({
+  x: v.number(),
+  y: v.number(),
+  width: v.pipe(v.number(), v.minValue(0)),
+  height: v.pipe(v.number(), v.minValue(0))
+})
+
 export function nodeTraversalInput(depthDescription: string) {
   return v.strictObject({
     id: nodeIdInputSchema,

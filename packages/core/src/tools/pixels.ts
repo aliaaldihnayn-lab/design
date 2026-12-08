@@ -30,7 +30,7 @@ import {
   rectMask,
   type PixelMask
 } from '#core/pixels/mask'
-import { defineTool, nodeIdInputSchema, toolNumber } from '#core/tools/schema'
+import { defineTool, nodeIdInputSchema, rectInputSchema, toolNumber } from '#core/tools/schema'
 
 const pointSchema = v.strictObject({ x: v.number(), y: v.number() })
 const unitSchema = v.optional(toolNumber(v.pipe(v.number(), v.minValue(0), v.maxValue(1))))
@@ -203,13 +203,6 @@ export const samplePixelColor = defineTool({
   }
 })
 
-const rectSchema = v.strictObject({
-  x: v.number(),
-  y: v.number(),
-  width: v.pipe(v.number(), v.minValue(0)),
-  height: v.pipe(v.number(), v.minValue(0))
-})
-
 export const maskFromSelection = defineTool({
   name: 'mask_layer_from_selection',
   description:
@@ -218,7 +211,7 @@ export const maskFromSelection = defineTool({
   input: v.strictObject({
     id: nodeIdInputSchema,
     shape: v.picklist(['rect', 'ellipse', 'similar']),
-    rect: v.optional(rectSchema),
+    rect: v.optional(rectInputSchema),
     point: v.optional(pointSchema),
     tolerance: unitSchema,
     contiguous: v.optional(v.boolean(), true),

@@ -8,7 +8,7 @@ import {
   emptyLayerFilter
 } from '#core/layers/filter'
 import { findSimilarLayers, similarCriterionSchema, similarScopeSchema } from '#core/layers/similar'
-import { defineTool, toolNumber } from '#core/tools/schema'
+import { defineTool, rectInputSchema, toolNumber } from '#core/tools/schema'
 
 const DEFAULT_LIMIT = 500
 
@@ -161,12 +161,7 @@ export const selectSimilar = defineTool({
     ),
     area: v.optional(
       v.pipe(
-        v.strictObject({
-          x: v.number(),
-          y: v.number(),
-          width: v.pipe(v.number(), v.minValue(0)),
-          height: v.pipe(v.number(), v.minValue(0))
-        }),
+        rectInputSchema,
         v.description('Only layers whose drawn outline touches this canvas rectangle')
       )
     ),
