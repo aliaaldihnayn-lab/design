@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { HELP_ASK_PATH, HELP_WEB_APP_ORIGIN } from '../links.js'
 import { helpAskEventSchema } from '../schema.js'
 import type { HelpLocale, HelpSource } from '../types.js'
+import { streamLines } from './lines.js'
 
 /** How an answer ended: in full, or why it stopped. */
 export type HelpAskOutcome = 'done' | 'unavailable' | 'rate-limited' | 'failed' | 'offline'
@@ -51,9 +52,6 @@ export async function askHelp(question: string, options: HelpAskOptions): Promis
   }
   if (!response.ok || !response.body) return failure(response.status)
 
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
   let outcome: HelpAskOutcome = 'failed'
   const read = (line: string) => {
     if (!line.trim()) return
@@ -66,14 +64,7 @@ export async function askHelp(question: string, options: HelpAskOptions): Promis
     else outcome = 'failed'
   }
   try {
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
-      const value = next.value
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() ?? ''
-      for (const line of lines) read(line)
-    }
-    read(buffer)
+    for await (const line of streamLines(response.body)) read(line)
   } catch {
     return options.signal?.aborted ? 'done' : 'offline'
   }

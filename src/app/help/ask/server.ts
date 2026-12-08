@@ -5,6 +5,7 @@ import { helpAskRequestSchema } from '../schema.js'
 import type { HelpPassage, HelpSearch } from '../search/engine.js'
 import type { HelpAskEvent, HelpLocale, HelpSource } from '../types.js'
 import { questionLanguage } from './language.js'
+import { streamLines } from './lines.js'
 import { HELP_NO_MATCH_ANSWER, helpSystemPrompt, helpUserPrompt } from './prompt.js'
 import { createHelpRateLimiter, type HelpRateLimiter } from './rate-limit.js'
 
@@ -108,28 +109,15 @@ function encodeEvent(event: HelpAskEvent): Uint8Array {
 
 /** Text deltas of DeepSeek's OpenAI-compatible server-sent events, until `data: [DONE]`. */
 async function* upstreamDeltas(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
-      const value = next.value
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        const data = line.trim()
-        if (!data.startsWith('data:')) continue
-        const payload = data.slice('data:'.length).trim()
-        if (payload === '[DONE]') return
-        const parsed = v.safeParse(v.pipe(v.string(), v.parseJson(), upstreamChunkSchema), payload)
-        if (!parsed.success) continue
-        const text = parsed.output.choices[0]?.delta?.content
-        if (text) yield text
-      }
-    }
-  } finally {
-    reader.releaseLock()
+  for await (const line of streamLines(body)) {
+    const data = line.trim()
+    if (!data.startsWith('data:')) continue
+    const payload = data.slice('data:'.length).trim()
+    if (payload === '[DONE]') return
+    const parsed = v.safeParse(v.pipe(v.string(), v.parseJson(), upstreamChunkSchema), payload)
+    if (!parsed.success) continue
+    const text = parsed.output.choices[0]?.delta?.content
+    if (text) yield text
   }
 }
 
