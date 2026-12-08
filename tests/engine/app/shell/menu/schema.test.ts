@@ -50,6 +50,7 @@ describe('APP_MENU_SCHEMA', () => {
 
     expect(shellEntries.map((entry) => ('type' in entry ? '' : entry.id))).toEqual([
       'open-tour',
+      'help-center',
       'diagnostics',
       'settings',
       'view-design-issues',
