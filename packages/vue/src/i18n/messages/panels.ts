@@ -20,6 +20,12 @@ export const panelMessageDefaults = {
   tabDev: 'Dev',
   moreTabs: 'More',
   propertiesTabs: 'Properties',
+  /** The drag handle of a panel tab or section, named after it. */
+  moveItem: params('Move {name}'),
+  dragToReorder: 'Drag to reorder',
+  resetPanelOrder: 'Reset panel order',
+  /** Announced after a keyboard move. */
+  movedItem: params('{name} moved to position {position} of {count}'),
   assets: 'Assets',
   searchLocalComponents: 'Search local components',
   assetView: 'Asset view',

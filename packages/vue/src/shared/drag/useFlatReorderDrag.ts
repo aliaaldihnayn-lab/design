@@ -31,6 +31,11 @@ export interface UseFlatReorderDragOptions<TItem extends FlatReorderItem> {
   /** Which drops each target takes; by default before and after, never onto. */
   operations?: (sourceId: string, targetId: string) => FlatReorderOperations
   axis?: FlatReorderAxis
+  /**
+   * Whether a horizontal list reads right to left, where the left half of an item is after it.
+   * Instructions are reported in reading order either way.
+   */
+  rtl?: () => boolean
   getId?: (item: TItem) => string
 }
 
@@ -46,6 +51,7 @@ function availability(operations: FlatReorderOperations) {
 
 interface RegisteredItem {
   element: HTMLElement
+  handle: HTMLElement | null
   cleanup: () => void
 }
 
@@ -53,6 +59,20 @@ function isFlatReorderInstruction(
   instruction: Instruction | null
 ): instruction is FlatReorderInstruction {
   return !!instruction && !instruction.blocked
+}
+
+/** The instruction in reading order: a right-to-left row swaps before and after. */
+function readingOrder(
+  instruction: FlatReorderInstruction,
+  axis: FlatReorderAxis,
+  rtl: boolean
+): FlatReorderInstruction {
+  if (axis !== 'horizontal' || !rtl) return instruction
+  if (instruction.operation === 'reorder-before')
+    return { ...instruction, operation: 'reorder-after' }
+  if (instruction.operation === 'reorder-after')
+    return { ...instruction, operation: 'reorder-before' }
+  return instruction
 }
 
 function edgeForInstruction(
@@ -71,6 +91,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
   onCombine,
   operations = () => REORDER_ONLY,
   axis = 'vertical',
+  rtl = () => false,
   getId = (item) => item.id
 }: UseFlatReorderDragOptions<TItem>) {
   const draggingId = ref<string | null>(null)
@@ -88,10 +109,15 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
     registered.delete(id)
   }
 
-  function setupItem(element: HTMLElement | null, item: () => FlatReorderItem) {
+  /** Makes `element` draggable and a drop target; with a `handle`, only the handle starts a drag. */
+  function setupItem(
+    element: HTMLElement | null,
+    item: () => FlatReorderItem,
+    handle?: HTMLElement | null
+  ) {
     const { id } = item()
     const current = registered.get(id)
-    if (current?.element === element) return
+    if (current?.element === element && current.handle === (handle ?? null)) return
 
     cleanupItem(id)
     if (!element) return
@@ -99,6 +125,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
     const cleanup = combine(
       draggable({
         element,
+        dragHandle: handle ?? undefined,
         getInitialData: () => ({ id }),
         onDragStart: () => {
           draggingId.value = id
@@ -128,7 +155,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
             clearInstruction()
             return
           }
-          instruction.value = nextInstruction
+          instruction.value = readingOrder(nextInstruction, axis, rtl())
           instructionTargetId.value = id
         },
         onDragLeave: clearInstruction,
@@ -137,7 +164,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
       })
     )
 
-    registered.set(id, { element, cleanup })
+    registered.set(id, { element, handle: handle ?? null, cleanup })
   }
 
   const cleanupMonitor = monitorForElements({
@@ -149,8 +176,9 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
       const targetId = typeof target.data.id === 'string' ? target.data.id : null
       if (!sourceId || !targetId || sourceId === targetId) return
 
-      const dropInstruction = extractInstruction(target.data)
-      if (!isFlatReorderInstruction(dropInstruction)) return
+      const extracted = extractInstruction(target.data)
+      if (!isFlatReorderInstruction(extracted)) return
+      const dropInstruction = readingOrder(extracted, axis, rtl())
       draggingId.value = null
       clearInstruction()
       if (dropInstruction.operation === 'combine') {
