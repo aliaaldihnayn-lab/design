@@ -24,6 +24,7 @@ import type { CommandPaletteGroup, CommandPaletteItem } from '@lawha/vue/primiti
 
 import { openTour } from '@/app/demo/document'
 import { useEditorStore } from '@/app/editor/active-store'
+import { openHelp } from '@/app/help/dialog'
 import { showPrototypeConnections } from '@/app/prototype/connections'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import {
@@ -139,6 +140,7 @@ export function useAppMenu() {
     'previous-tab': () => switchAdjacentTab(-1),
     'next-tab': () => switchAdjacentTab(1),
     settings: openSettingsDialog,
+    'help-center': () => openHelp(),
     diagnostics: () => openSettingsDialog('diagnostics'),
     'export-png': () => exportSelection('png'),
     'export-jpg': () => exportSelection('jpg'),

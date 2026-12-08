@@ -17,6 +17,7 @@ import {
   designSystemMessages,
   inspectMessages,
   layersMessages,
+  helpMessages,
   pluginsMessages,
   diagnosticsMessages,
   editorMessages,
@@ -83,6 +84,7 @@ export const usePathMessages = () => useI18nNamespace(pathMessages)
 export const useInspectMessages = () => useI18nNamespace(inspectMessages)
 export const useLayersMessages = () => useI18nNamespace(layersMessages)
 export const usePluginMessages = () => useI18nNamespace(pluginsMessages)
+export const useHelpMessages = () => useI18nNamespace(helpMessages)
 export const usePhotoMessages = () => useI18nNamespace(photoMessages)
 export const usePrintMessages = () => useI18nNamespace(printMessages)
 export const useWriterMessages = () => useI18nNamespace(writerMessages)

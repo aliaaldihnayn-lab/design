@@ -17,6 +17,7 @@ export const menuMessageDefaults = {
   newTab: 'New tab',
   open: 'Open…',
   openTour: 'Open the Tour',
+  helpCenter: 'Help Center',
   diagnostics: 'Diagnostics…',
   save: 'Save',
   saveAs: 'Save as…',

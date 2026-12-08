@@ -2,6 +2,7 @@ import { useI18n } from '@lawha/vue/i18n'
 
 import { openTour } from '@/app/demo/document'
 import { requestAppExit } from '@/app/document/close/exit'
+import { openHelp } from '@/app/help/dialog'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { setDesignIssuesOnCanvas, setSnappingPreference } from '@/app/settings/preferences/apply'
 import {
@@ -55,6 +56,7 @@ export function useShellMenu() {
     'open-tour': () => {
       openTour().catch((error: unknown) => console.error('[Tour] Could not open the tour:', error))
     },
+    'help-center': () => openHelp(),
     settings: openSettingsDialog,
     diagnostics: () => openSettingsDialog('diagnostics'),
     'snap-geometry': () => {

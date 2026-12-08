@@ -8,6 +8,7 @@ import { runEditorTool } from '@/app/ai/tools/runner'
 import { makeFigmaFromStore } from '@/app/automation/bridge/figma-factory'
 import { useEditorStore } from '@/app/editor/active-store'
 import { toast } from '@/app/shell/ui'
+import HelpContextButton from '@/components/help/HelpContextButton.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
@@ -85,6 +86,7 @@ async function run(name: string, args: Record<string, unknown>) {
 
 <template>
   <PanelSection :label="print.section" data-test-id="adapt-section">
+    <template #actions><HelpContextButton slug="adapt-and-mockups" /></template>
     <div class="flex flex-col gap-1.5">
       <Tip :label="print.toScreensHint">
         <AppButton

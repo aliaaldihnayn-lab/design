@@ -91,6 +91,7 @@ export const APP_MENU_SCHEMA = [
       { id: 'open', label: 'Open…', shortcut: 'MOD+O' },
       { id: 'open-recent', label: 'Open Recent', target: 'native' },
       { id: 'open-tour', label: 'Open the Tour', handler: 'shell' },
+      { id: 'help-center', label: 'Help Center', shortcut: 'F1', handler: 'shell' },
       {
         id: 'diagnostics',
         label: 'Diagnostics…',

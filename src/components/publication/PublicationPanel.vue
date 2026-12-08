@@ -15,6 +15,7 @@ import { usePageMessages } from '@lawha/vue/i18n'
 import { useFlatReorderDrag } from '@lawha/vue/shared/drag'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import HelpContextButton from '@/components/help/HelpContextButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import { useMenuUI } from '@/components/ui/menu/menu'
@@ -131,6 +132,7 @@ function addPage(after?: PublicationPage) {
   <div data-test-id="publication-panel" :class="baseStyles.panel()">
     <div :class="baseStyles.header()">
       <span :class="baseStyles.title()">{{ t.publicationPages }}</span>
+      <HelpContextButton slug="publisher" />
       <IconButton
         :label="t.addPublicationPage"
         data-test-id="publication-add-page"

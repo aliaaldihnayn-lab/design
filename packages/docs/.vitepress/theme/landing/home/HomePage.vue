@@ -14,6 +14,7 @@ const { locale } = defineProps<{ locale: HomeLocale }>()
 const messages = computed(() => (locale === 'ar' ? ar : en))
 const otherHome = computed(() => withBase(locale === 'ar' ? '/en' : '/'))
 const docsLink = withBase('/getting-started')
+const helpBase = computed(() => withBase(locale === 'ar' ? '/help/' : '/en/help/'))
 const downloadLink = withBase('/download')
 
 function shot(name: HomeShot, width: 640 | 1280): string {
@@ -53,6 +54,7 @@ onBeforeUnmount(() => {
           <a href="#features">{{ messages.nav.features }}</a>
           <a href="#platforms">{{ messages.nav.platforms }}</a>
           <a :href="docsLink">{{ messages.nav.docs }}</a>
+          <a :href="helpBase">{{ messages.nav.help }}</a>
           <a :href="SOURCE_URL" rel="noopener">{{ messages.nav.source }}</a>
         </nav>
         <a
@@ -85,6 +87,9 @@ onBeforeUnmount(() => {
             </a>
             <a class="home-button home-button-outline" :href="WEB_APP_URL" rel="noopener">
               {{ messages.hero.web }}
+            </a>
+            <a class="home-button home-button-outline" :href="helpBase">
+              {{ messages.hero.help }}
             </a>
           </div>
           <p class="home-note">{{ messages.hero.note }}</p>
@@ -134,6 +139,23 @@ onBeforeUnmount(() => {
             />
           </figure>
         </article>
+      </section>
+
+      <section id="latest" class="home-latest" aria-labelledby="home-latest-title">
+        <h2 id="home-latest-title" class="home-section-title">{{ messages.latest.title }}</h2>
+        <p class="home-lead">{{ messages.latest.lead }}</p>
+        <ul class="home-latest-list">
+          <li
+            v-for="item in messages.latest.items"
+            :key="item.id"
+            :data-soon="item.soon || undefined"
+          >
+            <span v-if="item.soon" class="home-latest-soon">{{ messages.latest.soon }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.body }}</p>
+            <a :href="`${helpBase}${item.help}`">{{ messages.latest.more }}</a>
+          </li>
+        </ul>
       </section>
 
       <section id="platforms" class="home-platforms" aria-labelledby="home-platforms-title">
@@ -191,6 +213,7 @@ onBeforeUnmount(() => {
       <p>{{ messages.footer.tagline }}</p>
       <nav :aria-label="messages.nav.menu">
         <a :href="docsLink">{{ messages.footer.docs }}</a>
+        <a :href="helpBase">{{ messages.footer.help }}</a>
         <a :href="downloadLink">{{ messages.footer.download }}</a>
         <a :href="SOURCE_URL" rel="noopener">{{ messages.footer.source }}</a>
         <a :href="otherHome" :lang="locale === 'ar' ? 'en' : 'ar'">{{ messages.switchLabel }}</a>

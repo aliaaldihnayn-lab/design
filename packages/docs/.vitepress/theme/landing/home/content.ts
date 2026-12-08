@@ -6,6 +6,7 @@
 
 import { LINKS } from '../content/links'
 import type { PreviewFile } from '../download/preview'
+import { AR_LATEST, EN_LATEST } from './latest'
 
 export const WEB_APP_URL = LINKS.app
 export const SOURCE_URL = LINKS.github
@@ -42,7 +43,14 @@ export interface HomeFeature {
 export interface HomeMessages {
   dir: 'rtl' | 'ltr'
   skip: string
-  nav: { features: string; platforms: string; docs: string; source: string; menu: string }
+  nav: {
+    features: string
+    platforms: string
+    docs: string
+    help: string
+    source: string
+    menu: string
+  }
   switchLabel: string
   switchTo: string
   hero: {
@@ -52,9 +60,18 @@ export interface HomeMessages {
     web: string
     note: string
     alt: string
+    help: string
   }
   featuresTitle: string
   features: HomeFeature[]
+  /** Recent work, each item a change the app ships (or says when it is still coming). */
+  latest: {
+    title: string
+    lead: string
+    items: { id: string; title: string; body: string; help: string; soon?: boolean }[]
+    more: string
+    soon: string
+  }
   platforms: {
     title: string
     lead: string
@@ -72,7 +89,7 @@ export interface HomeMessages {
     note: string
     macNote: string
   }
-  footer: { tagline: string; docs: string; download: string; source: string }
+  footer: { tagline: string; docs: string; help: string; download: string; source: string }
 }
 
 export const ar: HomeMessages = {
@@ -82,6 +99,7 @@ export const ar: HomeMessages = {
     features: 'المزايا',
     platforms: 'التنزيل',
     docs: 'التوثيق',
+    help: 'مركز المساعدة',
     source: 'الشيفرة المصدرية',
     menu: 'التنقل الرئيسي'
   },
@@ -93,7 +111,8 @@ export const ar: HomeMessages = {
     download: 'نزّل النسخة التجريبية',
     web: 'افتح في المتصفح',
     note: 'قيد التطوير النشط ولم يصدر رسمياً بعد. جُرّبت أقسامه كلها من البداية إلى النهاية وأُصلح ما ظهر فيها، والنسخ التجريبية تحدّث نفسها.',
-    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه، ولوحة الخصائص على تبويب التصميم'
+    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه، ولوحة الخصائص على تبويب التصميم',
+    help: 'مركز المساعدة'
   },
   featuresTitle: 'كل ما في لوحة',
   features: [
@@ -276,6 +295,7 @@ export const ar: HomeMessages = {
       alt: 'تبويب الذكاء الاصطناعي في لوحة يدعو إلى ربط مزوّد'
     }
   ],
+  latest: AR_LATEST,
   platforms: {
     title: 'سطح المكتب وأندرويد والويب',
     lead: 'نفس المحرّر في كل مكان، بالعربية أولاً. تطبيقات سطح المكتب تحدّث نفسها من الإصدار التجريبي، وتطبيق أندرويد يعرض كل نسخة جديدة لتنزيلها، ونسخة الويب دائماً الأحدث.',
@@ -297,6 +317,7 @@ export const ar: HomeMessages = {
   footer: {
     tagline: 'لوحة: محرّر تصميم مفتوح المصدر، عربي أولاً.',
     docs: 'التوثيق',
+    help: 'مركز المساعدة',
     download: 'التنزيل',
     source: 'GitHub'
   }
@@ -309,6 +330,7 @@ export const en: HomeMessages = {
     features: 'Features',
     platforms: 'Download',
     docs: 'Docs',
+    help: 'Help Center',
     source: 'Source',
     menu: 'Main navigation'
   },
@@ -320,7 +342,8 @@ export const en: HomeMessages = {
     download: 'Download the preview',
     web: 'Open in the browser',
     note: 'In active development and not yet released. Every part of the editor has been tested end to end and fixed along the way, and preview builds update themselves.',
-    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected, a coffee app card beside it, and the properties panel on its Design tab'
+    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected, a coffee app card beside it, and the properties panel on its Design tab',
+    help: 'Help Center'
   },
   featuresTitle: 'Everything in Lawha',
   features: [
@@ -507,6 +530,7 @@ export const en: HomeMessages = {
       alt: 'The AI tab in Lawha inviting you to connect a provider'
     }
   ],
+  latest: EN_LATEST,
   platforms: {
     title: 'Desktop, Android and web',
     lead: 'The same editor everywhere, Arabic first. The desktop apps update themselves from the preview release, the Android app offers each new version, and the web app always serves the latest build.',
@@ -528,6 +552,7 @@ export const en: HomeMessages = {
   footer: {
     tagline: 'Lawha: an open-source, Arabic-first design editor.',
     docs: 'Docs',
+    help: 'Help Center',
     download: 'Download',
     source: 'GitHub'
   }

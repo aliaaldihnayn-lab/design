@@ -3,8 +3,11 @@ import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { tv } from 'tailwind-variants'
 import { computed, useTemplateRef, watch } from 'vue'
 
-import { useI18n } from '@lawha/vue/i18n'
+import { formatShortcut } from '@lawha/vue/editor/commands'
+import { useHelpMessages, useI18n } from '@lawha/vue/i18n'
 
+import { openHelp } from '@/app/help/dialog'
+import { appMenuShortcut } from '@/app/shell/menu/shortcut'
 import { animationsEnabled } from '@/app/shell/motion'
 import { openNewFileTab, useTabsStore } from '@/app/tabs'
 import PreparationIndicator from '@/components/preparation/tab/PreparationIndicator.vue'
@@ -14,6 +17,10 @@ import Tip from '@/components/ui/overlay/Tip.vue'
 import tabBarTheme from '@/theme/tab-bar'
 
 const { files } = useI18n()
+const help = useHelpMessages()
+const helpLabel = computed(
+  () => `${help.value.open} (${formatShortcut(appMenuShortcut('help-center'))})`
+)
 
 const { tabs, activeTabId, switchTab, closeTab } = useTabsStore()
 const tabBarStyles = tv(tabBarTheme)
@@ -155,5 +162,16 @@ function onClose(e: MouseEvent, tabId: string) {
       </button>
     </Tip>
     <TasksIndicator />
+    <Tip :label="helpLabel" side="bottom">
+      <button
+        type="button"
+        data-test-id="tabbar-help"
+        :aria-label="help.open"
+        :class="baseStyles.newTab()"
+        @click="openHelp()"
+      >
+        <icon-lucide-circle-help :class="baseStyles.newIcon()" />
+      </button>
+    </Tip>
   </TabsRoot>
 </template>

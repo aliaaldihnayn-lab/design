@@ -1,0 +1,123 @@
+/* The Help Center's pages: a topic list beside the article, in either direction. */
+.help-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 96px;
+}
+
+.help-layout[lang='ar'] {
+  font-family: 'Noto Naskh Arabic', Inter, system-ui, sans-serif;
+}
+
+@media (max-width: 860px) {
+  .help-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .help-nav {
+    order: 2;
+  }
+}
+
+.help-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.help-nav-home {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.help-nav-section h2 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+.help-nav-section a {
+  display: block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: var(--vp-c-text-2);
+  text-decoration: none;
+}
+
+.help-nav-section a:hover,
+.help-nav-section a[aria-current='page'] {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+}
+
+.help-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.help-breadcrumb {
+  display: flex;
+  gap: 8px;
+  color: var(--vp-c-text-2);
+}
+
+.help-language {
+  padding: 4px 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+}
+
+.help-search input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-soft);
+  font-size: 14px;
+}
+
+.help-site-center {
+  margin-top: 24px;
+  height: min(70vh, 640px);
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+.help-article {
+  margin-top: 24px;
+}
+
+.help-layout[dir='rtl'] .vp-doc :is(ul, ol) {
+  padding-left: 0;
+  padding-right: 1.25rem;
+}
+
+.help-related {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.help-related h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.help-related a {
+  display: inline-block;
+  margin: 0 0 6px 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  font-size: 13px;
+}

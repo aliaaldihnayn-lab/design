@@ -1,0 +1,30 @@
+{
+  "title": "帮助中心",
+  "open": "帮助",
+  "description": "搜索帮助文章或提出问题。",
+  "searchPlaceholder": "搜索帮助，例如：缺失的字体",
+  "searchLabel": "搜索帮助中心",
+  "modeSearch": "搜索",
+  "modeAsk": "询问 AI",
+  "results": {
+    "one": "{count} 篇文章",
+    "many": "{count} 篇文章"
+  },
+  "noResults": "没有匹配的文章。换个说法试试，或询问 AI。",
+  "categories": "主题",
+  "back": "返回",
+  "close": "关闭帮助",
+  "openOnWebsite": "在网站上打开",
+  "related": "相关文章",
+  "askPlaceholder": "提出关于 Lawha 的问题",
+  "ask": "提问",
+  "stop": "停止",
+  "answering": "正在撰写回答…",
+  "sources": "来源",
+  "askDisclaimer": "回答来自帮助中心的文章，可能有误。",
+  "askUnavailable": "AI 回答暂时不可用。请改为搜索文章。",
+  "askRateLimited": "短时间内提问过多。请一分钟后再试。",
+  "askFailed": "无法完成回答。请重试。",
+  "askOffline": "你似乎处于离线状态。搜索无需联网即可使用。",
+  "contextHelp": "关于此项的帮助"
+}

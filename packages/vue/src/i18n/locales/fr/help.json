@@ -1,0 +1,30 @@
+{
+  "title": "Centre d’aide",
+  "open": "Aide",
+  "description": "Recherchez dans les articles d’aide ou posez une question.",
+  "searchPlaceholder": "Rechercher dans l’aide, p. ex. polices manquantes",
+  "searchLabel": "Rechercher dans le Centre d’aide",
+  "modeSearch": "Rechercher",
+  "modeAsk": "Demander à l’IA",
+  "results": {
+    "one": "{count} article",
+    "many": "{count} articles"
+  },
+  "noResults": "Aucun article ne correspond. Essayez d’autres mots ou demandez à l’IA.",
+  "categories": "Sujets",
+  "back": "Retour",
+  "close": "Fermer l’aide",
+  "openOnWebsite": "Ouvrir sur le site",
+  "related": "Articles associés",
+  "askPlaceholder": "Posez une question sur Lawha",
+  "ask": "Demander",
+  "stop": "Arrêter",
+  "answering": "Rédaction de la réponse…",
+  "sources": "Sources",
+  "askDisclaimer": "Les réponses viennent des articles du Centre d’aide et peuvent se tromper.",
+  "askUnavailable": "Les réponses de l’IA ne sont pas disponibles pour le moment. Recherchez plutôt dans les articles.",
+  "askRateLimited": "Trop de questions en peu de temps. Réessayez dans une minute.",
+  "askFailed": "La réponse n’a pas pu être terminée. Réessayez.",
+  "askOffline": "Vous semblez hors ligne. La recherche fonctionne sans connexion.",
+  "contextHelp": "Aide à ce sujet"
+}

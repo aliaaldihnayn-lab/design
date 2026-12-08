@@ -1,0 +1,30 @@
+{
+  "title": "Centro de ayuda",
+  "open": "Ayuda",
+  "description": "Busca en los artículos de ayuda o haz una pregunta.",
+  "searchPlaceholder": "Buscar ayuda, p. ej. fuentes que faltan",
+  "searchLabel": "Buscar en el Centro de ayuda",
+  "modeSearch": "Buscar",
+  "modeAsk": "Preguntar a la IA",
+  "results": {
+    "one": "{count} artículo",
+    "many": "{count} artículos"
+  },
+  "noResults": "Ningún artículo coincide. Prueba otras palabras o pregunta a la IA.",
+  "categories": "Temas",
+  "back": "Atrás",
+  "close": "Cerrar la ayuda",
+  "openOnWebsite": "Abrir en el sitio web",
+  "related": "Artículos relacionados",
+  "askPlaceholder": "Haz una pregunta sobre Lawha",
+  "ask": "Preguntar",
+  "stop": "Detener",
+  "answering": "Escribiendo la respuesta…",
+  "sources": "Fuentes",
+  "askDisclaimer": "Las respuestas salen de los artículos del Centro de ayuda y pueden equivocarse.",
+  "askUnavailable": "Las respuestas de IA no están disponibles ahora. Busca en los artículos.",
+  "askRateLimited": "Demasiadas preguntas en poco tiempo. Inténtalo de nuevo en un minuto.",
+  "askFailed": "No se pudo terminar la respuesta. Inténtalo de nuevo.",
+  "askOffline": "Parece que no tienes conexión. La búsqueda funciona sin conexión.",
+  "contextHelp": "Ayuda sobre esto"
+}

@@ -13,6 +13,7 @@ import SdkFieldGroup from './components/SdkFieldGroup.vue'
 import SdkPropsTable from './components/SdkPropsTable.vue'
 import SdkRelatedLinks from './components/SdkRelatedLinks.vue'
 import SdkSlotsTable from './components/SdkSlotsTable.vue'
+import HelpLayout from './landing/help/HelpLayout.vue'
 
 import './tailwind.css'
 import './vars.css'
@@ -31,5 +32,7 @@ export default {
     app.component('SdkPropsTable', SdkPropsTable)
     app.component('SdkRelatedLinks', SdkRelatedLinks)
     app.component('SdkSlotsTable', SdkSlotsTable)
+    // `layout: help` pages: the Help Center in Arabic (/help) and English (/en/help).
+    app.component('help', HelpLayout)
   }
 }

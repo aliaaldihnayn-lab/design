@@ -1,0 +1,30 @@
+{
+  "title": "Centro assistenza",
+  "open": "Aiuto",
+  "description": "Cerca negli articoli di aiuto o fai una domanda.",
+  "searchPlaceholder": "Cerca nell’aiuto, ad es. font mancanti",
+  "searchLabel": "Cerca nel Centro assistenza",
+  "modeSearch": "Cerca",
+  "modeAsk": "Chiedi all’IA",
+  "results": {
+    "one": "{count} articolo",
+    "many": "{count} articoli"
+  },
+  "noResults": "Nessun articolo corrisponde. Prova altre parole o chiedi all’IA.",
+  "categories": "Argomenti",
+  "back": "Indietro",
+  "close": "Chiudi l’aiuto",
+  "openOnWebsite": "Apri sul sito",
+  "related": "Articoli correlati",
+  "askPlaceholder": "Fai una domanda su Lawha",
+  "ask": "Chiedi",
+  "stop": "Interrompi",
+  "answering": "Scrittura della risposta…",
+  "sources": "Fonti",
+  "askDisclaimer": "Le risposte provengono dagli articoli del Centro assistenza e possono essere errate.",
+  "askUnavailable": "Le risposte dell’IA non sono disponibili ora. Cerca invece negli articoli.",
+  "askRateLimited": "Troppe domande in poco tempo. Riprova tra un minuto.",
+  "askFailed": "Non è stato possibile completare la risposta. Riprova.",
+  "askOffline": "Sembri offline. La ricerca funziona anche senza connessione.",
+  "contextHelp": "Aiuto su questo"
+}
