@@ -14,9 +14,16 @@ type DocumentWriterOptions = {
   getFilePath: () => string | null
   getFileHandle: () => FileSystemFileHandle | null
   getStorageBinding: () => StorageDocumentBinding | null
+  /** The format being written, which a failure is recorded under. */
+  getFormat?: () => string
   setSavedVersion: (version: number) => void
   setLastWriteTime: (time: number) => void
   onWriteSuccess?: (version: number) => void | Promise<void>
+}
+
+/** The formats diagnostics tell apart; the rest are reported together. */
+function diagnosticFormat(format: string): 'fig' | 'pen' | 'svg' | 'unknown' {
+  return format === 'fig' || format === 'pen' || format === 'svg' ? format : 'unknown'
 }
 
 export function createDocumentWriter({
@@ -24,6 +31,7 @@ export function createDocumentWriter({
   getFilePath,
   getFileHandle,
   getStorageBinding,
+  getFormat = () => 'fig',
   setSavedVersion,
   setLastWriteTime,
   onWriteSuccess
@@ -72,7 +80,7 @@ export function createDocumentWriter({
     } catch (error) {
       recordDocumentFailure({
         operation: 'save',
-        format: 'fig',
+        format: diagnosticFormat(getStorageBinding() ? 'fig' : getFormat()),
         ...describeDiagnosticError(error),
         retryable: describeDiagnosticError(error).retryable
       })

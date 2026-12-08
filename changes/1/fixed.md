@@ -14,3 +14,4 @@
 - A layer dragged out of a frame that clips its content stays in sight while it moves, drawn over the canvas until it is dropped onto the page or another frame, as in Figma (#1).
 - Arabic and other text that waits for a fallback font now appears once the font arrives, instead of staying blank until the canvas is zoomed or the layer is edited; this left most of an imported label's Arabic text and numbers missing (#1).
 - HTML import draws CSS borders set with shorthands such as `border-bottom` on the sides they name, and an `<img>` whose source is SVG as its vector layers instead of an empty image (#1).
+- Saving a document opened from a Photoshop, Illustrator, PDF, PowerPoint, `.pen`, or draw.io file writes back to that file in its own format, after saying once what the format can't keep and offering to keep a `.fig` beside it, instead of downloading a separate `.fig`; a file the browser won't let Lawha write, or a format it only reads, opens Save As (#1).

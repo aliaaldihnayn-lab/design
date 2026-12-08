@@ -69,7 +69,9 @@ export function createFileHandlers(files?: AutomationFiles) {
     }
     if (path) await ensureTauriParentDirectory(path)
     // A failed save to a new path leaves the document with the source it had.
-    const saved = path ? await store.saveFigFileToPath(path) : await store.saveFigFile()
+    const saved = path
+      ? await store.saveFigFileToPath(path)
+      : await store.saveFigFile({ interactive: false })
     if (!saved) throw new Error(`Could not save "${name}"`)
   }
 

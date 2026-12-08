@@ -12,6 +12,9 @@ export function createDocumentSourceState() {
   let sourceIdentity: DocumentSourceIdentity = { handle: null, path: null }
   // Reactive too, so the status beside the name follows a document saved to storage.
   const storageBinding = shallowRef<StorageDocumentBinding | null>(null)
+  // Reactive, so the tab's title follows a document saved to a file in another format.
+  const saveFormat = shallowRef('fig')
+  let inPlaceConfirmed = false
   let savedVersion = 0
   let lastWriteTime = 0
 
@@ -42,6 +45,14 @@ export function createDocumentSourceState() {
      */
     hasWritableSource: () =>
       !!storageBinding.value || !!fileHandle.value || (!!filePath.value && isTauri()),
+    getSaveFormat: () => saveFormat.value,
+    setSaveFormat: (format: string) => {
+      saveFormat.value = format
+    },
+    isInPlaceConfirmed: () => inPlaceConfirmed,
+    setInPlaceConfirmed: (confirmed: boolean) => {
+      inPlaceConfirmed = confirmed
+    },
     getSavedVersion: () => savedVersion,
     setSavedVersion: (version: number) => {
       savedVersion = version

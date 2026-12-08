@@ -15,6 +15,16 @@ declare global {
     suggestedName?: string
   }
 
+  interface FileSystemHandlePermissionDescriptor {
+    mode?: 'read' | 'readwrite'
+  }
+
+  /** File System Access permissions; Chromium only, so callers check they exist. */
+  interface FileSystemHandle {
+    queryPermission?(descriptor?: FileSystemHandlePermissionDescriptor): Promise<PermissionState>
+    requestPermission?(descriptor?: FileSystemHandlePermissionDescriptor): Promise<PermissionState>
+  }
+
   interface DataTransferItem {
     /** File System Access drag support; Chromium only. */
     getAsFileSystemHandle?(): Promise<FileSystemHandle | null>

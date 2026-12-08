@@ -56,6 +56,7 @@ de:diagnostics.durationMs
 de:editor.cornerRadius
 de:files.createBoard
 de:files.createDesign
+de:files.saveAsFormat
 de:menu.text
 de:panels.alpha
 de:panels.blendModeNormal
@@ -172,6 +173,7 @@ fr:designCheck.scopePage
 fr:designCheck.suggestions
 fr:diagnostics.title
 fr:files.createDesign
+fr:files.saveAsFormat
 fr:pages.pageName
 fr:pages.pages
 fr:pages.publication
@@ -560,6 +562,7 @@ fr:figjam.colorOrange
 fr:figjam.colorViolet
 pl:cloud.productName
 pl:cloud.homeCloudOnHost
+pl:files.saveAsFormat
 pl:shapes.plus
 pl:shapes.engFolder
 ru:cloud.productName
