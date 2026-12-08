@@ -19,6 +19,7 @@ import { figJamMessageDefaults, figJamMessages } from '#vue/i18n/messages/figjam
 import { filesMessageDefaults, filesMessages } from '#vue/i18n/messages/files'
 import { fontsMessageDefaults, fontsMessages } from '#vue/i18n/messages/fonts'
 import { framePresetMessageDefaults, framePresetMessages } from '#vue/i18n/messages/frame-presets'
+import { helpMessageDefaults, helpMessages } from '#vue/i18n/messages/help'
 import { historyMessageDefaults, historyMessages } from '#vue/i18n/messages/history'
 import { inspectMessageDefaults, inspectMessages } from '#vue/i18n/messages/inspect'
 import { layersMessageDefaults, layersMessages } from '#vue/i18n/messages/layers'
@@ -65,6 +66,7 @@ export {
   designSystemMessages,
   inspectMessages,
   layersMessages,
+  helpMessages,
   pluginsMessages,
   diagnosticsMessages,
   editorMessages,
@@ -112,6 +114,7 @@ export const messageDefaults = {
   designSystem: designSystemMessageDefaults,
   inspect: inspectMessageDefaults,
   layers: layersMessageDefaults,
+  help: helpMessageDefaults,
   plugins: pluginsMessageDefaults,
   diagnostics: diagnosticsMessageDefaults,
   editor: editorMessageDefaults,

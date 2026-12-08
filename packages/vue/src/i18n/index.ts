@@ -27,6 +27,7 @@ export {
   useInspectMessages,
   useLayersMessages,
   usePluginMessages,
+  useHelpMessages,
   usePhotoMessages,
   usePrintMessages,
   useWriterMessages,

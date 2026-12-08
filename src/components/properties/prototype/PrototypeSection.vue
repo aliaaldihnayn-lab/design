@@ -18,6 +18,7 @@ import { useEditorStore } from '@/app/editor/active-store'
 import { showPrototypeConnections } from '@/app/prototype/connections'
 import { openPlayer } from '@/app/prototype/player'
 import { toast } from '@/app/shell/ui'
+import HelpContextButton from '@/components/help/HelpContextButton.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
@@ -111,6 +112,7 @@ function present() {
 
 <template>
   <PanelSection :label="t.section" data-test-id="prototype-section">
+    <template #actions><HelpContextButton slug="prototyping" /></template>
     <div class="flex flex-col gap-1.5">
       <div class="flex gap-1.5">
         <Tip :label="t.presentHint">

@@ -5,6 +5,7 @@ import { useI18n } from '@lawha/vue/i18n'
 
 import { openMissingFontsDialog } from '@/app/editor/fonts/missing'
 import { useDocumentFontStatus } from '@/app/editor/fonts/status'
+import HelpContextButton from '@/components/help/HelpContextButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 
 const { fonts } = useI18n()
@@ -54,6 +55,7 @@ const issues = computed(() => status.value.issues)
       >
         {{ retrying ? fonts.retrying : fonts.retry }}
       </button>
+      <HelpContextButton slug="fonts" anchor="replace-missing-fonts" class="text-warning" />
       <button
         type="button"
         :aria-label="expanded ? fonts.collapseIssues : fonts.expandIssues"

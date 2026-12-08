@@ -1,0 +1,31 @@
+{
+  "title": "Centrum pomocy",
+  "open": "Pomoc",
+  "description": "Przeszukaj artykuły pomocy lub zadaj pytanie.",
+  "searchPlaceholder": "Szukaj w pomocy, np. brakujące czcionki",
+  "searchLabel": "Przeszukaj Centrum pomocy",
+  "modeSearch": "Szukaj",
+  "modeAsk": "Zapytaj AI",
+  "results": {
+    "one": "{count} artykuł",
+    "few": "{count} artykuły",
+    "many": "{count} artykułów"
+  },
+  "noResults": "Brak pasujących artykułów. Spróbuj innych słów lub zapytaj AI.",
+  "categories": "Tematy",
+  "back": "Wstecz",
+  "close": "Zamknij pomoc",
+  "openOnWebsite": "Otwórz w witrynie",
+  "related": "Powiązane artykuły",
+  "askPlaceholder": "Zadaj pytanie o Lawha",
+  "ask": "Zapytaj",
+  "stop": "Zatrzymaj",
+  "answering": "Piszę odpowiedź…",
+  "sources": "Źródła",
+  "askDisclaimer": "Odpowiedzi pochodzą z artykułów Centrum pomocy i mogą być błędne.",
+  "askUnavailable": "Odpowiedzi AI są teraz niedostępne. Przeszukaj artykuły.",
+  "askRateLimited": "Zbyt wiele pytań w krótkim czasie. Spróbuj ponownie za minutę.",
+  "askFailed": "Nie udało się dokończyć odpowiedzi. Spróbuj ponownie.",
+  "askOffline": "Wygląda na to, że jesteś offline. Wyszukiwanie działa bez połączenia.",
+  "contextHelp": "Pomoc na ten temat"
+}

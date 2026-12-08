@@ -932,3 +932,11 @@ zh-cn:storageErrors.s3FieldRequired
 zh-cn:storageErrors.s3CredentialsRequired
 zh-cn:storageErrors.s3EndpointRequired
 zh-cn:storageErrors.s3ListingTooLarge
+ja:help.modeAsk
+ja:help.noResults
+ja:help.askPlaceholder
+ja:help.askUnavailable
+zh-cn:help.modeAsk
+zh-cn:help.noResults
+zh-cn:help.askPlaceholder
+zh-cn:help.askUnavailable

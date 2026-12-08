@@ -18,6 +18,7 @@ import figjam from './figjam.json'
 import files from './files.json'
 import fonts from './fonts.json'
 import framePresets from './frame-presets.json'
+import help from './help.json'
 import history from './history.json'
 import inspect from './inspect.json'
 import layers from './layers.json'
@@ -60,6 +61,7 @@ export default {
   designSystem,
   inspect,
   layers,
+  help,
   plugins,
   diagnostics,
   editor,

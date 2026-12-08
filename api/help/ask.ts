@@ -11,7 +11,13 @@ import { createHelpSearch } from '../../src/app/help/search/engine.js'
 /* oxlint-enable lawha/no-deep-parent-relative-imports */
 
 const handle = createHelpAskHandler({
-  env: process.env,
+  env: {
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+    DEEPSEEK_MODEL: process.env.DEEPSEEK_MODEL,
+    DEEPSEEK_BASE_URL: process.env.DEEPSEEK_BASE_URL,
+    HELP_ALLOWED_ORIGINS: process.env.HELP_ALLOWED_ORIGINS,
+    HELP_DAILY_LIMIT: process.env.HELP_DAILY_LIMIT
+  },
   search: createHelpSearch(parseHelpIndex(HELP_INDEX_JSON))
 })
 

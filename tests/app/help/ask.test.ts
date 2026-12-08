@@ -32,13 +32,13 @@ function fakeDeepSeek(parts: string[], status = 200) {
     headers: Headers
     body: v.InferOutput<typeof upstreamRequestSchema>
   }[] = []
-  const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetch = async (input: string, init?: RequestInit) => {
     const body = v.parse(
       v.pipe(v.string(), v.parseJson(), upstreamRequestSchema),
       typeof init?.body === 'string' ? init.body : ''
     )
     calls.push({
-      url: input instanceof Request ? input.url : input.toString(),
+      url: input,
       headers: new Headers(init?.headers),
       body
     })
@@ -220,8 +220,7 @@ describe('help AI endpoint', () => {
 
   test('the client reads the streamed answer and maps failures', async () => {
     const serve = handler(KEY, fakeDeepSeek(['A', 'B']))
-    const local = (async (input: RequestInfo | URL, init?: RequestInit) =>
-      serve(new Request(input, init))) as typeof fetch
+    const local = async (input: string, init?: RequestInit) => serve(new Request(input, init))
     let text = ''
     let sources = 0
     const outcome = await askHelp('missing fonts', {
@@ -235,8 +234,8 @@ describe('help AI endpoint', () => {
     expect(text).toBe('AB')
     expect(sources).toBeGreaterThan(0)
     const unavailable = handler({})
-    const missing = (async (input: RequestInfo | URL, init?: RequestInit) =>
-      unavailable(new Request(input, init))) as typeof fetch
+    const missing = async (input: string, init?: RequestInit) =>
+      unavailable(new Request(input, init))
     expect(
       await askHelp('fonts', {
         locale: 'en',

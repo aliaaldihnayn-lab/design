@@ -723,3 +723,4 @@ fr:layers.kindSection
 fr:layers.kindRectangle
 fr:layers.kindEllipse
 fr:layers.kindImage
+fr:help.sources

@@ -1,0 +1,30 @@
+{
+  "title": "ヘルプセンター",
+  "open": "ヘルプ",
+  "description": "ヘルプ記事を検索するか、質問してください。",
+  "searchPlaceholder": "ヘルプを検索（例: 見つからないフォント）",
+  "searchLabel": "ヘルプセンターを検索",
+  "modeSearch": "検索",
+  "modeAsk": "AI に質問",
+  "results": {
+    "one": "{count} 件の記事",
+    "many": "{count} 件の記事"
+  },
+  "noResults": "一致する記事がありません。別の言葉で検索するか、AI に質問してください。",
+  "categories": "トピック",
+  "back": "戻る",
+  "close": "ヘルプを閉じる",
+  "openOnWebsite": "ウェブサイトで開く",
+  "related": "関連記事",
+  "askPlaceholder": "Lawha について質問する",
+  "ask": "質問",
+  "stop": "停止",
+  "answering": "回答を作成中…",
+  "sources": "出典",
+  "askDisclaimer": "回答はヘルプセンターの記事に基づいており、誤りがある場合があります。",
+  "askUnavailable": "現在 AI の回答は利用できません。代わりに記事を検索してください。",
+  "askRateLimited": "短時間に質問が多すぎます。1 分後にもう一度お試しください。",
+  "askFailed": "回答を完了できませんでした。もう一度お試しください。",
+  "askOffline": "オフラインのようです。検索は接続なしで使えます。",
+  "contextHelp": "これについてのヘルプ"
+}

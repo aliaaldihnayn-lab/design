@@ -21,6 +21,7 @@ export const rootThemeConfig = (): DefaultTheme.Config => ({
     { text: 'Automation', link: '/programmable/' },
     { text: 'SDK', link: '/programmable/sdk/' },
     { text: 'Reference', link: '/reference/keyboard-shortcuts' },
+    { text: 'Help Center', link: '/en/help/' },
     { text: 'Development', link: '/development/contributing' },
     { text: 'Open App', link: WEB_APP_URL }
   ],

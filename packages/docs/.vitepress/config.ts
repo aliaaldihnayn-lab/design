@@ -69,9 +69,11 @@ export default defineConfig({
     }
   },
   transformHead: landingPreloads,
-  // The root locale is English, but its home page is Arabic: say so before any script runs.
+  // The root locale is English, but its home page and the Arabic Help Center (/help) are Arabic:
+  // say so before any script runs.
   transformHtml(html, _id, { pageData }) {
-    if (pageData.relativePath !== 'index.md') return
+    const arabic = pageData.relativePath === 'index.md' || pageData.relativePath.startsWith('help/')
+    if (!arabic) return
     return html.replace(/<html lang="en" dir="ltr"/, '<html lang="ar" dir="rtl"')
   },
 

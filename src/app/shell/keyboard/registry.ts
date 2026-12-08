@@ -17,6 +17,7 @@ import {
 import { runArrange } from '@/app/editor/selection/arrange'
 import { requestRenameSelection } from '@/app/editor/selection/rename-dialog'
 import { TOOL_SHORTCUTS } from '@/app/editor/session'
+import { openHelp } from '@/app/help/dialog'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { setSnappingPreference } from '@/app/settings/preferences/apply'
 import { isButtonActivation, isEditing } from '@/app/shell/keyboard/focus'
@@ -309,6 +310,15 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       keys: appMenuTinykeysShortcut('view-comments') ?? 'Shift+KeyC',
       run: () => useComments().toggleOnCanvas()
     },
+    // F1 opens help anywhere, as in most desktop apps; ? (Shift and the / key, which types ؟ on
+    // Arabic layouts) only on the canvas, so it still types in fields.
+    {
+      id: 'help-center',
+      keys: appMenuTinykeysShortcut('help-center') ?? 'F1',
+      run: () => openHelp(),
+      global: true
+    },
+    { id: 'help-center-question-mark', keys: 'Shift+Slash', run: () => openHelp() },
     {
       id: 'open-settings',
       keys: appMenuTinykeysShortcut('settings') ?? '$mod+Comma',

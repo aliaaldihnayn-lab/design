@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { computed } from 'vue'
+import IconHelp from '~icons/lucide/circle-help'
 import IconDownload from '~icons/lucide/download'
 import IconEye from '~icons/lucide/eye'
 import IconFile from '~icons/lucide/file'
@@ -63,6 +64,7 @@ const APP_MENU_ICONS: Record<AppMenuIcon, Component> = {
   eye: IconEye,
   file: IconFile,
   'folder-open': IconFolderOpen,
+  help: IconHelp,
   layers: IconLayers,
   pencil: IconPencil,
   plug: IconPlug,

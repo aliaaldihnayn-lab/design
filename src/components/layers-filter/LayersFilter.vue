@@ -7,6 +7,7 @@ import type { LayerFilterFacets } from '@lawha/core/layers/filter'
 import { useLayersMessages } from '@lawha/vue/i18n'
 
 import type { LayersFilter } from '@/app/editor/layers-filter/use'
+import HelpContextButton from '@/components/help/HelpContextButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import { usePopoverUI } from '@/components/ui/overlay/popover'
@@ -136,6 +137,7 @@ function onSearchKeydown(event: KeyboardEvent) {
           </PopoverContent>
         </PopoverPortal>
       </PopoverRoot>
+      <HelpContextButton slug="layers-panel" />
     </div>
     <template v-if="filter.active.value">
       <LayersFilterChips />

@@ -17,7 +17,7 @@ export interface HelpAskOptions extends HelpAskHandlers {
   /** The endpoint's URL; the web app asks its own origin, other hosts the web app's. */
   endpoint: string
   signal?: AbortSignal
-  fetch?: typeof fetch
+  fetch?: (input: string, init?: RequestInit) => Promise<Response>
 }
 
 /**

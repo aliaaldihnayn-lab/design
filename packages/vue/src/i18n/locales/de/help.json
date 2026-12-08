@@ -1,0 +1,30 @@
+{
+  "title": "Hilfe-Center",
+  "open": "Hilfe",
+  "description": "Hilfeartikel durchsuchen oder eine Frage stellen.",
+  "searchPlaceholder": "Hilfe durchsuchen, z. B. fehlende Schriften",
+  "searchLabel": "Hilfe-Center durchsuchen",
+  "modeSearch": "Suchen",
+  "modeAsk": "KI fragen",
+  "results": {
+    "one": "{count} Artikel",
+    "many": "{count} Artikel"
+  },
+  "noResults": "Keine passenden Artikel. Versuche andere Wörter oder frag die KI.",
+  "categories": "Themen",
+  "back": "Zurück",
+  "close": "Hilfe schließen",
+  "openOnWebsite": "Auf der Website öffnen",
+  "related": "Verwandte Artikel",
+  "askPlaceholder": "Stelle eine Frage zu Lawha",
+  "ask": "Fragen",
+  "stop": "Stoppen",
+  "answering": "Antwort wird geschrieben…",
+  "sources": "Quellen",
+  "askDisclaimer": "Die Antworten stammen aus den Artikeln des Hilfe-Centers und können falsch sein.",
+  "askUnavailable": "KI-Antworten sind gerade nicht verfügbar. Durchsuche stattdessen die Artikel.",
+  "askRateLimited": "Zu viele Fragen in kurzer Zeit. Versuche es in einer Minute erneut.",
+  "askFailed": "Die Antwort konnte nicht abgeschlossen werden. Versuche es erneut.",
+  "askOffline": "Du scheinst offline zu sein. Die Suche funktioniert auch ohne Verbindung.",
+  "contextHelp": "Hilfe dazu"
+}

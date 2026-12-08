@@ -20,10 +20,13 @@ export interface HelpAskEnvironment {
   HELP_DAILY_LIMIT?: string
 }
 
+/** `fetch` as the endpoint calls it, so tests can stand in for DeepSeek. */
+export type HelpFetch = (input: string, init?: RequestInit) => Promise<Response>
+
 export interface HelpAskDependencies {
   env: HelpAskEnvironment
   search: HelpSearch
-  fetch?: typeof fetch
+  fetch?: HelpFetch
   limiter?: HelpRateLimiter
 }
 
@@ -153,7 +156,7 @@ function answerStream(
  * is rejected or out of balance, which is not the visitor's fault, 502 for anything else.
  */
 async function askDeepSeek(
-  fetchUpstream: typeof fetch,
+  fetchUpstream: HelpFetch,
   env: HelpAskEnvironment,
   apiKey: string,
   language: HelpLocale,

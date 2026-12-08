@@ -26,6 +26,11 @@
         "label": "Open the Tour"
       },
       {
+        "id": "help-center",
+        "label": "Help Center",
+        "accelerator": "F1"
+      },
+      {
         "id": "diagnostics",
         "label": "Diagnostics…"
       },

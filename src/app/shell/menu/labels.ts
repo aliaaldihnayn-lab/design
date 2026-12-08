@@ -11,6 +11,7 @@ export const APP_MENU_LABEL_KEYS: Partial<Record<string, MenuMessageKey>> = {
   'new-tab': 'newTab',
   open: 'open',
   'open-tour': 'openTour',
+  'help-center': 'helpCenter',
   diagnostics: 'diagnostics',
   save: 'save',
   'save-as': 'saveAs',
