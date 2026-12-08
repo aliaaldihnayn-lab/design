@@ -270,6 +270,20 @@ describe('MCP stdio transport', () => {
     expect(requestArgs?.args?.page_id).toBeUndefined()
   })
 
+  test('a long tool call reports the app’s progress over stdio before its result', async () => {
+    browser?.progress.set('tool', [0.25, 0.5, 0.9])
+    const heard: number[] = []
+    const result = await requireClient().callTool(
+      {
+        name: 'create_shape',
+        arguments: { type: 'FRAME', x: 0, y: 0, width: 40, height: 40, name: 'Reported' }
+      },
+      { onprogress: (progress) => heard.push(progress.progress) }
+    )
+    expect(result.isError).not.toBe(true)
+    expect(heard).toEqual([0.25, 0.5, 0.9])
+  })
+
   test('list_documents via stdio returns open documents', async () => {
     const result = await requireClient().callTool({ name: 'list_documents', arguments: {} })
     expect(result.isError).not.toBe(true)

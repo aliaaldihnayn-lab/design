@@ -9,6 +9,7 @@ import type {
 } from '@modelcontextprotocol/server'
 // eslint-disable-next-line lawha/no-mixed-case-acronym-identifiers -- Upstream export spelling.
 import { toStandardJsonSchema as toStandardJSONSchema } from '@valibot/to-json-schema'
+import { noop } from 'es-toolkit'
 import * as v from 'valibot'
 
 import { CODEGEN_PROMPT } from '@lawha/core/tools'
@@ -138,11 +139,14 @@ export function progressNotifier(
     http?: { req?: Request }
   },
   stream?: StreamNotification
-): ((progress: RPCProgress) => void) | undefined {
+): ProgressNotifier | undefined {
   const token = context.mcpReq._meta?.progressToken
   if (typeof token !== 'string' && typeof token !== 'number') return undefined
   let last = -1
-  return ({ fraction, step }) => {
+  // Notifications sent so far, which the call's result must not overtake.
+  let sent: Promise<void> = Promise.resolve()
+  let notified = false
+  const report = ({ fraction, step }: RPCProgress) => {
     // MCP progress must increase with each notification, so only progress that moved is sent.
     if (fraction === null || fraction <= last) return
     const progress = fraction
@@ -152,8 +156,33 @@ export function progressNotifier(
       params: { progressToken: token, progress, total: 1, ...(step ? { message: step } : {}) }
     }
     if (stream?.(context.http?.req, notification)) return
-    void context.mcpReq.notify(notification).catch(() => undefined)
+    notified = true
+    sent = sent.then(() => context.mcpReq.notify(notification)).catch(() => undefined)
   }
+  return {
+    report,
+    // The MCP client handles a notification a microtask after it reads it, but a result at
+    // once, dropping the call's progress handler: a result read together with the last
+    // notification would lose it. A short gap lets the notifications arrive on their own.
+    settled: () =>
+      notified
+        ? sent.then(
+            () =>
+              new Promise<void>((resolve) => {
+                setTimeout(resolve, RESULT_AFTER_PROGRESS_MS)
+              })
+          )
+        : sent
+  }
+}
+
+/** How long a result waits after its call's last progress notification, in milliseconds. */
+const RESULT_AFTER_PROGRESS_MS = 10
+
+/** Reports a call's progress to its client; `settled` resolves once every report is sent. */
+export interface ProgressNotifier {
+  report: (progress: RPCProgress) => void
+  settled: () => Promise<void>
 }
 
 export function registerTools(mcpServer: McpServer, options: RegisterToolsOptions): void {
@@ -213,6 +242,7 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
           if (policy.scope === 'selection' && filePath !== null) {
             return fail(new Error(SELECTION_SCOPE_FILE_OUTPUT_ERROR))
           }
+          const notifier = progressNotifier(context, options.streamNotification)
           const result = await sendRPC(
             {
               command: 'tool',
@@ -225,8 +255,11 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
                 ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
               }
             },
-            { onProgress: progressNotifier(context, options.streamNotification) }
+            // Every report keeps a long call alive, also for a client that hears none of them.
+            { onProgress: notifier?.report ?? noop }
           )
+          // A progress notification sent after its call's result is dropped by the client.
+          await notifier?.settled()
           const res = result as { ok?: boolean; result?: unknown; error?: string }
           if (res.ok === false) return fail(new Error(res.error))
           const r = res.result as RPCJSONObject | undefined

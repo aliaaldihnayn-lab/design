@@ -147,10 +147,11 @@ describe('MCP tool progress', () => {
     return { sent, mcpReq }
   }
 
-  test('a client that asks for progress hears each step that moved', () => {
+  test('a client that asks for progress hears each step that moved', async () => {
     const { sent, mcpReq } = context({ progressToken: 'build-1' })
     const notify = progressNotifier({ mcpReq })
-    for (const fraction of [0.2, 0.2, null, 0.6]) notify?.({ fraction, step: 'bindings' })
+    for (const fraction of [0.2, 0.2, null, 0.6]) notify?.report({ fraction, step: 'bindings' })
+    await notify?.settled()
     expect(sent).toEqual([
       {
         method: 'notifications/progress',

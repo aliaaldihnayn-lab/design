@@ -48,6 +48,8 @@ export interface MockBrowser {
   requests: MockBrowserRequest[]
   /** Results a test sets for app commands, sent instead of the mock's own. */
   results: Map<string, unknown>
+  /** Progress the app reports for a command before it answers, as a long task tool does. */
+  progress: Map<string, (number | null)[]>
   close: () => void
 }
 
@@ -275,6 +277,7 @@ export function connectMockBrowser(
     const ws = new WebSocket(`ws://127.0.0.1:${port}`)
     const requests: MockBrowserRequest[] = []
     const results = new Map<string, unknown>()
+    const progress = new Map<string, (number | null)[]>()
     const token = authToken ?? 'test-token-' + randomHex(8)
 
     let settled = false
@@ -295,6 +298,8 @@ export function connectMockBrowser(
 
         try {
           requests.push({ command: msg.command, args: msg.args })
+          for (const fraction of progress.get(msg.command) ?? [])
+            ws.send(JSON.stringify({ type: 'progress', id: msg.id, fraction, step: 'bindings' }))
           const result = results.has(msg.command)
             ? results.get(msg.command)
             : await handleMockCommand(graph, msg.command, msg.args)
@@ -318,7 +323,7 @@ export function connectMockBrowser(
         // the browser as connected, causing race conditions.
         void waitForBrowserRegistration(port).then(
           () => {
-            resolve({ ws, graph, requests, results, close: () => ws.close() })
+            resolve({ ws, graph, requests, results, progress, close: () => ws.close() })
             return undefined
           },
           (err) => {

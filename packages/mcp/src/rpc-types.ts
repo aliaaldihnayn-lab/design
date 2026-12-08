@@ -16,3 +16,6 @@ export type PendingRequest = {
   /** Restarts the timeout and passes a progress report on, for calls the app reports on. */
   progress?: (progress: RPCProgress) => void
 }
+
+/** The media type a client asks `/rpc` for to hear a call's progress as lines of JSON. */
+export const RPC_PROGRESS_STREAM = 'application/x-ndjson'
