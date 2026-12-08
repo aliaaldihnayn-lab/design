@@ -4,11 +4,15 @@ import { spawnACPProcess } from '@/app/ai/agents/acp/process'
 
 import { clearTauriMocks, mockTauriIPC } from '#tests/helpers/tauri/mocks'
 
+const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
 afterEach(async () => {
   await clearTauriMocks()
   vi.restoreAllMocks()
   Reflect.deleteProperty(globalThis, 'window')
-  Reflect.deleteProperty(globalThis, 'navigator')
+  // Later files in the same process read the runtime's own navigator.
+  if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator)
+  else Reflect.deleteProperty(globalThis, 'navigator')
 })
 
 describe('Tauri process helpers', () => {
