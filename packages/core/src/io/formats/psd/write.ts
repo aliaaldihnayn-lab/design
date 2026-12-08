@@ -6,6 +6,7 @@ import { computeGraphVisualBounds } from '@lawha/scene-graph/geometry'
 
 import { getCanvasKit } from '#core/canvaskit'
 import { createCanvasKitRasterCodec } from '#core/io/formats/raster'
+import type { TracePixels as Pixels } from '#core/vector/vectorize/trace/quantize'
 
 import { preparePSDRuntime } from './runtime'
 
@@ -18,12 +19,6 @@ export interface PSDWriteInput {
   rootId: string
   rasterize: PSDRasterizer
   canvasKit?: CanvasKit
-}
-
-interface Pixels {
-  width: number
-  height: number
-  data: Uint8Array | Uint8ClampedArray
 }
 
 /**
