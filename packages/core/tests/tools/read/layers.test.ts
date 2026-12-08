@@ -55,3 +55,49 @@ test('find_layers reports an invalid pattern and limits what it describes', () =
   expect(run(figma, { name: '(', regex: true })).toHaveProperty('error')
   expect(run(figma, { kinds: ['text'], limit: 1 })).toMatchObject({ count: 2, truncated: true })
 })
+
+function selectSimilarTool() {
+  const tool = ALL_TOOLS.find((item) => item.name === 'select_similar')
+  if (!tool) throw new Error('Missing select_similar tool')
+  return tool
+}
+
+test('select_similar selects every text like the selected one, at any depth, and skips hidden ones', () => {
+  const graph = new SceneGraph()
+  const figma = new FigmaAPI(graph)
+  const pageId = figma.currentPage.id
+  const card = graph.createNode('FRAME', pageId, { name: 'Card' })
+  const title = graph.createNode('TEXT', card.id, {
+    name: 'عنوان',
+    text: 'مرحبا',
+    fontFamily: 'Cairo'
+  })
+  const inner = graph.createNode('FRAME', card.id, { name: 'Inner' })
+  const caption = graph.createNode('TEXT', inner.id, {
+    name: 'Caption',
+    text: 'x',
+    fontFamily: 'Inter'
+  })
+  graph.createNode('TEXT', inner.id, { name: 'Hidden', text: 'x', visible: false })
+  graph.createNode('RECTANGLE', card.id, { name: 'Box' })
+  const titleNode = figma.getNodeById(title.id)
+  if (!titleNode) throw new Error('Missing title')
+  figma.currentPage.selection = [titleNode]
+
+  const tool = selectSimilarTool()
+  const result = tool.execute(figma, v.parse(tool.input, {}))
+  expect(result).toMatchObject({ count: 2 })
+  expect(figma.currentPage.selection.map((node) => node.id).toSorted()).toEqual(
+    [title.id, caption.id].toSorted()
+  )
+
+  const listed = tool.execute(
+    figma,
+    v.parse(tool.input, { node_ids: [caption.id], criteria: ['font'], select: false })
+  )
+  expect(listed).toEqual({ count: 1, ids: [caption.id] })
+  expect(figma.currentPage.selection).toHaveLength(2)
+
+  figma.currentPage.selection = []
+  expect(tool.execute(figma, v.parse(tool.input, {}))).toHaveProperty('error')
+})
