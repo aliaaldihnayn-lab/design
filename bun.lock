@@ -96,6 +96,7 @@
         "mdast-util-gfm": "^3",
         "mdast-util-to-string": "^4.0.0",
         "micromark-extension-gfm": "^3",
+        "minisearch": "^7.2.0",
         "motion-v": "^2.5.2",
         "nanostores": "^1.5.4",
         "partial-json": "^0.1.7",
@@ -790,6 +791,18 @@
         "@lawha/design-jsx": "workspace:*",
         "@lawha/package-artifacts-tools": "workspace:*",
         "dedent": "^1.7.2",
+      },
+    },
+    "tools/generate/help-index": {
+      "name": "@lawha/help-index-tools",
+      "dependencies": {
+        "@lawha/package-artifacts-tools": "workspace:*",
+        "mdast-util-from-markdown": "^2.0.3",
+        "mdast-util-gfm": "^3",
+        "mdast-util-to-string": "^4.0.0",
+        "micromark-extension-gfm": "^3",
+        "valibot": "^1.5.0",
+        "yaml": "^2.9.0",
       },
     },
     "tools/generate/brand": {
@@ -1657,6 +1670,7 @@
 
     "@lawha/i18n-tools": ["@lawha/i18n-tools@workspace:tools/checks/i18n"],
 
+    "@lawha/help-index-tools": ["@lawha/help-index-tools@workspace:tools/generate/help-index"],
     "@lawha/kiwi": ["@lawha/kiwi@workspace:packages/kiwi"],
 
     "@lawha/landing-posters-tools": ["@lawha/landing-posters-tools@workspace:tools/generate/landing-posters"],
