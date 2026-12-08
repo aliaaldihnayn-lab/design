@@ -52,5 +52,10 @@
   "stateInteractions": "有交互",
   "stateStories": "有用户故事",
   "stateComments": "有评论",
-  "stateRecent": "最近编辑"
+  "stateRecent": "最近编辑",
+  "selectOnlyHint": "仅选择：{filter}",
+  "selectOnlyCount": {
+    "many": "{count} 个图层"
+  },
+  "selectOnlyClear": "恢复选择所有图层"
 }

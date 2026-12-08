@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {
+  ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuItemIndicator,
   ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubTrigger,
@@ -152,6 +154,21 @@ function contextCommandTestId(id: EditorCommandId | undefined): string | undefin
                 <MenuScrollArea>
                   <template v-for="(sub, j) in item.sub" :key="j">
                     <ContextMenuSeparator v-if="sub.separator" :class="cls.sep" />
+                    <ContextMenuCheckboxItem
+                      v-else-if="sub.onCheckedChange"
+                      :class="cls.item"
+                      v-test-id="sub.testId"
+                      :disabled="sub.disabled"
+                      :model-value="sub.checked"
+                      @update:model-value="sub.onCheckedChange?.($event === true)"
+                    >
+                      <span class="min-w-0 flex-1 truncate"
+                        ><bdi>{{ sub.label }}</bdi></span
+                      >
+                      <ContextMenuItemIndicator>
+                        <icon-lucide-check class="size-3.5" />
+                      </ContextMenuItemIndicator>
+                    </ContextMenuCheckboxItem>
                     <ContextMenuItem
                       v-else
                       :class="cls.item"

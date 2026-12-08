@@ -53,5 +53,11 @@
   "stateInteractions": "Con interacciones",
   "stateStories": "Con historias de usuario",
   "stateComments": "Con comentarios",
-  "stateRecent": "Editada recientemente"
+  "stateRecent": "Editada recientemente",
+  "selectOnlyHint": "Seleccionar solo: {filter}",
+  "selectOnlyCount": {
+    "one": "{count} capa",
+    "many": "{count} capas"
+  },
+  "selectOnlyClear": "Volver a seleccionar todas las capas"
 }

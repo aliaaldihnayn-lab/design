@@ -7,6 +7,7 @@ import {
   LayerFilterIndex,
   emptyLayerFilter
 } from '#core/layers/filter'
+import { findSimilarLayers, similarCriterionSchema, similarScopeSchema } from '#core/layers/similar'
 import { defineTool, toolNumber } from '#core/tools/schema'
 
 const DEFAULT_LIMIT = 500
@@ -120,5 +121,76 @@ export const findLayers = defineTool({
       truncated: result.matches.length > limit,
       ...(args.facets ? { facets: index.facets() } : {})
     }
+  }
+})
+
+export const selectSimilar = defineTool({
+  name: 'select_similar',
+  description:
+    'Select the layers like the template layers (the selection, or node_ids), as Figma’s Select ' +
+    'matching layers and Illustrator’s Select › Same do. Criteria combine with AND and each must ' +
+    'hold against one template: ["type"] selects every text when a text is the template, ' +
+    '["font","font-size"] text in its font at its size. Searches at any depth on the current ' +
+    'page, or only in each template’s parent frame, or only in an area; hidden and locked ' +
+    'layers are left out. Returns the selected ids.',
+  execution: { kind: 'sync', mutation: 'view' },
+  input: v.strictObject({
+    criteria: v.optional(
+      v.pipe(
+        v.array(similarCriterionSchema),
+        v.minLength(1),
+        v.description(
+          'What must match: type, font, font-face (family and weight), font-size, fill, stroke, ' +
+            'text-style, effect-style, component (instances of the same main component), name. ' +
+            'Default ["type"]'
+        )
+      )
+    ),
+    node_ids: v.optional(
+      v.pipe(
+        v.array(v.string()),
+        v.minLength(1),
+        v.description('Template layers; the current selection when omitted')
+      )
+    ),
+    scope: v.optional(
+      v.pipe(
+        similarScopeSchema,
+        v.description('page (default) or parent: only inside each template’s parent frame')
+      )
+    ),
+    area: v.optional(
+      v.pipe(
+        v.strictObject({
+          x: v.number(),
+          y: v.number(),
+          width: v.pipe(v.number(), v.minValue(0)),
+          height: v.pipe(v.number(), v.minValue(0))
+        }),
+        v.description('Only layers whose drawn outline touches this canvas rectangle')
+      )
+    ),
+    select: v.optional(
+      v.pipe(v.boolean(), v.description('Set false to only list the matches. Default true'))
+    )
+  }),
+  execute: (figma, args) => {
+    const templates = args.node_ids ?? figma.currentPage.selection.map((node) => node.id)
+    if (templates.length === 0) {
+      return { error: 'Nothing to match: select layers or pass node_ids' }
+    }
+    const missing = templates.filter((id) => !figma.graph.getNode(id))
+    if (missing.length === templates.length) {
+      return { error: `No layer found for ${missing.join(', ')}` }
+    }
+    const ids = findSimilarLayers(figma.graph, templates, args.criteria ?? ['type'], {
+      pageId: figma.currentPage.id,
+      scope: args.scope ?? 'page',
+      area: args.area
+    })
+    if (ids.length > 0 && args.select !== false) {
+      figma.currentPage.selection = ids.flatMap((id) => figma.getNodeById(id) ?? [])
+    }
+    return { count: ids.length, ids, ...(missing.length > 0 ? { missing } : {}) }
   }
 })

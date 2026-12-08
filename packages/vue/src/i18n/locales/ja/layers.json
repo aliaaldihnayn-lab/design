@@ -52,5 +52,10 @@
   "stateInteractions": "インタラクションあり",
   "stateStories": "ユーザーストーリーあり",
   "stateComments": "コメントあり",
-  "stateRecent": "最近編集"
+  "stateRecent": "最近編集",
+  "selectOnlyHint": "選択対象：{filter}",
+  "selectOnlyCount": {
+    "many": "{count} 個のレイヤー"
+  },
+  "selectOnlyClear": "すべてのレイヤーを選択対象に戻す"
 }

@@ -35,6 +35,7 @@ import type { ArrangeRefusal } from '#core/editor/structure/z-order'
 import type { CanvasView, EditorRestrictions } from '#core/editor/views/types'
 import type { RotationPreview, ShapeHandleKind } from '#core/geometry'
 import type { IconProvider } from '#core/icons/provider'
+import type { SelectOnlyFilter, SimilarScope } from '#core/layers/similar'
 import type { TextEditor } from '#core/text/editor'
 import type { FontResolutionEvent, FontResolutionSnapshot } from '#core/text/resolver'
 
@@ -95,6 +96,11 @@ export interface EditorSharedState {
   shapeWithTextKind: ShapeWithTextType
   /** The pixel tools' brush, fill, and selection settings, shared by every pane. */
   pixelTools: PixelToolSettings
+  /**
+   * How Select Same looks for layers, on the page or in the selection's frame, and what a marquee
+   * picks; set with `setSelectSimilarScope` and `setMarqueeSelectOnly`.
+   */
+  selectSimilar: { scope: SimilarScope; only: SelectOnlyFilter }
   /**
    * What the host takes away from every canvas, such as editing for a viewer or an earlier version;
    * read through `resolveEditorProfile`, set with `setReadOnly`.

@@ -194,6 +194,98 @@
         "id": "selection.selectInverse",
         "label": "Select Inverse",
         "accelerator": "CmdOrCtrl+Shift+A"
+      },
+      {
+        "id": "selection.selectSimilar",
+        "label": "Select Similar",
+        "accelerator": "CmdOrCtrl+Alt+A"
+      },
+      {
+        "id": "select-same",
+        "label": "Select Same",
+        "sub": [
+          {
+            "id": "selection.selectSameType",
+            "label": "Same Type"
+          },
+          {
+            "id": "selection.selectSameFont",
+            "label": "Same Font"
+          },
+          {
+            "id": "selection.selectSameFontFace",
+            "label": "Same Font and Weight"
+          },
+          {
+            "id": "selection.selectSameFontSize",
+            "label": "Same Font and Size"
+          },
+          {
+            "id": "selection.selectSameFill",
+            "label": "Same Fill"
+          },
+          {
+            "id": "selection.selectSameStroke",
+            "label": "Same Stroke"
+          },
+          {
+            "id": "selection.selectSameTextStyle",
+            "label": "Same Text Style"
+          },
+          {
+            "id": "selection.selectSameEffectStyle",
+            "label": "Same Effect Style"
+          },
+          {
+            "id": "selection.selectSameComponent",
+            "label": "Same Main Component"
+          },
+          {
+            "id": "selection.selectSameName",
+            "label": "Same Name"
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "id": "selection.selectSimilarInParent",
+            "label": "Only Inside the Parent Frame"
+          }
+        ]
+      },
+      {
+        "id": "select-only",
+        "label": "Select Only",
+        "sub": [
+          {
+            "id": "selection.selectOnlyAll",
+            "label": "All Layers"
+          },
+          {
+            "id": "selection.selectOnlySame",
+            "label": "Same Type as Selection"
+          },
+          {
+            "id": "selection.selectOnlyText",
+            "label": "Text"
+          },
+          {
+            "id": "selection.selectOnlyShapes",
+            "label": "Shapes"
+          },
+          {
+            "id": "selection.selectOnlyImages",
+            "label": "Images"
+          },
+          {
+            "id": "selection.selectOnlyFrames",
+            "label": "Frames"
+          },
+          {
+            "id": "selection.selectOnlyComponents",
+            "label": "Components and Instances"
+          }
+        ]
       }
     ]
   },

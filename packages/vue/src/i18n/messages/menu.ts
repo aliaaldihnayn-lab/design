@@ -70,6 +70,8 @@ export const menuMessageDefaults = {
 
   moveToPage: 'Move to page',
   autoArrange: 'Auto arrange',
+  selectSame: 'Select same',
+  selectOnly: 'Select only',
   createInstance: 'Create instance',
   hide: 'Hide',
   show: 'Show',

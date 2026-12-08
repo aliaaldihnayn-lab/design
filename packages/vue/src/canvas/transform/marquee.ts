@@ -26,6 +26,13 @@ export function handleMarqueeMove(editor: Editor, d: DragMarquee, cx: number, cy
     height: Math.abs(cy - d.startY)
   }
 
+  // A "select only" marquee picks its layers at any depth by their drawn outlines.
+  if (d.filtered) {
+    editor.select(d.filtered.pick(marquee))
+    editor.setMarquee(marquee)
+    return
+  }
+
   // Layers are compared by their canvas bounds, so rotated layers and containers match what is drawn.
   const scopeId = d.containerId ?? editor.state.enteredContainerId
   const hits: string[] = []

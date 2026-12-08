@@ -134,6 +134,11 @@
       "import": "./dist/layers/filter/index.js",
       "default": "./dist/layers/filter/index.js"
     },
+    "./layers/similar": {
+      "types": "./dist/layers/similar/index.d.ts",
+      "import": "./dist/layers/similar/index.js",
+      "default": "./dist/layers/similar/index.js"
+    },
     "./lint": {
       "types": "./dist/lint/index.d.ts",
       "import": "./dist/lint/index.js",

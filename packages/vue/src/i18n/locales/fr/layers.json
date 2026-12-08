@@ -53,5 +53,11 @@
   "stateInteractions": "Avec interactions",
   "stateStories": "Avec récits utilisateur",
   "stateComments": "Avec commentaires",
-  "stateRecent": "Modifié récemment"
+  "stateRecent": "Modifié récemment",
+  "selectOnlyHint": "Sélectionner uniquement : {filter}",
+  "selectOnlyCount": {
+    "one": "{count} calque",
+    "many": "{count} calques"
+  },
+  "selectOnlyClear": "Sélectionner de nouveau tous les calques"
 }

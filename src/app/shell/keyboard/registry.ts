@@ -381,7 +381,8 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       'selection.selectParent',
       'selection.duplicate',
       'selection.selectAll',
-      'selection.selectInverse'
+      'selection.selectInverse',
+      'selection.selectSimilar'
     ),
     {
       id: 'save',

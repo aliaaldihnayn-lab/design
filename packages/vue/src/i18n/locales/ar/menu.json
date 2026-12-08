@@ -51,6 +51,8 @@
   "checkUpdates": "التحقق من وجود تحديثات…",
   "moveToPage": "نقل إلى صفحة",
   "autoArrange": "ترتيب تلقائي",
+  "selectSame": "تحديد ما يطابق",
+  "selectOnly": "قصر التحديد على",
   "createInstance": "إنشاء نسخة",
   "hide": "إخفاء",
   "show": "إظهار",

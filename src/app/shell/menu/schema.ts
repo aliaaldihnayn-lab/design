@@ -1,5 +1,7 @@
 import type { EditorCommandId } from '@lawha/vue/editor/commands'
 
+import { SELECT_MENU_ITEMS } from '@/app/shell/menu/select-items'
+
 export type AppMenuTarget = 'all' | 'browser' | 'native'
 
 export type AppMenuIcon =
@@ -205,7 +207,8 @@ export const APP_MENU_SCHEMA = [
         id: 'selection.selectInverse',
         label: 'Select Inverse',
         command: 'selection.selectInverse'
-      }
+      },
+      ...SELECT_MENU_ITEMS
     ]
   },
   {

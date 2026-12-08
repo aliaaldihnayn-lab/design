@@ -26,6 +26,8 @@
   "language": "语言",
   "moveToPage": "移动到页面",
   "autoArrange": "自动排列",
+  "selectSame": "选择相同项",
+  "selectOnly": "仅选择",
   "createInstance": "创建实例",
   "hide": "隐藏",
   "show": "显示",

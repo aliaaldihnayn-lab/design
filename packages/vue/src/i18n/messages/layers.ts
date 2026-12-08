@@ -54,7 +54,10 @@ export const layersMessageDefaults = {
   stateInteractions: 'Has interactions',
   stateStories: 'Has user stories',
   stateComments: 'Has comments',
-  stateRecent: 'Edited recently'
+  stateRecent: 'Edited recently',
+  selectOnlyHint: params('Select only: {filter}'),
+  selectOnlyCount: count({ one: '{count} layer', many: '{count} layers' }),
+  selectOnlyClear: 'Select all layers again'
 } as const
 
 export const layersMessages = i18n('layers', layersMessageDefaults)

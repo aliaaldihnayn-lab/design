@@ -9,6 +9,25 @@ export type EditorCommandId =
   | 'selection.selectParent'
   | 'selection.selectNextSibling'
   | 'selection.selectPreviousSibling'
+  | 'selection.selectSimilar'
+  | 'selection.selectSameType'
+  | 'selection.selectSameFont'
+  | 'selection.selectSameFontFace'
+  | 'selection.selectSameFontSize'
+  | 'selection.selectSameFill'
+  | 'selection.selectSameStroke'
+  | 'selection.selectSameTextStyle'
+  | 'selection.selectSameEffectStyle'
+  | 'selection.selectSameComponent'
+  | 'selection.selectSameName'
+  | 'selection.selectSimilarInParent'
+  | 'selection.selectOnlyAll'
+  | 'selection.selectOnlySame'
+  | 'selection.selectOnlyText'
+  | 'selection.selectOnlyShapes'
+  | 'selection.selectOnlyImages'
+  | 'selection.selectOnlyFrames'
+  | 'selection.selectOnlyComponents'
   | 'selection.duplicate'
   | 'selection.delete'
   | 'selection.group'
@@ -67,6 +86,8 @@ export interface EditorCommand {
   id: EditorCommandId
   label: string
   enabled: ComputedRef<boolean>
+  /** Whether a setting the command toggles is on; such a command shows a check in menus. */
+  checked?: ComputedRef<boolean>
   run: () => void
 }
 

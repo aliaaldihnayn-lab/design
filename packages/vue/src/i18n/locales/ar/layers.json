@@ -57,5 +57,15 @@
   "stateInteractions": "لها تفاعلات",
   "stateStories": "لها قصص مستخدم",
   "stateComments": "لها تعليقات",
-  "stateRecent": "عُدّلت مؤخرًا"
+  "stateRecent": "عُدّلت مؤخرًا",
+  "selectOnlyHint": "التحديد مقصور على: {filter}",
+  "selectOnlyCount": {
+    "zero": "لا طبقات",
+    "one": "طبقة واحدة",
+    "two": "طبقتان",
+    "few": "{count} طبقات",
+    "many": "{count} طبقة",
+    "other": "{count} طبقة"
+  },
+  "selectOnlyClear": "العودة إلى تحديد كل الطبقات"
 }

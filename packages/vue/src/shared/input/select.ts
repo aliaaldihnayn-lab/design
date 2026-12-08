@@ -2,7 +2,12 @@ import { getNodeEditState, handleNodeEditDown } from '#vue/shared/input/vector'
 export { resolveHit } from '#vue/shared/input/select/hit'
 import { hitTestLabel, resolveHit, tinySelectionAt } from '#vue/shared/input/select/hit'
 export { updateHoverCursor } from '#vue/shared/input/select/hover'
-import { editedGradient, resolveEditorProfile, type Editor } from '@lawha/core'
+import {
+  editedGradient,
+  resolveEditorProfile,
+  type Editor,
+  type FilteredMarquee
+} from '@lawha/core'
 import type { SceneNode } from '@lawha/scene-graph'
 
 import { tryStartConnectorEndDrag } from '#vue/shared/input/connector/end'
@@ -31,12 +36,34 @@ export interface HitTestFns {
  * the open frame or section under the press. Without a drag it selects that section only when
  * nothing was selected; with a selection it only deselects, as in Figma.
  */
-function startMarquee(cx: number, cy: number, editor: Editor, setDrag: (d: DragState) => void) {
-  const selectsSection = editor.state.selectedIds.size === 0
+function startMarquee(
+  cx: number,
+  cy: number,
+  editor: Editor,
+  setDrag: (d: DragState) => void,
+  filtered: FilteredMarquee | null = null
+) {
+  const selectsSection = editor.state.selectedIds.size === 0 && !filtered
   editor.exitContainers()
   editor.clearSelection()
+  if (filtered) {
+    setDrag({ type: 'marquee', startX: cx, startY: cy, selectsSection, filtered })
+    return
+  }
   const container = editor.graph.hitTestOpenContainer(cx, cy, editor.state.currentPageId)
   setDrag({ type: 'marquee', startX: cx, startY: cy, containerId: container?.id, selectsSection })
+}
+
+/**
+ * The "select only" marquee a press starts: ⌥⇧ picks layers of the selection's kind, else the
+ * Select Only setting applies. It is read before the press clears the selection it takes as the
+ * template; none when every layer would do.
+ */
+function filteredMarqueeFor(e: MouseEvent, editor: Editor): FilteredMarquee | null {
+  if (e.altKey && e.shiftKey && editor.state.selectedIds.size > 0) {
+    return editor.prepareFilteredMarquee('same')
+  }
+  return editor.state.selectSimilar.only === 'all' ? null : editor.prepareFilteredMarquee()
 }
 
 /**
@@ -117,8 +144,17 @@ export function handleSelectDown(
   const deep = e.metaKey || e.ctrlKey
   const hit = tinySelectionAt(cx, cy, editor) ?? resolveHit(cx, cy, fns, deep)
   if (!hit) {
-    startMarquee(cx, cy, editor, setDrag)
+    startMarquee(cx, cy, editor, setDrag, filteredMarqueeFor(e, editor))
     return
+  }
+  // With Select Only on, a press on a layer it would skip, such as the card behind the text, starts
+  // the marquee there; a press on the selection still drags it, and one on a layer it picks selects it.
+  if (!editor.state.selectedIds.has(hit.id)) {
+    const filtered = filteredMarqueeFor(e, editor)
+    if (filtered && !filtered.has(hit.id)) {
+      startMarquee(cx, cy, editor, setDrag, filtered)
+      return
+    }
   }
 
   selectOnPress(hit, e.shiftKey, pressSelects(hit, cx, cy, editor, deep), editor)

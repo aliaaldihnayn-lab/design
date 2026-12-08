@@ -53,5 +53,11 @@
   "stateInteractions": "Mit Interaktionen",
   "stateStories": "Mit User Stories",
   "stateComments": "Mit Kommentaren",
-  "stateRecent": "Kürzlich bearbeitet"
+  "stateRecent": "Kürzlich bearbeitet",
+  "selectOnlyHint": "Nur auswählen: {filter}",
+  "selectOnlyCount": {
+    "one": "{count} Ebene",
+    "many": "{count} Ebenen"
+  },
+  "selectOnlyClear": "Wieder alle Ebenen auswählen"
 }

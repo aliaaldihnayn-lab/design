@@ -1,4 +1,4 @@
-import type { AttachModifiers, MovePlace, Tool } from '@lawha/core'
+import type { AttachModifiers, FilteredMarquee, MovePlace, Tool } from '@lawha/core'
 import type { HandlePosition } from '@lawha/core/geometry'
 import type {
   DerivedTextGlyph,
@@ -179,6 +179,11 @@ export interface DragMarquee {
   containerId?: string
   /** Whether a press without a drag selects the section it started in: only from no selection. */
   selectsSection: boolean
+  /**
+   * The layers a "select only" marquee may pick, at any depth, skipping whatever else the area
+   * overlaps; none for a marquee that picks every layer.
+   */
+  filtered?: FilteredMarquee
 }
 
 export interface DragRotate {

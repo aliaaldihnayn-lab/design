@@ -1,6 +1,7 @@
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, type ComputedRef } from 'vue'
 
 import { canMakeBooleanSourceNode, layersToOutline } from '@lawha/core/canvas'
+import { SIMILAR_CRITERIA, type SimilarCriterion } from '@lawha/core/layers/similar'
 
 import { useEditorEvent } from '#vue/editor/events/use'
 import { useSelectionState } from '#vue/editor/selection-state/use'
@@ -34,9 +35,18 @@ export function useSelectionCapabilities() {
       hasSelection.value && [...selectedIds.value].some((id) => editor.arrangeRefusal(id) === null)
   )
 
+  // Each Select Same criterion is on while some selected layer has what it compares.
+  const canSelectSame = Object.fromEntries(
+    SIMILAR_CRITERIA.map((criterion) => [
+      criterion,
+      useSceneComputed(() => hasSelection.value && editor.canSelectSimilar(criterion))
+    ])
+  ) as Record<SimilarCriterion, ComputedRef<boolean>>
+
   return {
     selectedIds,
     selectedNode,
+    canSelectSame,
     canCopy: computed(() => hasSelection.value),
     canCut: computed(() => hasSelection.value),
     canPaste: computed(() => true),

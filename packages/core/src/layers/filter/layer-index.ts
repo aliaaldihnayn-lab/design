@@ -141,7 +141,8 @@ export class LayerFilterIndex {
       pages: new Map(),
       nameError: null
     }
-    if (!isLayerFilterActive(filter)) return result
+    const where = options.where
+    if (!isLayerFilterActive(filter) && !where) return result
     const name = layerNameMatcher(filter.name, filter.regex)
     if (!name.ok) {
       result.nameError = name.error
@@ -189,15 +190,20 @@ export class LayerFilterIndex {
       }
       tests.push((visit, facts) => [...states].some((state) => has[state](visit, facts)))
     }
+    if (where) tests.push(({ node }, facts) => where(node, facts))
     const matches: Test = (visit, facts) => tests.every((check) => check(visit, facts))
 
     const path: string[] = []
-    this.walk((visit, facts) => {
-      if (!matches(visit, facts)) return
-      result.matches.push(visit.node.id)
-      result.pages.set(visit.node.id, visit.pageId)
-      for (const id of path) result.context.add(id)
-    }, path)
+    this.walk(
+      (visit, facts) => {
+        if (!matches(visit, facts)) return
+        result.matches.push(visit.node.id)
+        result.pages.set(visit.node.id, visit.pageId)
+        for (const id of path) result.context.add(id)
+      },
+      path,
+      { within: options.within, selectableOnly: options.selectableOnly ?? false }
+    )
     for (const id of result.matches) result.context.delete(id)
     return result
   }
@@ -254,7 +260,8 @@ export class LayerFilterIndex {
     return this.facetCache
   }
 
-  private factsOf(node: SceneNode): LayerFacts {
+  /** What the filter knows about a layer, read now or kept from before. */
+  factsOf(node: SceneNode): LayerFacts {
     const known = this.facts.get(node.id)
     if (known) return known
     const facts = readLayerFacts(this.graph, node)
@@ -262,14 +269,39 @@ export class LayerFilterIndex {
     return facts
   }
 
-  private roots(): Array<{ pageId: string }> {
-    if (this.scope === 'page') return [{ pageId: this.pageId }]
-    return this.graph.getPages().map((page) => ({ pageId: page.id }))
+  /** Where a walk starts: each page in scope, or one layer with what it inherits from above. */
+  private roots(within?: string): WalkRoot[] {
+    if (within !== undefined) {
+      const graph = this.graph
+      const node = graph.getNode(within)
+      if (!node) return []
+      let hidden = false
+      let locked = false
+      let pageId = node.id
+      for (let at: SceneNode | undefined = node; at;) {
+        if (at.type === 'CANVAS') {
+          pageId = at.id
+          break
+        }
+        hidden ||= !at.visible
+        locked ||= at.locked
+        at = at.parentId ? graph.getNode(at.parentId) : undefined
+      }
+      return [{ rootId: within, pageId, hidden, locked }]
+    }
+    const pageIds =
+      this.scope === 'page' ? [this.pageId] : this.graph.getPages().map((page) => page.id)
+    return pageIds.map((pageId) => ({ rootId: pageId, pageId, hidden: false, locked: false }))
   }
 
   /** Visits every layer in scope in the panel's order, with the ancestors on `path`. */
-  private walk(visit: (visit: Visit, facts: LayerFacts) => void, path: string[] = []): void {
+  private walk(
+    visit: (visit: Visit, facts: LayerFacts) => void,
+    path: string[] = [],
+    options: { within?: string; selectableOnly?: boolean } = {}
+  ): void {
     const graph = this.graph
+    const selectableOnly = options.selectableOnly ?? false
     const descend = (parent: SceneNode, pageId: string, hidden: boolean, locked: boolean) => {
       for (const childId of rowOrder(parent)) {
         const node = graph.getNode(childId)
@@ -280,6 +312,8 @@ export class LayerFilterIndex {
           hidden: hidden || !node.visible,
           locked: locked || node.locked
         }
+        // Nothing inside a hidden or locked layer can be selected, so the walk skips it whole.
+        if (selectableOnly && (entry.hidden || entry.locked)) continue
         visit(entry, this.factsOf(node))
         // A generated frame, such as a sticky note, is one layer, as the panel lists it.
         if (node.childIds.length === 0 || isGeneratedFrame(node)) continue
@@ -288,9 +322,10 @@ export class LayerFilterIndex {
         path.pop()
       }
     }
-    for (const { pageId } of this.roots()) {
-      const page = graph.getNode(pageId)
-      if (page) descend(page, pageId, false, false)
+    for (const root of this.roots(options.within)) {
+      const node = graph.getNode(root.rootId)
+      if (!node || (selectableOnly && (root.hidden || root.locked))) continue
+      descend(node, root.pageId, root.hidden, root.locked)
     }
   }
 
@@ -311,6 +346,13 @@ export class LayerFilterIndex {
     }
     return names
   }
+}
+
+interface WalkRoot {
+  rootId: string
+  pageId: string
+  hidden: boolean
+  locked: boolean
 }
 
 interface FaceCount {

@@ -25,6 +25,8 @@
   "toggleUI": "UIの切り替え",
   "moveToPage": "ページへ移動",
   "autoArrange": "自動配置",
+  "selectSame": "同じ属性で選択",
+  "selectOnly": "選択対象を限定",
   "createInstance": "インスタンスを作成",
   "hide": "非表示",
   "show": "表示",

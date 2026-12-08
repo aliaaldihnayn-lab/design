@@ -106,6 +106,7 @@ import {
   pageBounds,
   queryNodes,
   selectNodes,
+  selectSimilar,
   switchPage
 } from '#core/tools/read'
 import { createRoom, inviteToRoom, listRooms, setRoomAccess } from '#core/tools/rooms'
@@ -252,6 +253,7 @@ export const EXTENDED_TOOLS: ToolDef[] = [
   selectNodes,
   queryNodes,
   findLayers,
+  selectSimilar,
   getComponents,
   listLibraries,
   insertLibraryComponent,
