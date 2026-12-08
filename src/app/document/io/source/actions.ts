@@ -146,10 +146,8 @@ export function createDocumentSourceActions({
       setInPlaceConfirmed,
       stopWatchingFile,
       confirmInPlace,
-      chooseSaveAs:
-        chooseSaveAs &&
-        ((reason) =>
-          chooseSaveAs(reason === 'no-file' && unwritableSource ? 'unwritable' : reason)),
+      chooseSaveAs,
+      isUnwritableSource: () => unwritableSource,
       getFilePath,
       setFilePath,
       getFileHandle,

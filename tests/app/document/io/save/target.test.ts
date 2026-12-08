@@ -154,15 +154,39 @@ describe('where Save writes', () => {
     expect(denied.writes).toEqual([])
   })
 
-  test('a document with no file opens Save As, and automation never does', async () => {
-    const { actions, chooseSaveAs } = harness()
-    await actions.saveFigFile()
-    expect(chooseSaveAs).toHaveBeenCalledWith('no-file')
-
-    const automated = harness()
+  test('a document from a format Lawha only reads opens Save As, and automation never does', async () => {
+    const source = createDocumentSourceState()
+    const chooseSaveAs = vi.fn(async () => true)
+    const actions = createSaveActions({
+      ...source,
+      state: { ...createDefaultEditorState('page'), documentName: 'Flow' },
+      version: () => 1,
+      buildFile: () => new Uint8Array([1]),
+      startWatchingFile: vi.fn(),
+      stopWatchingFile: vi.fn(),
+      chooseSaveAs,
+      isUnwritableSource: () => true
+    })
     vi.spyOn(capability, 'supportsFileSystemAccess').mockReturnValue(true)
     vi.spyOn(saveTargets, 'chooseBrowserSaveHandle').mockResolvedValue(null)
-    await automated.actions.saveFigFile({ interactive: false })
-    expect(automated.chooseSaveAs).not.toHaveBeenCalled()
+
+    await actions.saveFigFile()
+    expect(chooseSaveAs).toHaveBeenCalledWith('unwritable')
+    chooseSaveAs.mockClear()
+    await actions.saveFigFile({ interactive: false })
+    expect(chooseSaveAs).not.toHaveBeenCalled()
+  })
+
+  test('a new document saves as .fig where the person picks', async () => {
+    const { actions, chooseSaveAs, source } = harness()
+    const fig = fileHandle('Poster.fig')
+    vi.spyOn(capability, 'supportsFileSystemAccess').mockReturnValue(true)
+    const picker = vi.spyOn(saveTargets, 'chooseBrowserSaveHandle').mockResolvedValue(fig.handle)
+
+    expect(await actions.saveFigFile()).toBe(true)
+    expect(chooseSaveAs).not.toHaveBeenCalled()
+    expect(picker.mock.calls[0]?.[0].id).toBe('fig')
+    expect(source.getFileHandle()).toBe(fig.handle)
+    expect(fig.writes.map(text)).toEqual(['fig'])
   })
 })

@@ -29,7 +29,7 @@ type SaveDocumentState = EditorState & { documentName: string }
 export type InPlaceChoice = 'save' | 'save-with-copy' | 'cancel'
 
 /** Why Save asks where to save instead of writing. */
-export type SaveAsReason = 'menu' | 'no-file' | 'unwritable' | 'permission'
+export type SaveAsReason = 'menu' | 'unwritable' | 'permission'
 
 type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   state: SaveDocumentState
@@ -45,6 +45,8 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   confirmInPlace?: (format: SaveFormat, fileName: string) => Promise<InPlaceChoice>
   /** Asks where and in which format to save, as Save As does; false when nothing was saved. */
   chooseSaveAs?: (reason: SaveAsReason) => Promise<boolean>
+  /** Whether the document came from a file in a format Lawha reads but does not write back. */
+  isUnwritableSource?: () => boolean
 }
 
 /** A file's name from its path or handle, which the title shows for a file not in `.fig`. */
@@ -77,7 +79,8 @@ export function createSaveActions({
   onWriteSuccess,
   onDownloadSuccess,
   confirmInPlace,
-  chooseSaveAs
+  chooseSaveAs,
+  isUnwritableSource = () => false
 }: SaveActionsOptions) {
   const writeFile = createDocumentWriter({
     state,
@@ -163,8 +166,8 @@ export function createSaveActions({
   }
 
   /**
-   * Save: to the file the document came from or was saved to, in its format. Automation saves
-   * with `interactive` off, which asks nothing and never opens Save As.
+   * Save: to the file the document came from or was saved to, in its format; a new document asks
+   * where to save its `.fig`. Automation saves with `interactive` off, which asks nothing.
    */
   async function saveFigFile({
     interactive = true
@@ -179,11 +182,9 @@ export function createSaveActions({
       await onDownloadSuccess?.(version)
       return true
     }
-    if (chooseSaveAs && interactive) return chooseSaveAs('no-file')
-    return saveAs(
-      figFormat(),
-      documentFileName(state.documentName || 'Untitled', state.documentKind)
-    )
+    // A file Lawha cannot write back to says so in Save As; a new document saves as `.fig`.
+    if (chooseSaveAs && interactive && isUnwritableSource()) return chooseSaveAs('unwritable')
+    return saveFigFileAs()
   }
 
   /** Makes `format` where Save writes from now on, at the file `path` or `handle` names. */
