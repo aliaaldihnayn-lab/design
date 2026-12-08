@@ -14,7 +14,7 @@ function body(chunks: string[]): LineSource {
   return {
     setEncoding: () => undefined,
     on(event: 'data' | 'end' | 'error', listener: (value: never) => void) {
-      if (event === 'data') data.push(listener)
+      if (event === 'data') data.push(listener as (chunk: string) => void)
       else if (event === 'end') end.push(listener as () => void)
       return undefined
     }

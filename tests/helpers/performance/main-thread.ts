@@ -31,7 +31,13 @@ export async function watchMainThread(
         delays.push(entry.processingStart - entry.startTime)
       }
     })
-    inputs.observe({ type: 'event', durationThreshold: 16, buffered: false })
+    // `durationThreshold` is in the Event Timing spec but not yet in TypeScript's DOM types.
+    const init: PerformanceObserverInit & { durationThreshold: number } = {
+      type: 'event',
+      durationThreshold: 16,
+      buffered: false
+    }
+    inputs.observe(init)
     return {
       read: () => ({
         longestTaskMs: Math.round(Math.max(0, ...longTasks)),

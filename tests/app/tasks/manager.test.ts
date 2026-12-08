@@ -28,7 +28,8 @@ describe('createTaskManager', () => {
 
   test('progress reported after the task ended is ignored', async () => {
     const tasks = createTaskManager(clock())
-    let late: ((fraction: number) => void) | null = null
+    // Assigned inside the task, so its type must not narrow to null here.
+    let late = null as ((fraction: number) => void) | null
     await tasks.run({ title: 'Export' }, async (handle) => {
       late = (fraction) => handle.report({ fraction, step: 'late' })
     })
