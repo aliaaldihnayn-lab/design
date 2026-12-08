@@ -61,6 +61,7 @@
     }
   },
   "include": [
+    "api/**/*.ts",
     "src/**/*.ts",
     "src/**/*.vue",
     "packages/core/src/global.d.ts",
