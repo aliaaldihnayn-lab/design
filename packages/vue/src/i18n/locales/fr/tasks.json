@@ -31,6 +31,7 @@
   "stepDrawing": "Dessin",
   "stepWriting": "Écriture du fichier",
   "stepTracing": "Vectorisation de l’image",
+  "stepRemovingBackground": "Suppression de l’arrière-plan",
   "tool": "Exécution de {name}",
   "buildDesignSystem": "Créer le design system",
   "openDocument": "Ouvrir {name}",

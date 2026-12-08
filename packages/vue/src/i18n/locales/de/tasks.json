@@ -31,6 +31,7 @@
   "stepDrawing": "Wird gezeichnet",
   "stepWriting": "Datei wird geschrieben",
   "stepTracing": "Bild wird nachgezeichnet",
+  "stepRemovingBackground": "Hintergrund wird entfernt",
   "tool": "{name} wird ausgeführt",
   "buildDesignSystem": "Designsystem erstellen",
   "openDocument": "{name} öffnen",

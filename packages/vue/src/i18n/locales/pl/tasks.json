@@ -31,6 +31,7 @@
   "stepDrawing": "Rysowanie",
   "stepWriting": "Zapisywanie pliku",
   "stepTracing": "Obrysowywanie obrazu",
+  "stepRemovingBackground": "Usuwanie tła",
   "tool": "Uruchamianie: {name}",
   "buildDesignSystem": "Zbuduj system projektowy",
   "openDocument": "Otwórz: {name}",

@@ -31,6 +31,7 @@
   "stepDrawing": "Отрисовка",
   "stepWriting": "Запись файла",
   "stepTracing": "Трассировка изображения",
+  "stepRemovingBackground": "Удаление фона",
   "tool": "Выполняется {name}",
   "buildDesignSystem": "Создать дизайн-систему",
   "openDocument": "Открыть {name}",

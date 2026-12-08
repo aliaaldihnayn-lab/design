@@ -31,6 +31,7 @@
   "stepDrawing": "正在绘制",
   "stepWriting": "正在写入文件",
   "stepTracing": "正在描摹图像",
+  "stepRemovingBackground": "正在移除背景",
   "tool": "正在运行{name}",
   "buildDesignSystem": "构建设计系统",
   "openDocument": "打开{name}",

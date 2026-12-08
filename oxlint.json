@@ -642,6 +642,8 @@
         "packages/core/src/vector/vectorize/trace/off-thread.ts",
         "packages/core/src/vector/vectorize/trace/worker.ts",
         "src/app/code/sandbox/frame.ts",
+        "src/app/editor/remove-background/model.ts",
+        "src/app/editor/remove-background/worker.ts",
         "src/app/code/sandbox/worker/index.ts"
       ],
       "rules": {

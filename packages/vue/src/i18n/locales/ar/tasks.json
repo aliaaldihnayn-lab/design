@@ -31,6 +31,7 @@
   "stepDrawing": "الرسم",
   "stepWriting": "كتابة الملف",
   "stepTracing": "تتبّع الصورة",
+  "stepRemovingBackground": "إزالة الخلفية",
   "tool": "تشغيل {name}",
   "buildDesignSystem": "بناء نظام التصميم",
   "openDocument": "فتح {name}",
