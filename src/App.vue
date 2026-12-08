@@ -27,6 +27,7 @@ import LibraryUpdateReviewDialog from '@/components/libraries/review/LibraryUpda
 import PluginWindow from '@/components/plugins/PluginWindow.vue'
 import PrototypePlayer from '@/components/prototype/PrototypePlayer.vue'
 import RecoveryDialog from '@/components/recovery/RecoveryDialog.vue'
+import SaveAsHost from '@/components/save-as/SaveAsHost.vue'
 import SaveToHost from '@/components/save-to/SaveToHost.vue'
 import AISetupDialog from '@/components/settings/ai-setup/AISetupDialog.vue'
 import SettingsDialog from '@/components/settings/SettingsDialog.vue'
@@ -78,6 +79,7 @@ onMounted(() => {
         <SettingsDialog />
         <AISetupDialog />
         <SaveToHost />
+        <SaveAsHost />
         <CloudHosts />
         <RecoveryDialog />
         <UnsavedChangesDialog />

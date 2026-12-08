@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'bun:test'
 import { createDefaultEditorState } from '@lawha/core'
 
 import * as browserIO from '@/app/document/io/browser'
+import * as capability from '@/app/document/io/capability'
 import { createSaveActions } from '@/app/document/io/save/actions'
 import * as saveTargets from '@/app/document/io/save/targets'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
@@ -29,7 +30,12 @@ function createSaveHarness(handle: FileSystemFileHandle) {
   const actions = createSaveActions({
     state,
     version: () => 1,
-    buildFigFile: () => new Uint8Array([1, 2, 3]),
+    buildFile: () => new Uint8Array([1, 2, 3]),
+    getSaveFormat: () => 'fig',
+    setSaveFormat: vi.fn(),
+    isInPlaceConfirmed: () => false,
+    setInPlaceConfirmed: vi.fn(),
+    stopWatchingFile: vi.fn(),
     getFilePath: () => null,
     setFilePath: vi.fn(),
     getFileHandle: () => handle,
@@ -93,7 +99,8 @@ describe('saved document identity', () => {
         throw new DOMException('Not allowed in this context', 'NotAllowedError')
       })
     })
-    vi.spyOn(saveTargets, 'chooseBrowserFigSaveHandle').mockResolvedValue(refused)
+    vi.spyOn(capability, 'supportsFileSystemAccess').mockReturnValue(true)
+    vi.spyOn(saveTargets, 'chooseBrowserSaveHandle').mockResolvedValue(refused)
     const download = vi.spyOn(browserIO, 'downloadBlob').mockReturnValue(undefined)
     const { actions, setSourceIdentity } = createSaveHarness(refused)
 

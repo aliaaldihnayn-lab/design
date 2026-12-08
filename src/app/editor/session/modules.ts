@@ -62,7 +62,7 @@ export function createEditorStoreModules(
   const flash = createFlashActions(editor, state)
   const pen = createPenActions(editor, state)
   const vectorEdit = createVectorEditActions(editor, state)
-  const documentIO = createDocumentIOActions(editor, state, viewportSize, preparationController)
+  const documentIO = createDocumentIOActions(editor, state, viewportSize, preparationController, io)
   const documentExport = createDocumentExportActions(editor, state, io, documentIO.downloadBlob)
   const mobileClipboard = createMobileClipboardActions(editor)
   const profiler = createProfilerActions(editor)
@@ -103,6 +103,12 @@ export function createEditorStoreModules(
     adoptChanges: documentIO.adoptChanges,
     saveFigFile: documentIO.saveFigFile,
     saveFigFileAs: documentIO.saveFigFileAs,
+    /** Saves as a file in any format Lawha writes; see `listSaveFormats`. */
+    saveDocumentAs: documentIO.saveDocumentAs,
+    /** Save As with a choice of every format, as the File menu opens it. */
+    openSaveAsDialog: documentIO.openSaveAsDialog,
+    /** The format Save writes the document's file in. */
+    getSaveFormat: documentIO.getSaveFormat,
     getDocumentFilePath: documentIO.getDocumentFilePath,
     hasWritableSource: documentIO.hasWritableSource,
     getSourceIdentity: documentIO.getSourceIdentity,
@@ -115,6 +121,8 @@ export function createEditorStoreModules(
     setStorageDocumentSource: documentIO.setStorageDocumentSource,
     setPlannedFilePath: documentIO.setPlannedFilePath,
     saveFigFileToPath: documentIO.saveFigFileToPath,
+    saveDocumentToPath: documentIO.saveDocumentToPath,
+    renderDocumentFile: documentIO.renderDocumentFile,
     saveFigFileCopy: documentIO.saveFigFileCopy,
     saveFigFileToStorage: documentIO.saveFigFileToStorage,
     startWatchingCurrentFile: documentIO.startWatchingCurrentFile,

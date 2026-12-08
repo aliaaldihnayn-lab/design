@@ -1,6 +1,9 @@
+import { writeFile as tauriWrite } from '@tauri-apps/plugin-fs'
 import { createEventHook } from '@vueuse/core'
+import { basename } from 'pathe'
 
 import type { Editor, EditorState } from '@lawha/core'
+import type { IORegistry } from '@lawha/core/io'
 import { exportFigFile } from '@lawha/core/io/formats/fig'
 import { yieldToEventLoop } from '@lawha/core/tasks'
 
@@ -10,14 +13,19 @@ import {
   documentFileName,
   documentNameFromFigPath,
   downloadNameFromPath,
-  figDownloadName,
   isFigArchiveName
 } from '@/app/document/io/names'
-import { createSaveActions } from '@/app/document/io/save/actions'
+import {
+  createSaveActions,
+  type InPlaceChoice,
+  type SaveAsReason
+} from '@/app/document/io/save/actions'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
 import { createDocumentRecovery } from '@/app/document/recovery'
 import { recoveryEnabled } from '@/app/document/recovery/preferences'
+import { saveFormatForSource, type SaveFormat } from '@/app/document/save-as/formats'
+import { renderDocumentFile } from '@/app/document/save-as/render'
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations/storage/types'
 import { cacheRecentFileCover } from '@/app/recent-files'
@@ -34,7 +42,12 @@ export { createDocumentSourceState }
 
 type DocumentSourceOptions = DocumentSourceAccess & {
   editor: Editor
+  io: IORegistry
   state: DocumentSourceState
+  /** Asks before the first save in place that loses content. */
+  confirmInPlace?: (format: SaveFormat, fileName: string) => Promise<InPlaceChoice>
+  /** Asks where and in which format to save. */
+  chooseSaveAs?: (reason: SaveAsReason) => Promise<boolean>
   stopWatchingFile: () => void
   startWatchingFile: () => Promise<void>
   getRenderer: () => Editor['renderer']
@@ -42,7 +55,10 @@ type DocumentSourceOptions = DocumentSourceAccess & {
 
 export function createDocumentSourceActions({
   editor,
+  io,
   state,
+  confirmInPlace,
+  chooseSaveAs,
   stopWatchingFile,
   startWatchingFile,
   getFileHandle,
@@ -53,6 +69,10 @@ export function createDocumentSourceActions({
   setDownloadName,
   getStorageBinding,
   setStorageBinding,
+  getSaveFormat,
+  setSaveFormat,
+  isInPlaceConfirmed,
+  setInPlaceConfirmed,
   hasWritableSource,
   setSourceIdentity,
   getSavedVersion,
@@ -111,40 +131,57 @@ export function createDocumentSourceActions({
     hasWritableSource
   })
 
-  const { saveFigFile, saveFigFileAs, writeFile } = createSaveActions({
-    state,
-    version: changes.capture,
-    buildFigFile,
-    getFilePath,
-    setFilePath,
-    getFileHandle,
-    setFileHandle,
-    getDownloadName,
-    setDownloadName,
-    getStorageBinding,
-    setStorageBinding,
-    hasWritableSource,
-    setSourceIdentity,
-    setSavedVersion,
-    setLastWriteTime,
-    startWatchingFile: () => {
-      void startWatchingFile()
-    },
-    onWriteSuccess: (version) => {
-      recacheRecentCover(version)
-      return recovery.markProtectedVersion(version)
-    },
-    onDownloadSuccess: (version) => recovery.markProtectedVersion(version)
-  })
+  /** Whether the document came from a file in a format Lawha reads but cannot write. */
+  let unwritableSource = false
+
+  async function buildFile(format: SaveFormat): Promise<Uint8Array> {
+    return (await renderDocumentFile(editor, io, format, buildFigFile)).bytes
+  }
+
+  const { saveFigFile, saveFigFileAs, openSaveAsDialog, saveAs, writeFile, currentFormat } =
+    createSaveActions({
+      state,
+      version: changes.capture,
+      buildFile,
+      getSaveFormat,
+      setSaveFormat,
+      isInPlaceConfirmed,
+      setInPlaceConfirmed,
+      stopWatchingFile,
+      confirmInPlace,
+      chooseSaveAs,
+      isUnwritableSource: () => unwritableSource,
+      getFilePath,
+      setFilePath,
+      getFileHandle,
+      setFileHandle,
+      getDownloadName,
+      setDownloadName,
+      getStorageBinding,
+      setStorageBinding,
+      hasWritableSource,
+      setSourceIdentity,
+      setSavedVersion,
+      setLastWriteTime,
+      startWatchingFile: () => {
+        void startWatchingFile()
+      },
+      onWriteSuccess: (version) => {
+        recacheRecentCover(version)
+        return recovery.markProtectedVersion(version)
+      },
+      onDownloadSuccess: (version) => recovery.markProtectedVersion(version)
+    })
 
   const autosave = createAutosave({
     state,
     version: changes.capture,
     getSavedVersion,
-    hasWritableSource,
+    // Autosave never writes a format that loses content: only Save does, after asking.
+    hasWritableSource: () => hasWritableSource() && currentFormat().losses.length === 0,
     saveCurrentDocument: async (version) => {
       const revision = changes.capture()
-      const data = await buildFigFile()
+      const data = await buildFile(currentFormat())
       if (await writeFile(data, version)) changes.markSaved(revision)
     }
   })
@@ -175,9 +212,16 @@ export function createDocumentSourceActions({
     stopWatchingFile()
     setStorageBinding(null)
     const isFig = sourceFormat === 'fig'
-    setFileHandle(isFig ? (handle ?? null) : null)
-    setFilePath(isFig ? (path ?? null) : null)
-    setDownloadName(figDownloadName(fileName, sourceFormat))
+    // A file Lawha can write is saved back to as it is, in its own format; one it only reads
+    // has nowhere to save until Save As gives it one.
+    const format = saveFormatForSource(sourceFormat, state.documentKind)
+    setSaveFormat(format?.id ?? 'fig')
+    unwritableSource = !format
+    setInPlaceConfirmed(false)
+    setFileHandle(format ? (handle ?? null) : null)
+    setFilePath(format ? (path ?? null) : null)
+    setDownloadName(format ? fileName : null)
+    if (format && !isFig) state.documentName = fileName
     setSourceIdentity({ handle: handle ?? null, path: path ?? null })
     markDocumentSaved()
     void recovery.markProtectedVersion(changes.capture())
@@ -189,6 +233,7 @@ export function createDocumentSourceActions({
 
   function setStorageDocumentSource(binding: StorageDocumentBinding, documentName: string) {
     stopWatchingFile()
+    setSaveFormat('fig')
     setFileHandle(null)
     setFilePath(null)
     setDownloadName(documentFileName(documentName, state.documentKind))
@@ -202,6 +247,7 @@ export function createDocumentSourceActions({
 
   function setPlannedFilePath(path: string) {
     stopWatchingFile()
+    setSaveFormat('fig')
     setStorageBinding(null)
     setFileHandle(null)
     setFilePath(path)
@@ -224,19 +270,21 @@ export function createDocumentSourceActions({
       fileHandle: getFileHandle(),
       storageBinding: getStorageBinding(),
       downloadName: getDownloadName(),
-      documentName: state.documentName
+      documentName: state.documentName,
+      saveFormat: getSaveFormat()
     }
     const restore = () => {
       setStorageBinding(previous.storageBinding)
       setFileHandle(previous.fileHandle)
       setFilePath(previous.filePath)
       setDownloadName(previous.downloadName)
+      setSaveFormat(previous.saveFormat)
       state.documentName = previous.documentName
       if (previous.filePath || previous.fileHandle) void startWatchingFile()
     }
     planTarget()
     try {
-      const saved = await saveAndTrack(saveFigFile)
+      const saved = await saveAndTrack(() => saveFigFile({ interactive: false }))
       if (!saved) restore()
       return saved
     } catch (error) {
@@ -245,6 +293,26 @@ export function createDocumentSourceActions({
     } finally {
       retargeting = false
     }
+  }
+
+  /**
+   * Saves the document at `path` in `format` without asking, as automation does: a format that
+   * opens again as the document becomes where it saves, any other writes a copy.
+   */
+  async function saveDocumentToPath(format: SaveFormat, path: string): Promise<boolean> {
+    if (!isTauri()) return false
+    if (!format.editable) {
+      await tauriWrite(path, await buildFile(format))
+      return true
+    }
+    const saved = await saveToNewTarget(() => {
+      setPlannedFilePath(path)
+      setSaveFormat(format.id)
+      setInPlaceConfirmed(true)
+      if (format.id !== 'fig') state.documentName = basename(path)
+    })
+    if (saved && format.id === 'fig') void startWatchingFile()
+    return saved
   }
 
   async function saveFigFileToPath(path: string): Promise<boolean> {
@@ -273,6 +341,7 @@ export function createDocumentSourceActions({
       setFileHandle(null)
       setFilePath(null)
       setDownloadName(documentFileName(state.documentName, state.documentKind))
+      setSaveFormat('fig')
       setStorageBinding({ ...storageLocationOf(location), documentId: createCanvasId() })
     })
     if (saved) {
@@ -300,13 +369,23 @@ export function createDocumentSourceActions({
     setStorageDocumentSource,
     setPlannedFilePath,
     saveFigFileToPath,
+    saveDocumentToPath,
+    /** The document as a file in `format`, for automation that writes it somewhere itself. */
+    renderDocumentFile: (format: SaveFormat) => buildFile(format),
     saveFigFileCopy: (write: (data: Uint8Array) => Promise<void>) =>
       saveAndTrack(() => saveFigFileCopy(write)),
     saveFigFileToStorage,
     startWatchingCurrentFile,
     disposeDocumentIO,
-    saveFigFile: () => saveAndTrack(saveFigFile),
+    saveFigFile: (options?: { interactive?: boolean }) => saveAndTrack(() => saveFigFile(options)),
     saveFigFileAs: () => saveAndTrack(saveFigFileAs),
+    /** Save As with every format Lawha writes, as the menu and Shift+Mod+S open it. */
+    openSaveAsDialog: () => openSaveAsDialog(),
+    /** Saves as `fileName` in `format`; a format that keeps the document becomes where it saves. */
+    saveDocumentAs: (format: SaveFormat, fileName: string) =>
+      format.editable ? saveAndTrack(() => saveAs(format, fileName)) : saveAs(format, fileName),
+    /** The format Save writes in now. */
+    getSaveFormat: () => currentFormat(),
     hasUnsavedChanges: changes.hasUnsavedChanges,
     markDocumentSaved,
     markDocumentChanged: changes.markChanged,

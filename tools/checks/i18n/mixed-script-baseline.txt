@@ -169,6 +169,8 @@ ja:files.clipboardImagesFetchFailed
 ja:files.importFailed
 ja:files.importHTMLCSS
 ja:files.importHTMLCSSDescription
+ja:files.lossCmyk
+ja:files.lossIllustrator
 ja:files.mermaidPasteFailed
 ja:fonts.downloadFallbackPacksDescription
 ja:fonts.unsupportedFormat
@@ -394,6 +396,8 @@ zh-cn:files.clipboardImagesFetchFailed
 zh-cn:files.importFailed
 zh-cn:files.importHTMLCSS
 zh-cn:files.importHTMLCSSDescription
+zh-cn:files.lossCmyk
+zh-cn:files.lossIllustrator
 zh-cn:files.mermaidPasteFailed
 zh-cn:fonts.downloadFallbackPacksDescription
 zh-cn:fonts.unsupportedFormat
@@ -625,6 +629,9 @@ zh-cn:menu.aboutLawha
 zh-cn:menu.quitLawha
 zh-cn:menu.hideLawha
 ja:files.preparationDecoding
+ja:files.saveAsKeepFig
+ja:files.saveAsUnwritable
+ja:files.saveInPlaceKeepFig
 ja:print.productBusinessCardGulf
 ja:print.productBusinessCardEu
 ja:print.productFlyerA6
@@ -645,6 +652,9 @@ ja:print.productRollup85x200
 ja:prototype.duration
 ja:prototype.delay
 zh-cn:files.preparationDecoding
+zh-cn:files.saveAsKeepFig
+zh-cn:files.saveAsUnwritable
+zh-cn:files.saveInPlaceKeepFig
 zh-cn:print.productFlyerA6
 zh-cn:print.productFlyerA5
 zh-cn:print.productFlyerA4

@@ -1,5 +1,6 @@
 import type { Editor, EditorState } from '@lawha/core'
 import { prefetchFigmaSchema } from '@lawha/core/clipboard'
+import type { IORegistry } from '@lawha/core/io'
 
 import { createDocumentViewportActions, downloadBlob } from '@/app/document/io/browser'
 import { createDOMOpenActions } from '@/app/document/io/dom'
@@ -10,6 +11,7 @@ import {
 } from '@/app/document/io/source/actions'
 import type { ViewportSize } from '@/app/document/io/types'
 import { createFileWatcher } from '@/app/document/io/watch/watcher'
+import { askInPlaceSave, openSaveAs } from '@/app/document/save-as/session'
 import type { EditorPreparationController } from '@/app/editor/preparation/controller'
 
 type DocumentIOState = EditorState & {
@@ -22,7 +24,8 @@ export function createDocumentIOActions(
   editor: Editor,
   state: DocumentIOState,
   viewportSize: ViewportSize,
-  preparationController: EditorPreparationController
+  preparationController: EditorPreparationController,
+  io: IORegistry
 ) {
   const sourceState = createDocumentSourceState()
 
@@ -48,7 +51,20 @@ export function createDocumentIOActions(
     createDocumentViewportActions(editor, viewportSize)
   const sourceActions = createDocumentSourceActions({
     editor,
+    io,
     state,
+    confirmInPlace: askInPlaceSave,
+    chooseSaveAs: (reason) =>
+      openSaveAs(
+        {
+          state,
+          saveDocumentAs: sourceActions.saveDocumentAs,
+          getSaveFormat: sourceActions.getSaveFormat,
+          getDocumentFilePath: sourceState.getFilePath,
+          hasWritableSource: sourceState.hasWritableSource
+        },
+        reason
+      ),
     stopWatchingFile,
     startWatchingFile,
     getRenderer: () => editor.renderer,
@@ -88,6 +104,8 @@ export function createDocumentIOActions(
     setStorageDocumentSource: sourceActions.setStorageDocumentSource,
     setPlannedFilePath: sourceActions.setPlannedFilePath,
     saveFigFileToPath: sourceActions.saveFigFileToPath,
+    saveDocumentToPath: sourceActions.saveDocumentToPath,
+    renderDocumentFile: sourceActions.renderDocumentFile,
     saveFigFileCopy: sourceActions.saveFigFileCopy,
     saveFigFileToStorage: sourceActions.saveFigFileToStorage,
     startWatchingCurrentFile: sourceActions.startWatchingCurrentFile,
@@ -100,6 +118,9 @@ export function createDocumentIOActions(
     markDocumentChanged: sourceActions.markDocumentChanged,
     adoptChanges: sourceActions.adoptChanges,
     saveFigFile: sourceActions.saveFigFile,
-    saveFigFileAs: sourceActions.saveFigFileAs
+    saveFigFileAs: sourceActions.saveFigFileAs,
+    saveDocumentAs: sourceActions.saveDocumentAs,
+    openSaveAsDialog: sourceActions.openSaveAsDialog,
+    getSaveFormat: sourceActions.getSaveFormat
   }
 }

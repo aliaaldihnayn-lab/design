@@ -654,6 +654,36 @@ describe('MCP server with mcpRoot', () => {
     })
   })
 
+  test('save_document_as sends the format and a path inside mcpRoot', async () => {
+    await withMCPRootServer(TEST_MCP_ROOT, async (client, browser) => {
+      browser.results.set('save_document_as', { ok: true, result: { saved: true, format: 'pen' } })
+      const savePath = join(TEST_MCP_ROOT, 'poster.pen')
+      const result = await client.callTool({
+        name: 'save_document_as',
+        arguments: { path: savePath, format: 'pen' }
+      })
+
+      expect(result.isError).not.toBe(true)
+      const request = browser.requests.find((item) => item.command === 'save_document_as')
+      expect(request?.args).toMatchObject({ format: 'pen' })
+      expect(String((request?.args as { path?: unknown } | undefined)?.path)).toEndWith(
+        'poster.pen'
+      )
+    })
+  })
+
+  test('save_document_as rejects paths outside mcpRoot', async () => {
+    await withMCPRootServer(TEST_MCP_ROOT, async (client, browser) => {
+      const result = await client.callTool({
+        name: 'save_document_as',
+        arguments: { path: join(join(TEST_MCP_ROOT, '..'), 'outside.psd'), format: 'psd' }
+      })
+
+      expect(result.isError).toBe(true)
+      expect(browser.requests.some((item) => item.command === 'save_document_as')).toBe(false)
+    })
+  })
+
   test('does not register open_file when mcpRoot is null', async () => {
     await withMCPRootServer(null, async (client) => {
       const { tools } = await client.listTools()
@@ -661,6 +691,7 @@ describe('MCP server with mcpRoot', () => {
       expect(names).not.toContain('open_file')
       expect(names).not.toContain('list_recent_files')
       expect(names).not.toContain('new_document')
+      expect(names).not.toContain('save_document_as')
     })
   })
 })

@@ -1,4 +1,5 @@
 import { groupBy } from 'es-toolkit'
+import { fromUint8Array } from 'js-base64'
 import { filename } from 'pathe/utils'
 
 import { selectionToJSX } from '@lawha/design-jsx'
@@ -9,9 +10,11 @@ import {
   parsePenDocument,
   penAssets,
   type PenIconRequest,
-  type PenIconSource
+  type PenIconSource,
+  writePenDocument
 } from '@lawha/pen'
 import type { DocumentKind, SceneGraph } from '@lawha/scene-graph'
+import { imageMimeType } from '@lawha/scene-graph/images'
 
 import { defaultIcons, drawIcon, type IconData, type IconProvider } from '#core/icons'
 import { layoutAuthoredNodes } from '#core/layout'
@@ -261,6 +264,30 @@ async function loadPenIcons(
   }
 }
 
+function isPenWriteRequest(options: unknown): options is { pageId?: string } {
+  return typeof options === 'object' && options !== null && 'pageId' in options
+}
+
+/** A `.pen` document of one page, its images as data URLs, as pen.dev keeps them inline. */
+function writePen(graph: SceneGraph, pageId?: string): ExportResult {
+  const { json, losses } = writePenDocument(graph, {
+    pageId,
+    imageURL: (_hash, bytes) => `data:${imageMimeType(bytes)};base64,${fromUint8Array(bytes)}`
+  })
+  return {
+    format: 'pen',
+    mimeType: 'application/json',
+    extension: 'pen',
+    data: json,
+    encoding: 'utf8',
+    warnings: losses.map((loss) => ({
+      code: `pen-${loss.code}`,
+      subject: String(loss.count),
+      message: `The .pen file leaves out ${loss.count} ${loss.code}`
+    }))
+  }
+}
+
 export const penFormat: IOFormatAdapter<'pen'> = {
   id: 'pen',
   label: 'Pencil Document',
@@ -269,11 +296,24 @@ export const penFormat: IOFormatAdapter<'pen'> = {
   extensions: ['pen'],
   mimeTypes: ['application/json', 'text/plain'],
   support: {
-    readDocument: true
+    readDocument: true,
+    writeDocument: true,
+    exportDocument: true
   },
   laysOutOnRead: true,
   matchesFile(fileName, mimeType) {
     return lowerExt(fileName) === 'pen' || mimeType === 'application/json'
+  },
+  async writeDocument(graph, options) {
+    return writePen(graph, isPenWriteRequest(options) ? options.pageId : undefined)
+  },
+  async exportContent(request) {
+    if (request.target.scope !== 'document' && request.target.scope !== 'page')
+      throw new Error('A .pen document holds whole pages')
+    return writePen(
+      request.graph,
+      request.target.scope === 'page' ? request.target.pageId : undefined
+    )
   },
   async readDocument(input, context) {
     const doc = parsePenDocument(new TextDecoder().decode(input.data))
@@ -710,13 +750,16 @@ export const psdFormat: IOFormatAdapter<'psd'> = {
     const rootId = ensureSingleNode(request.target)
     if (!rootId) throw new Error('Select one frame to export as Photoshop')
     const { writePSDDocument } = await import('./formats/psd')
+    // The writer renders each layer at full opacity in turn, so it works on a copy: the document
+    // itself must not change, nor count as edited, because it was exported.
+    const { graph } = extractExportGraph(request.graph, { scope: 'selection', nodeIds: [rootId] })
     const data = await writePSDDocument({
-      graph: request.graph,
+      graph,
       rootId,
       canvasKit: context?.canvasKit,
       rasterize: (nodeIds) =>
         renderRaster(
-          { ...request, target: { scope: 'selection', nodeIds } },
+          { graph, target: { scope: 'selection', nodeIds } },
           { format: 'PNG', scale: 1 },
           context
         )

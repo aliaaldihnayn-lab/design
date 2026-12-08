@@ -250,7 +250,7 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       id: 'save-as',
       keys: appMenuTinykeysShortcut('save-as') ?? '$mod+Shift+KeyS',
       run: ({ store }) => {
-        if (showsDocument()) void store.saveFigFileAs()
+        if (showsDocument()) void store.openSaveAsDialog()
       }
     },
     {

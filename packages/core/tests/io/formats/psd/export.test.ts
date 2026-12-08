@@ -28,6 +28,38 @@ function firstPixel(layer: Layer, match: (rgba: number[]) => boolean) {
 }
 
 describe('exporting PSD layers', () => {
+  test('exporting leaves the document as it was, half-clear and hidden layers included', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', page, { width: 100, height: 100, fills: fill(1, 1, 1) })
+    const faded = graph.createNode('RECTANGLE', frame.id, {
+      width: 40,
+      height: 40,
+      opacity: 0.5,
+      fills: fill(1, 0, 0)
+    })
+    const hidden = graph.createNode('RECTANGLE', frame.id, {
+      x: 50,
+      width: 40,
+      height: 40,
+      visible: false,
+      fills: fill(0, 0, 1)
+    })
+    const changed: string[] = []
+    const stop = graph.observeNodeChanges({
+      before: (node) => changed.push(node.id),
+      created: (node) => changed.push(node.id)
+    })
+    try {
+      await io.exportContent('psd', { graph, target: { scope: 'node', nodeId: frame.id } })
+    } finally {
+      stop()
+    }
+    expect(changed).toEqual([])
+    expect(graph.getNode(faded.id)?.opacity).toBe(0.5)
+    expect(graph.getNode(hidden.id)?.visible).toBe(false)
+  })
+
   test('a layer drawn past its box on one side, as by a shadow or a turn, stays in place', async () => {
     const graph = new SceneGraph()
     const page = graph.getPages()[0].id

@@ -51,7 +51,9 @@ import LayoutGridSection from './properties/layout/guides/LayoutGridSection.vue'
 import LayoutSection from './properties/layout/LayoutSection.vue'
 import MaskSection from './properties/MaskSection.vue'
 import PageSection from './properties/PageSection.vue'
+import PanelSectionFrame from './properties/panel/PanelSectionFrame.vue'
 import RetainedPanel from './properties/panel/RetainedPanel.vue'
+import { provideSectionReorder } from './properties/panel/sectionReorder'
 import PathEffectsSection from './properties/paths/PathEffectsSection.vue'
 import PositionSection from './properties/PositionSection.vue'
 import PrototypeSection from './properties/prototype/PrototypeSection.vue'
@@ -116,6 +118,10 @@ const sections = useSceneComputed(() => {
   return new Set(tab ? all.filter((id) => PANEL_SECTION_TABS[id] === tab) : all)
 })
 const has = (id: PanelSection) => sections.value.has(id)
+const reorder = provideSectionReorder(
+  () => tab,
+  () => sections.value
+)
 /** Whether the tab has anything of the selection's own to draw, beside the Frame tool's presets. */
 const showsSelection = computed(() => [...sections.value].some((id) => id !== 'framePresets'))
 /** Design keeps the panel's original test ids; other tabs name theirs after the tab. */
@@ -127,7 +133,7 @@ const testId = (mode: 'single' | 'multi' | 'empty') => `${tab ?? 'design'}-panel
   <div
     v-if="has('framePresets')"
     data-panel-section="framePresets"
-    class="scrollbar-thin flex-1 overflow-x-hidden overflow-y-auto pb-4"
+    class="scrollbar-thin flex flex-1 flex-col overflow-x-hidden overflow-y-auto pb-4"
   >
     <FramePresetsSection />
   </div>
@@ -136,9 +142,9 @@ const testId = (mode: 'single' | 'multi' | 'empty') => `${tab ?? 'design'}-panel
   <div
     v-else-if="multiCount > 1 && showsSelection"
     v-test-id="testId('multi')"
-    class="scrollbar-thin flex-1 overflow-x-hidden overflow-y-auto pb-4"
+    class="scrollbar-thin flex flex-1 flex-col overflow-x-hidden overflow-y-auto pb-4"
   >
-    <div v-if="has('header')" data-panel-section="header" class="contents">
+    <PanelSectionFrame v-if="has('header')" section="header" scope="multi">
       <PanelHeader>
         <template #icon>
           <icon-lucide-layers-3 class="size-3.5" aria-hidden="true" />
@@ -150,53 +156,53 @@ const testId = (mode: 'single' | 'multi' | 'empty') => `${tab ?? 'design'}-panel
           <SelectionActionsControl :show-boolean-operations="showBooleanOperations" />
         </template>
       </PanelHeader>
-    </div>
-    <div v-if="has('status')" data-panel-section="status" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('status')" section="status" scope="multi">
       <StatusSection />
-    </div>
-    <div
+    </PanelSectionFrame>
+    <PanelSectionFrame
       v-if="has('componentProperties')"
-      data-panel-section="componentProperties"
-      class="contents"
+      section="componentProperties"
+      scope="multi"
     >
       <ComponentPropertiesSection />
-    </div>
-    <div v-if="has('position')" data-panel-section="position" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('position')" section="position" scope="multi">
       <PositionSection />
-    </div>
-    <div v-if="has('constraints')" data-panel-section="constraints" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('constraints')" section="constraints" scope="multi">
       <ConstraintsSection />
-    </div>
-    <div v-if="has('selectionLayout')" data-panel-section="selectionLayout" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('selectionLayout')" section="selectionLayout" scope="multi">
       <SelectionLayoutSection />
-    </div>
-    <div v-if="has('appearance')" data-panel-section="appearance" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('appearance')" section="appearance" scope="multi">
       <AppearanceSection />
-    </div>
-    <div v-if="has('typography')" data-panel-section="typography" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('typography')" section="typography" scope="multi">
       <TypographySection />
-    </div>
-    <div v-if="has('fill')" data-panel-section="fill" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('fill')" section="fill" scope="multi">
       <FillSection />
-    </div>
-    <div v-if="has('stroke')" data-panel-section="stroke" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('stroke')" section="stroke" scope="multi">
       <StrokeSection />
-    </div>
-    <div v-if="has('effects')" data-panel-section="effects" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('effects')" section="effects" scope="multi">
       <EffectsSection />
-    </div>
-    <div v-if="has('selectionColors')" data-panel-section="selectionColors" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('selectionColors')" section="selectionColors" scope="multi">
       <SelectionColorsSection />
-    </div>
-    <div v-if="has('layoutGuides')" data-panel-section="layoutGuides" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('layoutGuides')" section="layoutGuides" scope="multi">
       <LayoutGridSection />
-    </div>
-    <div v-if="has('pathEffects')" data-panel-section="pathEffects" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('pathEffects')" section="pathEffects" scope="multi">
       <PathEffectsSection :node-ids="pathEffectIds" />
-    </div>
-    <div v-if="has('export')" data-panel-section="export" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('export')" section="export" scope="multi">
       <ExportSection />
-    </div>
+    </PanelSectionFrame>
   </div>
 
   <!-- Single selection: retain one paused subtree while frame presets are shown. -->
@@ -204,9 +210,9 @@ const testId = (mode: 'single' | 'multi' | 'empty') => `${tab ?? 'design'}-panel
     <div
       v-if="node"
       v-test-id="testId('single')"
-      class="scrollbar-thin flex-1 overflow-x-hidden overflow-y-auto pb-4"
+      class="scrollbar-thin flex flex-1 flex-col overflow-x-hidden overflow-y-auto pb-4"
     >
-      <div v-if="has('header')" data-panel-section="header" class="contents">
+      <PanelSectionFrame v-if="has('header')" section="header" scope="single">
         <PanelHeader :component="isComponentType">
           <template #icon>
             <LayerTypeMenu
@@ -263,127 +269,128 @@ const testId = (mode: 'single' | 'multi' | 'empty') => `${tab ?? 'design'}-panel
             </template>
           </template>
         </PanelHeader>
-      </div>
-      <div v-if="has('textContent')" data-panel-section="textContent" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('textContent')" section="textContent" scope="single">
         <TextContentSection :node-id="node.id" />
-      </div>
-      <div v-if="has('status')" data-panel-section="status" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('status')" section="status" scope="single">
         <StatusSection />
-      </div>
-      <div
+      </PanelSectionFrame>
+      <PanelSectionFrame
         v-if="has('componentProperties')"
-        data-panel-section="componentProperties"
-        class="contents"
+        section="componentProperties"
+        scope="single"
       >
         <ComponentPropertiesSection />
-      </div>
-      <div v-if="has('variantAuthoring')" data-panel-section="variantAuthoring" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('variantAuthoring')" section="variantAuthoring" scope="single">
         <VariantAuthoringSection />
-      </div>
-      <div
+      </PanelSectionFrame>
+      <PanelSectionFrame
         v-if="has('componentPropertyList')"
-        data-panel-section="componentPropertyList"
-        class="contents"
+        section="componentPropertyList"
+        scope="single"
       >
         <ComponentPropertyListSection />
-      </div>
-      <div v-if="has('slotAuthoring')" data-panel-section="slotAuthoring" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('slotAuthoring')" section="slotAuthoring" scope="single">
         <SlotAuthoringSection />
-      </div>
-      <div v-if="has('behaviours')" data-panel-section="behaviours" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('behaviours')" section="behaviours" scope="single">
         <BehaviourPanel />
-      </div>
-      <div v-if="has('framePreset')" data-panel-section="framePreset" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('framePreset')" section="framePreset" scope="single">
         <FramePresetSelect />
-      </div>
-      <div v-if="has('icon')" data-panel-section="icon" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('icon')" section="icon" scope="single">
         <IconSection />
-      </div>
-      <div v-if="has('sticky')" data-panel-section="sticky" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('sticky')" section="sticky" scope="single">
         <StickySection />
-      </div>
-      <div v-if="has('shapeWithText')" data-panel-section="shapeWithText" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('shapeWithText')" section="shapeWithText" scope="single">
         <ShapeWithTextSection />
-      </div>
-      <div v-if="has('connector')" data-panel-section="connector" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('connector')" section="connector" scope="single">
         <ConnectorSection />
-      </div>
-      <div v-if="has('position')" data-panel-section="position" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('position')" section="position" scope="single">
         <PositionSection />
-      </div>
-      <div v-if="has('constraints')" data-panel-section="constraints" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('constraints')" section="constraints" scope="single">
         <ConstraintsSection />
-      </div>
-      <div v-if="has('layout')" data-panel-section="layout" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('layout')" section="layout" scope="single">
         <LayoutSection />
-      </div>
-      <div v-if="has('appearance')" data-panel-section="appearance" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('appearance')" section="appearance" scope="single">
         <AppearanceSection />
-      </div>
-      <div v-if="has('mask')" data-panel-section="mask" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('mask')" section="mask" scope="single">
         <MaskSection />
-      </div>
-      <div v-if="has('typography')" data-panel-section="typography" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('typography')" section="typography" scope="single">
         <TypographySection />
-      </div>
-      <div v-if="has('fill')" data-panel-section="fill" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('fill')" section="fill" scope="single">
         <FillSection />
-      </div>
-      <div v-if="has('stroke')" data-panel-section="stroke" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('stroke')" section="stroke" scope="single">
         <StrokeSection />
-      </div>
-      <div v-if="has('effects')" data-panel-section="effects" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('effects')" section="effects" scope="single">
         <EffectsSection />
-      </div>
-      <div v-if="has('selectionColors')" data-panel-section="selectionColors" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('selectionColors')" section="selectionColors" scope="single">
         <SelectionColorsSection />
-      </div>
-      <div v-if="has('layoutGuides')" data-panel-section="layoutGuides" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('layoutGuides')" section="layoutGuides" scope="single">
         <LayoutGridSection />
-      </div>
-      <div v-if="has('pathEffects')" data-panel-section="pathEffects" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('pathEffects')" section="pathEffects" scope="single">
         <PathEffectsSection :node-ids="pathEffectIds" />
-      </div>
-      <div v-if="has('adapt')" data-panel-section="adapt" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('adapt')" section="adapt" scope="single">
         <AdaptSection :node-id="node.id" />
-      </div>
-      <div v-if="has('prototype')" data-panel-section="prototype" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('prototype')" section="prototype" scope="single">
         <PrototypeSection :node-id="node.id" />
-      </div>
-      <div v-if="has('designSystem')" data-panel-section="designSystem" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('designSystem')" section="designSystem" scope="single">
         <DesignSystemSection scope="selection" />
-      </div>
-      <div v-if="has('export')" data-panel-section="export" class="contents">
+      </PanelSectionFrame>
+      <PanelSectionFrame v-if="has('export')" section="export" scope="single">
         <ExportSection />
-      </div>
+      </PanelSectionFrame>
     </div>
   </RetainedPanel>
 
   <div
     v-if="!has('framePresets') && multiCount <= 1 && !node && showsSelection"
     v-test-id="testId('empty')"
-    class="scrollbar-thin flex-1 overflow-x-hidden overflow-y-auto pb-4"
+    class="scrollbar-thin flex flex-1 flex-col overflow-x-hidden overflow-y-auto pb-4"
   >
-    <div v-if="has('page')" data-panel-section="page" class="contents">
+    <PanelSectionFrame v-if="has('page')" section="page" scope="empty">
       <PageSection />
-    </div>
-    <div v-if="has('variables')" data-panel-section="variables" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('variables')" section="variables" scope="empty">
       <VariablesSection @open-dialog="openVariablesDialog(store)" />
-    </div>
-    <div v-if="has('statuses')" data-panel-section="statuses" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('statuses')" section="statuses" scope="empty">
       <StatusesSection />
-    </div>
-    <div v-if="has('document')" data-panel-section="document" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('document')" section="document" scope="empty">
       <DocumentSection />
-    </div>
-    <div v-if="has('prototype')" data-panel-section="prototype" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('prototype')" section="prototype" scope="empty">
       <PrototypeSection />
-    </div>
-    <div v-if="has('designSystem')" data-panel-section="designSystem" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('designSystem')" section="designSystem" scope="empty">
       <DesignSystemSection scope="page" />
-    </div>
-    <div v-if="has('export')" data-panel-section="export" class="contents">
+    </PanelSectionFrame>
+    <PanelSectionFrame v-if="has('export')" section="export" scope="empty">
       <ExportSection />
-    </div>
+    </PanelSectionFrame>
   </div>
+  <span v-if="tab" aria-live="polite" class="sr-only">{{ reorder.announcement.value }}</span>
 </template>

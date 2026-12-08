@@ -14,7 +14,7 @@ function onDocument(run: () => void): () => void {
 export function createSaveMenuActions(store: EditorStore) {
   return {
     save: onDocument(() => void store.saveFigFile()),
-    'save-as': onDocument(() => void store.saveFigFileAs()),
+    'save-as': onDocument(() => void store.openSaveAsDialog()),
     'save-to': onDocument(() => void openSaveTo(store)),
     // A Cloud document's history is the server's; any other document keeps its own here. The
     // menu's store follows the active tab, while history is kept per tab's own store, which the

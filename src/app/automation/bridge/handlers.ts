@@ -41,8 +41,13 @@ type CommandHandler = (
 export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?: AutomationFiles) {
   const handleEval = createAutomationEvalHandler(makeFigma)
   const handleTool = createAutomationToolHandler(makeFigma)
-  const { handleSaveFile, handleCloseFile, handleNewDocument, handleOpenFile } =
-    createFileHandlers(files)
+  const {
+    handleSaveFile,
+    handleSaveDocumentAs,
+    handleCloseFile,
+    handleNewDocument,
+    handleOpenFile
+  } = createFileHandlers(files)
 
   const commandHandlers: Partial<Record<string, CommandHandler>> = {
     eval: handleEval,
@@ -51,6 +56,7 @@ export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?:
     export_jsx: handleExportJSX,
     selection: handleSelection,
     save_file: handleSaveFile,
+    save_document_as: handleSaveDocumentAs,
     close_file: handleCloseFile,
     new_document: handleNewDocument,
     open_file: handleOpenFile,
