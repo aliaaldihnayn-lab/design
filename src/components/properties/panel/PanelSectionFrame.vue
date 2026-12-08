@@ -1,6 +1,15 @@
 <script setup lang="ts">
+import { useMutationObserver } from '@vueuse/core'
 import { tv } from 'tailwind-variants'
-import { computed, onBeforeUnmount, shallowRef, watchEffect } from 'vue'
+import {
+  computed,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
+  shallowRef,
+  watchEffect
+} from 'vue'
 
 import { useI18n } from '@lawha/vue/i18n'
 
@@ -23,6 +32,22 @@ const reorder = useSectionReorder()
 const root = shallowRef<HTMLElement>()
 const handle = shallowRef<HTMLElement>()
 const name = shallowRef<string>(section)
+
+/** Whether the section draws anything with a header; one with nothing to show has no grip. */
+const drawn = shallowRef(false)
+function readDrawn() {
+  drawn.value = !!root.value?.isConnected && !!root.value.querySelector('[data-slot=header]')
+}
+function hide() {
+  drawn.value = false
+  reorder?.setDrawn(scope, section, false)
+}
+onMounted(readDrawn)
+onActivated(readDrawn)
+onDeactivated(hide)
+onBeforeUnmount(hide)
+useMutationObserver(root, readDrawn, { childList: true, subtree: true })
+watchEffect(() => reorder?.setDrawn(scope, section, drawn.value))
 
 const movable = computed(() => !!reorder?.enabled.value && reorder.shown.value.includes(section))
 const order = computed(() => reorder?.rank(section) ?? 0)
@@ -85,15 +110,16 @@ function onKeydown(event: KeyboardEvent) {
     @focusin="readName"
   >
     <Tip v-if="movable" :label="panels.dragToReorder">
-      <button
+      <span
         ref="handle"
-        type="button"
+        role="button"
+        tabindex="0"
         data-slot="section-drag-handle"
         :aria-label="panels.moveItem({ name })"
         :class="styles.handle()"
       >
-        <icon-lucide-grip-vertical class="size-3" aria-hidden="true" />
-      </button>
+        <icon-lucide-grip-vertical class="pointer-events-none size-3" aria-hidden="true" />
+      </span>
     </Tip>
     <slot />
   </div>

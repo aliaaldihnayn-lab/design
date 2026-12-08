@@ -7,8 +7,10 @@ import { moveOrderEntry, stepOrderEntry, type OrderList } from '@/app/editor/pan
 
 export interface TabReorderOptions {
   list: OrderList
-  /** The tabs drawn in the row, in its order. */
+  /** The tabs drawn in the row, in its order, which a drop lands among. */
   shown: () => readonly string[]
+  /** The tabs the keyboard steps through, the ones in a More menu too; `shown` otherwise. */
+  steps?: () => readonly string[]
   label: (id: string) => string
 }
 
@@ -16,7 +18,7 @@ export interface TabReorderOptions {
  * Lets the tabs of a row be dragged into another order, or moved with Alt+← and Alt+→ while one
  * has focus. The arrows follow the reading direction, so in Arabic Alt+← moves a tab later.
  */
-export function useTabReorder({ list, shown, label }: TabReorderOptions) {
+export function useTabReorder({ list, shown, steps = shown, label }: TabReorderOptions) {
   const { locale, panels } = useI18n()
   const rtl = computed(() => localeDirection(locale.value) === 'rtl')
   const announcement = ref('')
@@ -52,9 +54,10 @@ export function useTabReorder({ list, shown, label }: TabReorderOptions) {
     if (!event.altKey || (event.code !== 'ArrowLeft' && event.code !== 'ArrowRight')) return false
     const forward = (event.code === 'ArrowRight') !== rtl.value
     event.preventDefault()
-    event.stopPropagation()
-    stepOrderEntry(list, shown(), id, forward ? 1 : -1)
-    const order = shown()
+    // The row's own arrow keys, on the same tab, would also move focus to the next one.
+    event.stopImmediatePropagation()
+    stepOrderEntry(list, steps(), id, forward ? 1 : -1)
+    const order = steps()
     announcement.value = panels.value.movedItem({
       name: label(id),
       position: String(order.indexOf(id) + 1),

@@ -177,18 +177,19 @@ function setLayerTree(instance: unknown) {
             :class="reorderStyles.section({ class: 'flex min-h-0 flex-1 flex-col' })"
           >
             <Tip :label="panels.dragToReorder">
-              <button
+              <span
                 :ref="
                   (el) => (fileHandles[section].value = el instanceof HTMLElement ? el : undefined)
                 "
-                type="button"
+                role="button"
+                tabindex="0"
                 data-slot="section-drag-handle"
                 :aria-label="panels.moveItem({ name: fileLabels[section] })"
                 :class="reorderStyles.handle()"
                 @keydown="onFileHandleKeydown($event, section)"
               >
-                <icon-lucide-grip-vertical class="size-3" aria-hidden="true" />
-              </button>
+                <icon-lucide-grip-vertical class="pointer-events-none size-3" aria-hidden="true" />
+              </span>
             </Tip>
             <PagesPanel v-if="section === 'pages'" />
             <template v-else>

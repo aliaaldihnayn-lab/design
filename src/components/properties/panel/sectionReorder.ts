@@ -1,4 +1,4 @@
-import { computed, inject, provide, ref, type ComputedRef, type InjectionKey } from 'vue'
+import { computed, inject, provide, reactive, ref, type ComputedRef, type InjectionKey } from 'vue'
 
 import { useFlatReorderDrag } from '@lawha/vue/shared/drag'
 
@@ -23,6 +23,8 @@ export interface SectionReorder {
   drag: (scope: SectionScope) => Drag
   dragId: (scope: SectionScope, id: PanelSection) => string
   step: (id: PanelSection, step: -1 | 1) => void
+  /** Records whether a body's section draws anything, so empty ones are passed over. */
+  setDrawn: (scope: SectionScope, id: PanelSection, drawn: boolean) => void
   /** What a screen reader hears after a keyboard move. */
   announcement: { value: string }
 }
@@ -43,9 +45,12 @@ export function provideSectionReorder(
     const current = tab()
     return current ? order.sections(current) : []
   })
+  // Sections that draw something in a body on screen; an empty one is no place to move to.
+  const drawn = reactive(new Set<string>())
+  const isDrawn = (id: PanelSection) => SCOPES.some((scope) => drawn.has(`${scope}:${id}`))
   const shown = computed(() =>
     sortByOrder(
-      [...sections()].filter((id) => !isPinnedSection(id)),
+      [...sections()].filter((id) => !isPinnedSection(id) && isDrawn(id)),
       sorted.value
     )
   )
@@ -83,6 +88,10 @@ export function provideSectionReorder(
     step: (id, step) => {
       const current = tab()
       if (current) stepOrderEntry({ kind: 'sections', tab: current }, shown.value, id, step)
+    },
+    setDrawn: (scope, id, value) => {
+      if (value) drawn.add(dragId(scope, id))
+      else drawn.delete(dragId(scope, id))
     },
     announcement: ref('')
   }

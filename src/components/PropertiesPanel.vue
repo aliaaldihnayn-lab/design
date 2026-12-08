@@ -206,6 +206,7 @@ const row = computed(() => {
 const tabReorder = useTabReorder({
   list: { kind: 'propertiesTabs' },
   shown: () => row.value.inline.map((tab) => tab.value),
+  steps: () => tabs.value.map((tab) => tab.value),
   label: (id) => tabs.value.find((tab) => tab.value === id)?.label ?? id
 })
 
@@ -305,10 +306,7 @@ const sectionTabs: SectionTab[] = ['design', 'prototype', 'adapt', 'system', 'ex
                   </DropdownMenuItem>
                   <template v-if="panelOrder.customized.value">
                     <DropdownMenuSeparator :class="menuCls.separator" />
-                    <DropdownMenuItem
-                        :class="itemCls"
-                      @select="resetPanelOrder"
-                    >
+                    <DropdownMenuItem :class="itemCls" @select="resetPanelOrder">
                       <icon-lucide-rotate-ccw :class="tabStyles.icon()" aria-hidden="true" />
                       {{ panels.resetPanelOrder }}
                     </DropdownMenuItem>

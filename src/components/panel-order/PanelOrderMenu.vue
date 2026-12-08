@@ -27,11 +27,7 @@ const menu = useMenuUI({ content: 'w-48', item: 'justify-start gap-2' })
     <ContextMenuPortal>
       <ContextMenuContent :class="menu.content">
         <MenuScrollArea>
-          <ContextMenuItem
-            :disabled="!customized"
-            :class="menu.item"
-            @select="resetPanelOrder"
-          >
+          <ContextMenuItem :disabled="!customized" :class="menu.item" @select="resetPanelOrder">
             <icon-lucide-rotate-ccw :class="menu.icon" />
             {{ panels.resetPanelOrder }}
           </ContextMenuItem>
