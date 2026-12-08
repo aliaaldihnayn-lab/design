@@ -122,6 +122,8 @@ export interface AreaSelection {
   readonly candidates: number
   /** The candidates the area picks, in the layers panel's order. */
   pick(area: Rect): string[]
+  /** Whether a layer is one the marquee could pick. */
+  has(id: string): boolean
 }
 
 export function prepareAreaSelection(
@@ -135,8 +137,10 @@ export function prepareAreaSelection(
     if (!node) return []
     return [{ id, outline: layerOutline(node, graph), enclose: graph.isOpenContainer(id) }]
   })
+  const ids = new Set(entries.map((entry) => entry.id))
   return {
     candidates: entries.length,
+    has: (id) => ids.has(id),
     pick: (area) =>
       entries
         .filter(({ outline, enclose }) =>

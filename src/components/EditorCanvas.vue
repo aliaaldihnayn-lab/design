@@ -50,6 +50,7 @@ import SelectionToolbar from '@/components/figjam/SelectionToolbar.vue'
 import PreparationOverlay from '@/components/preparation/canvas/PreparationOverlay.vue'
 import FollowFrame from '@/components/presence/FollowFrame.vue'
 import PrototypeConnectionsLayer from '@/components/prototype/PrototypeConnectionsLayer.vue'
+import SelectOnlyHint from '@/components/select-only/SelectOnlyHint.vue'
 import StatusLabelMenu from '@/components/statuses/StatusLabelMenu.vue'
 import StoriesLayer from '@/components/stories/StoriesLayer.vue'
 import AppDropOverlay from '@/components/ui/feedback/AppDropOverlay.vue'
@@ -289,6 +290,24 @@ const valueEditorIcon = computed(() => {
     : IconLucideAlignHorizontalSpaceBetween
 })
 
+/** What a "select only" marquee picks and how many layers it has, beside the pointer. */
+const selectOnlyHint = computed(() => {
+  const d = drag.value
+  const marquee = paneView.value.marquee
+  if (d?.type !== 'marquee' || !d.filtered || !marquee || !isActivePane.value) return null
+  // The pointer is the marquee's corner across from where the drag started.
+  const x = d.startX > marquee.x ? marquee.x : marquee.x + marquee.width
+  const y = d.startY > marquee.y ? marquee.y : marquee.y + marquee.height
+  const { zoom, panX, panY } = paneView.value
+  return {
+    x: x * zoom + panX,
+    y: y * zoom + panY,
+    filter: d.filtered.filter,
+    kind: d.filtered.kind,
+    count: paneView.value.selectedIds.size
+  }
+})
+
 const cursor = computed(() =>
   toolCursor(
     store.state.activeTool,
@@ -329,6 +348,7 @@ const cursor = computed(() =>
         <PlayIslands :view="paneView" :drawn="drawnView" :canvas="canvasRef" />
         <AppDropOverlay :visible="isDraggingOver" />
         <IssueMarkerTooltip :marker="hoveredIssueMarker" :canvas="canvasRef" />
+        <SelectOnlyHint :hint="selectOnlyHint" />
         <StatusLabelMenu
           :label="openStatusLabel"
           :canvas="canvasRef"

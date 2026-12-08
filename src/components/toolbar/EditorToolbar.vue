@@ -14,6 +14,7 @@ import { appPreferences } from '@/app/settings/preferences/store'
 import { useActionToast } from '@/app/shell/toast/action'
 import InsertIconButton from '@/components/icon-picker/InsertIconButton.vue'
 import { toolIcons } from '@/components/icons'
+import SelectOnlyChip from '@/components/select-only/SelectOnlyChip.vue'
 import { useToolbarActions } from '@/components/toolbar/actions'
 import DesktopToolbar from '@/components/toolbar/DesktopToolbar.vue'
 import { useToolLabels } from '@/components/toolbar/labels'
@@ -125,5 +126,6 @@ function onActionTap(item: ToolbarActionItem) {
       </MobileToolbar>
     </ToolbarContextMenu>
     <PixelToolOptions v-if="!isMobile" />
+    <SelectOnlyChip v-if="!isMobile" />
   </ToolbarRoot>
 </template>

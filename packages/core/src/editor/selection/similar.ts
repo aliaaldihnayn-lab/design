@@ -32,8 +32,25 @@ export function createSimilarSelectionActions(
   ctx: EditorContext,
   select: (ids: string[], additive?: boolean) => void
 ) {
+  // One index for the document, whose facts each edit refreshes for the layers it touches, so a
+  // marquee on a large page reads every layer once rather than on every press.
+  let cached: LayerFilterIndex | null = null
+  let cachedGraph: EditorContext['graph'] | null = null
+  const forget = (id: string) => cached?.update(id)
+  ctx.onEditorEvent('node:created', (node) => forget(node.id))
+  ctx.onEditorEvent('node:updated', forget)
+  ctx.onEditorEvent('node:deleted', (id) => cached?.remove(id))
+  ctx.onEditorEvent('graph:replaced', () => {
+    cached = null
+  })
+
   function index() {
-    return new LayerFilterIndex(ctx.graph, 'page', ctx.state.currentPageId)
+    if (!cached || cachedGraph !== ctx.graph) {
+      cached = new LayerFilterIndex(ctx.graph, 'page', ctx.state.currentPageId)
+      cachedGraph = ctx.graph
+    }
+    cached.setScope('page', ctx.state.currentPageId)
+    return cached
   }
 
   function templates(): SimilarTemplate[] {
@@ -101,8 +118,7 @@ export function createSimilarSelectionActions(
     if (!test) return null
     const area = prepareAreaSelection(ctx.graph, ctx.state.currentPageId, test, shared)
     return {
-      candidates: area.candidates,
-      pick: area.pick,
+      ...area,
       filter,
       kind: selectOnlyKind(filter, selected)
     }
