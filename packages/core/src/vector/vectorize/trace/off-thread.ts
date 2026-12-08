@@ -23,7 +23,11 @@ export function traceImageOffThread(
   return new Promise<TraceResult>((resolve, reject) => {
     const stop = () => {
       worker.terminate()
-      reject(signal?.reason)
+      reject(
+        signal?.reason instanceof Error
+          ? signal.reason
+          : new DOMException('The operation was aborted', 'AbortError')
+      )
     }
     signal?.addEventListener('abort', stop, { once: true })
     const finish = () => {

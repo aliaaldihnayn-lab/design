@@ -47,7 +47,11 @@ export function removeImageBackground(
       finish()
       target.terminate()
       if (worker === target) worker = null
-      reject(signal?.reason)
+      reject(
+        signal?.reason instanceof Error
+          ? signal.reason
+          : new DOMException('The operation was aborted', 'AbortError')
+      )
     }
     target.addEventListener('message', onMessage)
     target.addEventListener('error', onError)
