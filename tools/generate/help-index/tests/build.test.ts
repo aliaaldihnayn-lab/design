@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  buildHelpIndex,
-  headingAnchor,
-  helpIndexProblems,
-  helpPagePath
-} from '#help-index/build'
+import { buildHelpIndex, headingAnchor, helpIndexProblems, helpPagePath } from '#help-index/build'
 import { readHelpSources } from '#help-index/files'
 
 import { resolveWorkspaceRoot } from '@lawha/package-artifacts-tools'

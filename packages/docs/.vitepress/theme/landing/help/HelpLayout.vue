@@ -107,13 +107,13 @@ onBeforeUnmount(() => {
           {{ labels.other }}
         </a>
       </div>
-      <ClientOnly v-if="isHome">
-        <HelpSiteCenter :locale="locale" />
-      </ClientOnly>
-      <form v-else class="help-search" :action="searchAction" method="get" role="search">
+      <form v-if="!isHome" class="help-search" :action="searchAction" method="get" role="search">
         <input name="q" type="search" :placeholder="labels.search" :aria-label="labels.search" />
       </form>
       <Content class="vp-doc help-article" />
+      <ClientOnly v-if="isHome">
+        <HelpSiteCenter :locale="locale" />
+      </ClientOnly>
       <section v-if="related.length > 0 && !frontmatter.helpHome" class="help-related">
         <h2>{{ labels.related }}</h2>
         <a v-for="article in related" :key="article.slug" :href="withBase(article.url)">

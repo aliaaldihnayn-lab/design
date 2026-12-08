@@ -68,9 +68,18 @@ function plainMarkdown(body: string): string {
   })
 }
 
+/** Blocks whose children are read apart, so list items and table cells do not run together. */
+const CONTAINERS = new Set(['list', 'listItem', 'table', 'tableRow', 'blockquote'])
+
+function blockText(node: RootContent): string[] {
+  if (CONTAINERS.has(node.type) && 'children' in node)
+    return node.children.flatMap((child) => blockText(child))
+  return [toString(node, { includeImageAlt: false })]
+}
+
 function sectionText(nodes: RootContent[]): string {
   return nodes
-    .map((node) => toString(node, { includeImageAlt: false }))
+    .flatMap((node) => blockText(node))
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()

@@ -64,6 +64,11 @@ export default defineConfig({
 
   transformPageData(pageData) {
     applyPageSeo(pageData)
+    // The Help Center draws its own topic list (`landing/help/HelpLayout.vue`).
+    if (/^(en\/)?help\//.test(pageData.relativePath)) {
+      pageData.frontmatter.sidebar = false
+      pageData.frontmatter.aside = false
+    }
     if (posterFingerprint && pageData.frontmatter.landing === true) {
       pageData.frontmatter.posters = posterFingerprint
     }
