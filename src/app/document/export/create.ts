@@ -1,7 +1,15 @@
 import { uniqBy } from 'es-toolkit'
 
 import type { Editor, EditorState } from '@lawha/core'
-import type { BuiltinIOFormatId, ExportRequest, ExportWarning, IORegistry } from '@lawha/core/io'
+import type {
+  BuiltinIOFormatId,
+  ExportRequest,
+  ExportWarning,
+  IOContext,
+  IORegistry
+} from '@lawha/core/io'
+import { yieldToEventLoop } from '@lawha/core/tasks'
+import { tasksMessages } from '@lawha/vue/i18n'
 
 import {
   bundleExportFiles,
@@ -14,6 +22,7 @@ import {
   type ExportedFile
 } from '@/app/document/export/files'
 import type { ExportOptions } from '@/app/document/export/types'
+import { tasks } from '@/app/tasks'
 import { trackDocumentFormat } from '@/app/telemetry'
 
 type DownloadBlob = (data: Uint8Array, filename: string, mime: string) => void
@@ -36,18 +45,24 @@ export function createDocumentExportActions(
   async function renderExportFile(
     target: ExportRequest['target'],
     formatId: string,
-    options?: ExportOptions
+    options?: ExportOptions,
+    task?: Pick<IOContext, 'signal' | 'progress'>
   ): Promise<ExportedFile> {
     const format = io.getFormat(formatId)
     if (!format) throw new Error(`Unknown export format: ${formatId}`)
 
     const exportOptions = getExportOptions(format, options)
 
+    const context: IOContext = { pause: yieldToEventLoop, ...task }
+    if (editor.renderer) {
+      context.canvasKit = editor.renderer.ck
+      context.renderer = editor.renderer
+    }
     const result = await io.exportContent(
       formatId,
       { graph: editor.graph, target },
       exportOptions,
-      editor.renderer ? { canvasKit: editor.renderer.ck, renderer: editor.renderer } : undefined
+      context
     )
 
     const baseName = getExportBaseName(editor.graph, target)
@@ -72,12 +87,39 @@ export function createDocumentExportActions(
     )
   }
 
+  /**
+   * Renders the files as a task: its progress counts the files, the canvas and input get a turn
+   * between them, and cancelling stops before the next one. `undefined` once cancelled.
+   */
+  function renderAsTask(
+    requests: ExportTargetRequest[],
+    name: string
+  ): Promise<ExportedFile[] | undefined> {
+    return tasks.run({ title: tasksMessages.get().exportFile({ name }) }, async (task) => {
+      const files: ExportedFile[] = []
+      for (const [index, request] of requests.entries()) {
+        task.signal.throwIfAborted()
+        task.report({ step: 'writing', fraction: index / requests.length })
+        files.push(
+          await renderExportFile(request.target, request.formatId, request.options, {
+            signal: task.signal,
+            progress: (fraction) => task.report({ fraction: (index + fraction) / requests.length })
+          })
+        )
+        await yieldToEventLoop()
+      }
+      return files
+    })
+  }
+
   async function exportTarget(
     target: ExportRequest['target'],
     formatId: string,
     options?: ExportOptions
   ) {
-    if (await saveExportFile(await renderExportFile(target, formatId, options))) {
+    const name = getExportBaseName(editor.graph, target)
+    const files = await renderAsTask([{ target, formatId, options }], name)
+    if (files?.[0] && (await saveExportFile(files[0]))) {
       trackDocumentFormat('document_exported', formatId)
     }
   }
@@ -88,13 +130,11 @@ export function createDocumentExportActions(
   async function exportTargets(requests: ExportTargetRequest[]): Promise<ExportWarning[]> {
     if (requests.length === 0) return []
 
-    const files: ExportedFile[] = []
-    for (const request of requests) {
-      files.push(await renderExportFile(request.target, request.formatId, request.options))
-    }
-
     const baseNames = new Set(requests.map((r) => getExportBaseName(editor.graph, r.target)))
     const zipBaseName = baseNames.size === 1 ? [...baseNames][0] : 'export'
+    const files = await renderAsTask(requests, zipBaseName)
+    if (!files) return []
+
     const saved =
       files.length === 1
         ? await saveExportFile(files[0])

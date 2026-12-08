@@ -18,6 +18,7 @@ export {
   type TraceResult
 } from './trace'
 export { downsample, tracePixelsFromImage } from './trace/pixels'
+export { traceImageOffThread } from './trace/off-thread'
 export {
   TRACE_PRESETS,
   tracePresetIsBlackAndWhite,

@@ -82,7 +82,7 @@ function design() {
 }
 
 describe('dark mode', () => {
-  test('dark values swap surfaces and text and lift brand colours', () => {
+  test('dark values swap surfaces and text and lift brand colours', async () => {
     const background = darkColor('color/background', hex('#FFFFFF'))
     const textPrimary = darkColor('color/text/primary', hex('#111111'))
     const primary = darkColor('color/primary', hex('#4F46E5'))
@@ -93,9 +93,9 @@ describe('dark mode', () => {
     expect(Math.abs(hue(primary) - hue(hex('#4F46E5')))).toBeLessThan(6)
   })
 
-  test('the build gives the collection Light and Dark modes with a value for each colour', () => {
+  test('the build gives the collection Light and Dark modes with a value for each colour', async () => {
     const { figma } = design()
-    const out = build.execute(figma, {}) as {
+    const out = (await build.execute(figma, {})) as {
       collection: string
       modes: { light: string; dark: string }
     }
@@ -109,13 +109,13 @@ describe('dark mode', () => {
     expect(lightness(light)).toBeGreaterThan(0.95)
     expect(lightness(dark)).toBeLessThan(0.25)
     // Building again keeps the two modes.
-    build.execute(figma, {})
+    await build.execute(figma, {})
     expect(collection.modes).toHaveLength(2)
   })
 
-  test('the docs page shows a Dark copy of the colours set to the Dark mode', () => {
+  test('the docs page shows a Dark copy of the colours set to the Dark mode', async () => {
     const { figma, graph } = design()
-    const out = build.execute(figma, {}) as {
+    const out = (await build.execute(figma, {})) as {
       docsPage: string
       darkPreview: string
       modes: { dark: string }
@@ -130,9 +130,9 @@ describe('dark mode', () => {
 })
 
 describe('text styles', () => {
-  test('the type scale becomes shared text styles that the text layers use', () => {
+  test('the type scale becomes shared text styles that the text layers use', async () => {
     const { figma, graph, texts } = design()
-    const out = build.execute(figma, {}) as {
+    const out = (await build.execute(figma, {})) as {
       textStyles: { styles: { name: string; id: string }[]; created: number; linked: number }
     }
     expect(out.textStyles.styles.map((s) => s.name)).toEqual([
@@ -160,7 +160,9 @@ describe('text styles', () => {
     expect(must(graph.getNode(texts[0])).textStyleId).toBe(h1.id)
 
     // Building again updates the same styles, and the layers keep them.
-    const again = build.execute(figma, {}) as { textStyles: { created: number; updated: number } }
+    const again = (await build.execute(figma, {})) as {
+      textStyles: { created: number; updated: number }
+    }
     expect(again.textStyles).toMatchObject({ created: 0, updated: 3 })
     expect(getSharedStyles(graph, 'text')).toHaveLength(3)
     expect(must(graph.getNode(texts[0])).textStyleId).toBe(h1.id)
@@ -168,9 +170,9 @@ describe('text styles', () => {
 })
 
 describe('components', () => {
-  test('Button, Input and Badge are component sets with variants bound to the tokens', () => {
+  test('Button, Input and Badge are component sets with variants bound to the tokens', async () => {
     const { figma, graph } = design()
-    const out = build.execute(figma, {}) as {
+    const out = (await build.execute(figma, {})) as {
       components: { name: string; id: string; variants: number; properties: string[] }[]
     }
     expect(out.components.map((c) => [c.name, c.variants])).toEqual([
@@ -205,20 +207,22 @@ describe('components', () => {
     expect(label.characters).toBe('Pay now')
   })
 
-  test('components can be left out, and go on a Components page without the docs page', () => {
+  test('components can be left out, and go on a Components page without the docs page', async () => {
     const { figma } = design()
-    expect((build.execute(figma, { components: false }) as ComponentsReport).components).toEqual([])
+    expect(
+      ((await build.execute(figma, { components: false })) as ComponentsReport).components
+    ).toEqual([])
     const { figma: other, graph } = design()
-    const out = build.execute(other, { docs: false }) as ComponentsReport
+    const out = (await build.execute(other, { docs: false })) as ComponentsReport
     expect(out.components.map((c) => c.name)).toEqual(['Button', 'Input', 'Badge'])
     const page = must(graph.getPages().find((p) => p.name === 'Components'))
     expect(must(graph.getNode(out.components[0].id)).parentId).toBe(page.id)
     expect(graph.getPages().some((p) => p.name === 'Design System')).toBe(false)
   })
 
-  test('Badge padding and its pill radius are bound to the scale', () => {
+  test('Badge padding and its pill radius are bound to the scale', async () => {
     const { figma, graph } = design()
-    build.execute(figma, { docs: false, components: false })
+    await build.execute(figma, { docs: false, components: false })
     const collection = must(
       figma.variables.getLocalVariableCollections().find((c) => c.name === 'Design System')
     )
@@ -254,9 +258,9 @@ describe('components', () => {
 describe('component sets on demand', () => {
   const create = must(ALL_TOOLS.find((tool) => tool.name === 'create_component_sets'))
 
-  test('sets are made on the current page, bound to the existing collection', () => {
+  test('sets are made on the current page, bound to the existing collection', async () => {
     const { figma, graph } = design()
-    build.execute(figma, { docs: false, components: false })
+    await build.execute(figma, { docs: false, components: false })
     const page = figma.currentPage.id
     const out = create.execute(figma, { sets: ['Badge', 'Button'] }) as ComponentsReport & {
       page: string
@@ -281,7 +285,7 @@ describe('component sets on demand', () => {
     expect(button.y).toBeGreaterThanOrEqual(screen.y + screen.height)
   })
 
-  test('without a design system the sets use plain values', () => {
+  test('without a design system the sets use plain values', async () => {
     const { figma, graph } = design()
     const out = create.execute(figma, { page: 'components' }) as ComponentsReport & {
       collection: string | null
@@ -292,10 +296,10 @@ describe('component sets on demand', () => {
     expect(Object.keys(must(graph.getNode(badge.childIds[0])).boundVariables)).toEqual([])
   })
 
-  test('building again restyles the sets in place, so their instances keep their component', () => {
+  test('building again restyles the sets in place, so their instances keep their component', async () => {
     for (const options of [{}, { docs: false }]) {
       const { figma, graph } = design()
-      const first = build.execute(figma, options) as ComponentsReport
+      const first = (await build.execute(figma, options)) as ComponentsReport
       const button = must(graph.getNode(first.components[0].id))
       const variant = must(graph.getNode(button.childIds[0]))
       const page = graph.getPages()[0].id
@@ -305,7 +309,7 @@ describe('component sets on demand', () => {
         [...graph.nodes.values()].find((n) => n.name === 'Button' && n.type === 'FRAME')
       )
       graph.updateNode(cta.id, { fills: fill('#DC2626') })
-      const again = build.execute(figma, options) as ComponentsReport
+      const again = (await build.execute(figma, options)) as ComponentsReport
 
       expect(again.components.map((c) => c.id)).toEqual(first.components.map((c) => c.id))
       const sets = [...graph.nodes.values()].filter((n) => n.type === 'COMPONENT_SET')

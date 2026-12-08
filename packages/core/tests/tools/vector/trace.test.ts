@@ -116,7 +116,7 @@ async function tracedBoxes(props: Partial<SceneNode>, scaleMode: 'FILL' | 'FIT')
   const renderer = new SkiaRenderer(ck, measure)
   figma.setRenderer(renderer)
   cleanups.push(() => renderer.destroy())
-  const result = imageTrace.execute(figma, { id: photo.id, preset: 'logo' })
+  const result = await imageTrace.execute(figma, { id: photo.id, preset: 'logo' })
   if (!result || typeof result !== 'object' || !('id' in result))
     throw new Error(`no frame: ${JSON.stringify(result)}`)
   const frame = graph.getNode(String(result.id))
@@ -137,7 +137,7 @@ async function tracedBoxes(props: Partial<SceneNode>, scaleMode: 'FILL' | 'FIT')
 describe('image_trace', () => {
   test('replaces the image with a frame of traced colour shapes in its place', async () => {
     const { graph, figma, pageId, photo } = await setup()
-    const result = imageTrace.execute(figma, { id: photo.id, colors: 3 })
+    const result = await imageTrace.execute(figma, { id: photo.id, colors: 3 })
     if (!result || typeof result !== 'object' || !('id' in result))
       throw new Error(`no frame: ${JSON.stringify(result)}`)
     expect(result).toMatchObject({ colors: 3, paths: 3 })
@@ -171,7 +171,7 @@ describe('image_trace', () => {
   test('refuses a layer that is not an image', async () => {
     const { graph, figma, pageId } = await setup()
     const box = graph.createNode('RECTANGLE', pageId, { name: 'Box' })
-    expect(imageTrace.execute(figma, { id: box.id })).toEqual({
+    expect(await imageTrace.execute(figma, { id: box.id })).toEqual({
       error: 'Box is not an image layer'
     })
   })

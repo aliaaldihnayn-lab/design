@@ -63,6 +63,10 @@ test('one click turns the design into variables, binds them, documents them, and
   await expect.poll(read).toMatchObject({ fill: 'color/primary', radius: 'radius/12', docs: true })
   expect((await read())?.variables).toBeGreaterThan(8)
 
+  // The build runs as a task and records its one undo step when it ends.
+  await expect(page.getByTestId('tasks-indicator')).not.toHaveAttribute('data-running', {
+    timeout: 60_000
+  })
   await page.keyboard.press('ControlOrMeta+z')
   await expect.poll(read).toMatchObject({ variables: 0, fill: null, docs: false })
 })

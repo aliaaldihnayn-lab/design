@@ -304,3 +304,31 @@ describe('PDF export', () => {
     expect(pages[1]?.width).toBeGreaterThan(pages[1]?.height ?? 0)
   })
 })
+
+test('a paused export lays the pages out as one in one go does', async () => {
+  const body: WriterNode = {
+    type: 'doc',
+    content: Array.from({ length: 120 }, (_, index) =>
+      paragraph(
+        index % 2 ? 'rtl' : 'ltr',
+        text(index % 2 ? `فقرة رقم ${index} من العقد` : `Paragraph ${index} of the contract`)
+      )
+    )
+  }
+  const footer: WriterNode = {
+    type: 'doc',
+    content: [paragraph('ltr', text('Page '), { type: 'pageNumber' })]
+  }
+  const document = createWriterDocument({ body, footer })
+  let pauses = 0
+  const paused = await exportWriterPDF(document, {
+    fonts,
+    pause: async () => {
+      pauses++
+      await Promise.resolve()
+    }
+  })
+  const whole = await exportWriterPDF(document, { fonts })
+  expect(await pageContents(paused)).toEqual(await pageContents(whole))
+  expect(pauses).toBeGreaterThan(0)
+})

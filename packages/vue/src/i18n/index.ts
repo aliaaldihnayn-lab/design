@@ -37,6 +37,7 @@ export {
   useStorageErrorMessages,
   useStoriesMessages,
   useStorageMessages,
+  useTaskMessages,
   useFigJamMessages,
   useShapeMessages,
   useToolMessages,

@@ -1,4 +1,5 @@
 import { getCanvasKit } from '@lawha/core/canvaskit'
+import { yieldToEventLoop } from '@lawha/core/tasks'
 import { fontManager } from '@lawha/core/text'
 import {
   canvasKitImageConverter,
@@ -44,7 +45,8 @@ export function writerPDFBytes(document: WriterDocument): Promise<Uint8Array> {
     fonts: loadWriterFont,
     convertImage: convertWriterImage,
     fallbackFamilies: DEFAULT_FALLBACK_FAMILIES,
-    author: writerAuthor.value || undefined
+    author: writerAuthor.value || undefined,
+    pause: yieldToEventLoop
   })
 }
 

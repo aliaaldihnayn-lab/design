@@ -238,12 +238,12 @@ export function createEditor(options?: EditorOptions) {
     requestRender
   })
   const graphRenders = createDeferredRenders(requestRender)
-  const { scheduleComponentSync } = createComponentSyncScheduler(() => _graph, graphRenders.request)
+  const componentSync = createComponentSyncScheduler(() => _graph, graphRenders.request)
 
   const { subscribeToGraph, unsubscribeFromGraph } = createGraphEventSubscription({
     getGraph: () => _graph,
     getRenderers: () => _renderers,
-    scheduleComponentSync,
+    scheduleComponentSync: componentSync.scheduleComponentSync,
     requestRender: graphRenders.request,
     emitEditorEvent
   })
@@ -303,6 +303,7 @@ export function createEditor(options?: EditorOptions) {
     setNavigationPhase,
     runLayoutForNode,
     runMutationWithLayout,
+    holdComponentSync: componentSync.holdComponentSync,
     subscribeToGraph
   }
 

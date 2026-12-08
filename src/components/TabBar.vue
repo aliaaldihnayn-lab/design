@@ -8,6 +8,7 @@ import { useI18n } from '@lawha/vue/i18n'
 import { animationsEnabled } from '@/app/shell/motion'
 import { openNewFileTab, useTabsStore } from '@/app/tabs'
 import PreparationIndicator from '@/components/preparation/tab/PreparationIndicator.vue'
+import TasksIndicator from '@/components/tasks/TasksIndicator.vue'
 import { useScrollOverflow } from '@/components/ui/list/useScrollOverflow'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import tabBarTheme from '@/theme/tab-bar'
@@ -153,5 +154,6 @@ function onClose(e: MouseEvent, tabId: string) {
         <icon-lucide-plus :class="baseStyles.newIcon()" />
       </button>
     </Tip>
+    <TasksIndicator />
   </TabsRoot>
 </template>

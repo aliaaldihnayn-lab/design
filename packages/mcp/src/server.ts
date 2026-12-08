@@ -15,6 +15,7 @@ import { bearerToken, isAuthorized, mcpRequestToken } from '#mcp/auth'
 import { createBrowserRPCBridge } from '#mcp/browser-rpc'
 import { MCP_CORS_HEADERS, MCP_CORS_METHODS, MCP_EXPOSED_HEADERS } from '#mcp/http-options'
 import type { RPCJSONObject } from '#mcp/json'
+import { RPC_PROGRESS_STREAM } from '#mcp/rpc-types'
 import { registerFileRoutes } from '#mcp/server/files'
 import { createMCPSessionManager, sessionOpener } from '#mcp/server/sessions'
 import { createToolDescriptors } from '#mcp/tool/manifest'
@@ -196,6 +197,9 @@ function createHonoApp(options: {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return c.json({ error: 'Invalid request body' }, 400)
     }
+    if ((c.req.header('accept') ?? '').includes(RPC_PROGRESS_STREAM)) {
+      return streamRPC(body as RPCJSONObject)
+    }
     try {
       const result = await sendToBrowser(body as RPCJSONObject)
       return c.json(result)
@@ -204,6 +208,34 @@ function createHonoApp(options: {
       return c.json({ ok: false, error: msg }, 502)
     }
   })
+
+  /**
+   * A call answered as lines of JSON, for the stdio bridge: a line for each progress report
+   * the app sends, then the response with the status it would have had.
+   */
+  function streamRPC(body: RPCJSONObject): Response {
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const line = (value: unknown) =>
+          controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`))
+        try {
+          const result = await sendToBrowser(body, {
+            onProgress: (progress) => line({ type: 'progress', ...progress })
+          })
+          line({ type: 'response', status: 200, body: result })
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e)
+          line({ type: 'response', status: 502, body: { ok: false, error: msg } })
+        } finally {
+          controller.close()
+        }
+      }
+    })
+    return new Response(stream, {
+      headers: { 'content-type': RPC_PROGRESS_STREAM, 'cache-control': 'no-cache' }
+    })
+  }
 
   app.all('/mcp', async (c) => {
     if (authToken !== null) {
@@ -342,13 +374,14 @@ function buildServerContext(options: ServerOptions) {
   const mcpSessions = createMCPSessionManager({
     serverVersion: MCP_VERSION,
     sessionIdleTimeoutMs: options.sessionIdleTimeoutMs,
-    registerTools: (mcpServer: McpServer, agentSession: MCPAgentSession, onToolSettled) =>
+    registerTools: (mcpServer: McpServer, agentSession: MCPAgentSession, ...hooks) =>
       registerTools(mcpServer, {
         policy: toolPolicy,
         mcpRoot,
         sendRPC: sendToBrowser,
         agentSession,
-        onToolSettled
+        onToolSettled: hooks[0],
+        streamNotification: hooks[1]
       }),
     onSessionOpened: ({ id, kind, chat }) => {
       sendToBrowser({ command: 'agent_session_opened', args: { session: id, kind, chat } }).catch(

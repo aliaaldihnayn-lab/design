@@ -9,19 +9,22 @@ import type {
 } from '@modelcontextprotocol/server'
 // eslint-disable-next-line lawha/no-mixed-case-acronym-identifiers -- Upstream export spelling.
 import { toStandardJsonSchema as toStandardJSONSchema } from '@valibot/to-json-schema'
+import { noop } from 'es-toolkit'
 import * as v from 'valibot'
 
 import { CODEGEN_PROMPT } from '@lawha/core/tools'
 
 import type { RPCJSONObject } from '#mcp/json'
 import { MAX_RESULT_BYTES, type MCPResult, fail, ok, resultTooLargeMessage } from '#mcp/result'
+import type { RPCOptions, RPCProgress } from '#mcp/rpc-types'
+import type { StreamNotification } from '#mcp/server/pending-requests'
 import { createToolDescriptors, getMCPToolDefinitions } from '#mcp/tool/manifest'
 import type { ToolDescriptor, ToolEffect, ToolPolicy } from '#mcp/tool/metadata'
 import { resolveSafePath, writeToolOutput, writesFileOutput } from '#mcp/tool/output'
 import { isToolEnabled } from '#mcp/tool/policy'
 import { SELECTION_SCOPE_FILE_OUTPUT_ERROR } from '#mcp/tool/scope'
 
-export type RPCSender = (body: Record<string, unknown>) => Promise<unknown>
+export type RPCSender = (body: Record<string, unknown>, options?: RPCOptions) => Promise<unknown>
 export type MCPToolSettled = (context: ServerContext) => Promise<void>
 
 const automationTargetSchema = {
@@ -84,6 +87,11 @@ export interface RegisterToolsOptions {
   agentSession?: MCPAgentSession
   /** Transport lifecycle cleanup after tool execution, including cancellation. */
   onToolSettled?: MCPToolSettled
+  /**
+   * Sends a notification about a call on that call's own HTTP response, which the server turns
+   * into a stream for it; false where there is none, as over stdio.
+   */
+  streamNotification?: StreamNotification
 }
 
 function toolAnnotations(effect: ToolEffect): ToolAnnotations {
@@ -118,6 +126,63 @@ function descriptorByName(descriptors: readonly ToolDescriptor[]): Map<string, T
 function agentCallId(meta: Record<string, unknown> | undefined): string | undefined {
   const id = meta?.callId ?? meta?.['claudecode/toolUseId']
   return typeof id === 'string' && id.length > 0 && id.length <= 128 ? id : undefined
+}
+
+/**
+ * Passes the app's progress on a long call to the client as MCP progress notifications, when the
+ * client asked for them with a progress token: on the call's own HTTP response, which then
+ * streams, or through the transport, as over stdio.
+ */
+export function progressNotifier(
+  context: {
+    mcpReq: Pick<ServerContext['mcpReq'], '_meta' | 'notify'>
+    http?: { req?: Request }
+  },
+  stream?: StreamNotification
+): ProgressNotifier | undefined {
+  const token = context.mcpReq._meta?.progressToken
+  if (typeof token !== 'string' && typeof token !== 'number') return undefined
+  let last = -1
+  // Notifications sent so far, which the call's result must not overtake.
+  let sent: Promise<void> = Promise.resolve()
+  let notified = false
+  const report = ({ fraction, step }: RPCProgress) => {
+    // MCP progress must increase with each notification, so only progress that moved is sent.
+    if (fraction === null || fraction <= last) return
+    const progress = fraction
+    last = progress
+    const notification = {
+      method: 'notifications/progress' as const,
+      params: { progressToken: token, progress, total: 1, ...(step ? { message: step } : {}) }
+    }
+    if (stream?.(context.http?.req, notification)) return
+    notified = true
+    sent = sent.then(() => context.mcpReq.notify(notification)).catch(() => undefined)
+  }
+  return {
+    report,
+    // The MCP client handles a notification a microtask after it reads it, but a result at
+    // once, dropping the call's progress handler: a result read together with the last
+    // notification would lose it. A short gap lets the notifications arrive on their own.
+    settled: () =>
+      notified
+        ? sent.then(
+            () =>
+              new Promise<void>((resolve) => {
+                setTimeout(resolve, RESULT_AFTER_PROGRESS_MS)
+              })
+          )
+        : sent
+  }
+}
+
+/** How long a result waits after its call's last progress notification, in milliseconds. */
+const RESULT_AFTER_PROGRESS_MS = 10
+
+/** Reports a call's progress to its client; `settled` resolves once every report is sent. */
+export interface ProgressNotifier {
+  report: (progress: RPCProgress) => void
+  settled: () => Promise<void>
 }
 
 export function registerTools(mcpServer: McpServer, options: RegisterToolsOptions): void {
@@ -177,17 +242,24 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
           if (policy.scope === 'selection' && filePath !== null) {
             return fail(new Error(SELECTION_SCOPE_FILE_OUTPUT_ERROR))
           }
-          const result = await sendRPC({
-            command: 'tool',
-            args: {
-              ...target,
-              name: def.name,
-              args: toolArgs,
-              agent: agent(context.mcpReq._meta),
-              // A client limited to the selection says so, whatever the server's own scope.
-              ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
-            }
-          })
+          const notifier = progressNotifier(context, options.streamNotification)
+          const result = await sendRPC(
+            {
+              command: 'tool',
+              args: {
+                ...target,
+                name: def.name,
+                args: toolArgs,
+                agent: agent(context.mcpReq._meta),
+                // A client limited to the selection says so, whatever the server's own scope.
+                ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
+              }
+            },
+            // Every report keeps a long call alive, also for a client that hears none of them.
+            { onProgress: notifier?.report ?? noop }
+          )
+          // A progress notification sent after its call's result is dropped by the client.
+          await notifier?.settled()
           const res = result as { ok?: boolean; result?: unknown; error?: string }
           if (res.ok === false) return fail(new Error(res.error))
           const r = res.result as RPCJSONObject | undefined

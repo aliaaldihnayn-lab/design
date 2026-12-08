@@ -462,14 +462,19 @@ export const pdfFormat: IOFormatAdapter<'pdf'> = {
   async readDocument(input, context) {
     return readPDFLayers(input, context, 'pdf')
   },
-  async exportContent(request) {
+  async exportContent(request, _options?: unknown, context?: IOContext) {
     const target = resolveExportNodes(request)
     if (!target) throw new Error('Nothing to export')
     // Embedded, as Figma embeds every face its PDFs draw.
     const { exportPDFDocument } = await import('./formats/pdf/document')
     // A publication's pages each print on a page of their own, in reading order.
     const specs = publicationPDFPages(request.graph, target.pageId, target.nodeIds) ?? [target]
-    const data = (await exportPDFDocument(request.graph, specs, { embedFonts: true }))?.data
+    const data = (
+      await exportPDFDocument(request.graph, specs, {
+        embedFonts: true,
+        steps: exportSteps(context)
+      })
+    )?.data
     if (!data) throw new Error('Nothing to export')
     return {
       format: 'pdf',
@@ -508,6 +513,7 @@ export const pdfPrintFormat: IOFormatAdapter<'pdf-print'> = {
     const result = await exportPrintPDF(request.graph, specs, {
       canvasKit: context?.canvasKit,
       title: request.fileName ? filename(request.fileName) : undefined,
+      steps: exportSteps(context),
       ...options
     })
     if (!result) throw new Error('Nothing to export')
@@ -719,6 +725,11 @@ export const psdFormat: IOFormatAdapter<'psd'> = {
   }
 }
 
+/** The pauses, cancellation and progress a host gives a long export. */
+function exportSteps(context: IOContext | undefined) {
+  return { pause: context?.pause, signal: context?.signal, progress: context?.progress }
+}
+
 /** Everything a coding agent needs to rebuild the selection exactly; see `formats/handoff`. */
 export const handoffFormat: IOFormatAdapter<'handoff'> = {
   id: 'handoff',
@@ -743,6 +754,9 @@ export const handoffFormat: IOFormatAdapter<'handoff'> = {
       nodeIds: target.nodeIds,
       tailwindJSX: sceneNodesToTailwindJSX(request.graph, target.nodeIds, { vectorElement }),
       canvasKit: context?.canvasKit,
+      pause: context?.pause,
+      signal: context?.signal,
+      progress: context?.progress,
       rasterize: (nodeIds, scale) =>
         renderRaster(
           { ...request, target: { scope: 'selection', nodeIds } },

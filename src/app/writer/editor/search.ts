@@ -160,7 +160,11 @@ export const Search = Extension.create({
         ({ state, tr, dispatch }) => {
           const search = searchKey.getState(state)
           if (!search?.matches.length) return false
-          dispatch?.(replaceMatches(tr, search.matches, replacement))
+          // Replacing is not typing, so it links nothing; and the autolink pass, which maps
+          // every changed range through every later step, would take seconds over many matches.
+          dispatch?.(
+            replaceMatches(tr, search.matches, replacement).setMeta('preventAutolink', true)
+          )
           return true
         }
     }

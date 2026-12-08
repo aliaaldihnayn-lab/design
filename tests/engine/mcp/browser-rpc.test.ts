@@ -2,6 +2,7 @@ import { describe, expect, test, afterEach } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 
+import * as v from 'valibot'
 import { WebSocket, WebSocketServer } from 'ws'
 
 import { createBrowserRPCBridge } from '#mcp/browser-rpc'
@@ -474,5 +475,47 @@ describe('BrowserRpcBridge reconnection', () => {
     const tokenClosed = closed(mistyped.clientWs)
     mistyped.clientWs.send(JSON.stringify({ type: 'auth', token: 42 }))
     await tokenClosed
+  })
+})
+
+const requestSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.looseObject({ type: v.literal('request'), id: v.string() })
+)
+
+describe('BrowserRpcBridge progress', () => {
+  test('passes the app’s progress on a call to its listener before the response', async () => {
+    const pair = await setupWsPair()
+    const bridge = createBrowserRPCBridge({
+      authToken: AUTH_TOKEN,
+      onConnectionChange: () => undefined
+    })
+    try {
+      await registerBrowser(pair.serverWs, pair.clientWs, bridge)
+      // The app answers a call with two progress reports, then its result.
+      pair.clientWs.on('message', (raw: Buffer) => {
+        const parsed = v.safeParse(requestSchema, raw.toString())
+        if (!parsed.success) return
+        const msg = parsed.output
+        pair.clientWs.send(JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.25 }))
+        pair.clientWs.send(
+          JSON.stringify({ type: 'progress', id: msg.id, fraction: 0.5, step: 'bindings' })
+        )
+        // A report out of range is dropped.
+        pair.clientWs.send(JSON.stringify({ type: 'progress', id: msg.id, fraction: 3 }))
+        pair.clientWs.send(JSON.stringify({ type: 'response', id: msg.id, ok: true, done: 1 }))
+      })
+      const reports: unknown[] = []
+      const result = await bridge.sendRPC(RPC_BODY, { onProgress: (p) => reports.push(p) })
+      expect(result).toMatchObject({ done: 1 })
+      expect(reports).toEqual([
+        { fraction: 0.25, step: null },
+        { fraction: 0.5, step: 'bindings' }
+      ])
+    } finally {
+      pair.wss.close()
+      pair.httpServer.close()
+    }
   })
 })

@@ -10,6 +10,11 @@ import { textAutoResizeChanges } from '#core/layout/text-auto-resize'
 
 import { assertNodeEditable } from './capabilities'
 import {
+  beginBackgroundEdit as beginBackgroundEditIn,
+  type BackgroundEdit,
+  type BackgroundEditOptions
+} from './history/background'
+import {
   restoreDocumentChange as applyDocumentChangeToEditor,
   type DocumentChange
 } from './history/document-change'
@@ -273,6 +278,11 @@ export function createUndoActions(ctx: EditorContext) {
     return recordEditAsyncIn(ctx, options, run)
   }
 
+  /** Starts a long edit made in steps while the person keeps working, undone as one step. */
+  function beginBackgroundEdit(options: BackgroundEditOptions): BackgroundEdit {
+    return beginBackgroundEditIn(ctx, options)
+  }
+
   function pushUndoEntry(entry: UndoEntry) {
     ctx.undo.push(entry)
   }
@@ -296,6 +306,7 @@ export function createUndoActions(ctx: EditorContext) {
     restorePageFromSnapshot,
     recordEdit,
     recordEditAsync,
+    beginBackgroundEdit,
     restoreDocumentChange,
     pushUndoEntry,
     pushUndoStep

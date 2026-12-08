@@ -499,12 +499,12 @@ export interface SVGExportOptions {
   drawText?: SVGTextDrawer
 }
 
-export function renderNodesToSVG(
+/** What `renderNodesToSVG` draws: the roots placed in its box, and the context they share. */
+function svgDocumentPlan(
   graph: SceneGraph,
-  _pageId: string,
   nodeIds: string[],
-  options: SVGExportOptions = {}
-): string | null {
+  options: SVGExportOptions
+): { ctx: SVGExportContext; roots: SceneNode[]; width: number; height: number } | null {
   const bounds = computeGraphVisualBounds(graph, nodeIds)
   if (!bounds) return null
 
@@ -535,8 +535,16 @@ export function renderNodesToSVG(
     const needsOffset = offsetX !== node.x || offsetY !== node.y
     return [needsOffset ? { ...node, x: round(offsetX), y: round(offsetY) } : node]
   })
-  const contentNodes = renderMaskedChildren(roots, ctx, (node) => renderNode(node, ctx))
+  return { ctx, roots, width, height }
+}
 
+function svgDocument(
+  ctx: SVGExportContext,
+  contentNodes: SVGNode[],
+  width: number,
+  height: number,
+  options: SVGExportOptions
+): string | null {
   if (contentNodes.length === 0) return null
 
   const rootChildren: (SVGNode | string)[] = []
@@ -560,6 +568,60 @@ export function renderNodesToSVG(
   const svgStr = renderSVGNode(root)
   const xmlDecl = options.xmlDeclaration !== false ? '<?xml version="1.0" encoding="UTF-8"?>\n' : ''
   return xmlDecl + svgStr
+}
+
+export function renderNodesToSVG(
+  graph: SceneGraph,
+  _pageId: string,
+  nodeIds: string[],
+  options: SVGExportOptions = {}
+): string | null {
+  const plan = svgDocumentPlan(graph, nodeIds, options)
+  if (!plan) return null
+  const { ctx, roots, width, height } = plan
+  const contentNodes = renderMaskedChildren(roots, ctx, (node) => renderNode(node, ctx))
+  return svgDocument(ctx, contentNodes, width, height, options)
+}
+
+/** How long `renderNodesToSVGSliced` draws between pauses, in milliseconds. */
+const SVG_SLICE_MS = 12
+
+/**
+ * `renderNodesToSVG` drawn one top-level layer at a time, pausing once a slice of drawing has run
+ * its time, so a page of many layers exports without holding the main thread. The output is the
+ * same, as layers are drawn in the order the one-go export draws them; layers with a mask among
+ * them are drawn in one go, since a mask is drawn together with the layers it masks.
+ */
+export async function renderNodesToSVGSliced(
+  graph: SceneGraph,
+  _pageId: string,
+  nodeIds: string[],
+  options: SVGExportOptions & {
+    pause: () => Promise<void>
+    signal?: AbortSignal
+    /** How long to draw between pauses; `SVG_SLICE_MS` by default. */
+    budgetMs?: number
+  }
+): Promise<string | null> {
+  const plan = svgDocumentPlan(graph, nodeIds, options)
+  if (!plan) return null
+  const { ctx, roots, width, height } = plan
+  const drawn = new Map<SceneNode, SVGNode | null>()
+  const budget = options.budgetMs ?? SVG_SLICE_MS
+  let deadline = performance.now() + budget
+  const masked = roots.some((root) => root.visible && root.isMask)
+  for (const root of masked ? [] : roots) {
+    if (performance.now() >= deadline) {
+      await options.pause()
+      options.signal?.throwIfAborted()
+      deadline = performance.now() + budget
+    }
+    drawn.set(root, renderNode(root, ctx))
+  }
+  const contentNodes = renderMaskedChildren(roots, ctx, (node) =>
+    drawn.has(node) ? (drawn.get(node) ?? null) : renderNode(node, ctx)
+  )
+  return svgDocument(ctx, contentNodes, width, height, options)
 }
 
 /**

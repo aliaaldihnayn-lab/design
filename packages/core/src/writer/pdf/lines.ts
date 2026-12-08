@@ -248,6 +248,39 @@ function breakLines(
 }
 
 /** The paragraph's lines at `width` points; faces must be loaded with `loadParagraphFaces`. */
+/** Lines already laid out, per font set, paragraph, and width; pagination's passes share them. */
+const laidOut = new WeakMap<FontSet, WeakMap<ParagraphBlock, Map<number, Line[]>>>()
+
+/**
+ * `layoutLines`, kept for a paragraph whose text is the same however the pages fall: one without
+ * page fields. Pagination lays the document out twice, and the second pass, which only knows the
+ * page count, then shapes again only the paragraphs that show it.
+ */
+export function cachedLayoutLines(
+  block: ParagraphBlock,
+  width: number,
+  fonts: FontSet,
+  field: FieldText
+): Line[] {
+  if (block.runs.some((run) => run.kind === 'field')) return layoutLines(block, width, fonts, field)
+  let byBlock = laidOut.get(fonts)
+  if (!byBlock) {
+    byBlock = new WeakMap()
+    laidOut.set(fonts, byBlock)
+  }
+  let byWidth = byBlock.get(block)
+  if (!byWidth) {
+    byWidth = new Map()
+    byBlock.set(block, byWidth)
+  }
+  let lines = byWidth.get(width)
+  if (!lines) {
+    lines = layoutLines(block, width, fonts, field)
+    byWidth.set(width, lines)
+  }
+  return lines
+}
+
 export function layoutLines(
   block: ParagraphBlock,
   width: number,

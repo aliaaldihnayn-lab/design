@@ -43,6 +43,7 @@ import {
   storageErrorMessages
 } from '#vue/i18n/messages/storage/errors'
 import { storiesMessageDefaults, storiesMessages } from '#vue/i18n/messages/stories'
+import { tasksMessageDefaults, tasksMessages } from '#vue/i18n/messages/tasks'
 import { toolMessageDefaults, toolMessages } from '#vue/i18n/messages/tools'
 import { updatesMessageDefaults, updatesMessages } from '#vue/i18n/messages/updates'
 import { variablesMessageDefaults, variablesMessages } from '#vue/i18n/messages/variables/panel'
@@ -90,6 +91,7 @@ export {
   storageErrorMessages,
   storiesMessages,
   storageMessages,
+  tasksMessages,
   toolMessages,
   updatesMessages,
   cloudMessages,
@@ -137,6 +139,7 @@ export const messageDefaults = {
   storageErrors: storageErrorMessageDefaults,
   stories: storiesMessageDefaults,
   storage: storageMessageDefaults,
+  tasks: tasksMessageDefaults,
   tools: toolMessageDefaults,
   updates: updatesMessageDefaults,
   cloud: cloudMessageDefaults,

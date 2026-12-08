@@ -3,7 +3,7 @@ import { LAWHA_PLUGIN_DATA, readPluginData } from '@lawha/scene-graph/plugin-dat
 import { photoMessages } from '@lawha/vue/i18n'
 
 import type { EditorStore } from '@/app/editor/active-store'
-import { toast } from '@/app/shell/ui'
+import { tasks } from '@/app/tasks'
 
 import { removeImageBackground } from './model'
 
@@ -42,7 +42,7 @@ export function canRemoveBackground(store: EditorStore): boolean {
  */
 export async function removeBackgroundFromSelection(
   store: EditorStore,
-  remove: (bytes: Uint8Array) => Promise<Uint8Array> = removeImageBackground
+  remove: (bytes: Uint8Array, signal?: AbortSignal) => Promise<Uint8Array> = removeImageBackground
 ): Promise<void> {
   const node = selectedImageNode(store)
   if (!node || busyStores.has(store)) return
@@ -52,23 +52,28 @@ export async function removeBackgroundFromSelection(
   const messages = photoMessages.get()
   if (!bytes) return
   busyStores.add(store)
-  toast.info(messages.removingBackground)
   try {
-    const cutout = await remove(bytes)
-    const current = store.graph.getNode(node.id)
-    if (!current || current.fills[index]?.imageHash !== fill.imageHash) {
-      throw new Error('The image changed while the background was being removed')
-    }
-    const hash = store.storeImage(cutout)
-    const fills: Fill[] = current.fills.map((f, i) => (i === index ? { ...f, imageHash: hash } : f))
-    store.updateNodeWithUndo(current.id, { fills }, messages.removeBackground)
-    toast.info(messages.backgroundRemoved)
-  } catch (error) {
-    toast.error(
-      messages.removeBackgroundFailed({
-        error: error instanceof Error ? error.message : String(error)
-      })
+    // A task the person can watch and cancel; the Tasks list announces how it ended.
+    await tasks.run(
+      { title: messages.removeBackground },
+      async (task) => {
+        task.report({ step: 'removing-background', fraction: null })
+        const cutout = await remove(bytes, task.signal)
+        const current = store.graph.getNode(node.id)
+        if (!current || current.fills[index]?.imageHash !== fill.imageHash) {
+          throw new Error('The image changed while the background was being removed')
+        }
+        const hash = store.storeImage(cutout)
+        const fills: Fill[] = current.fills.map((f, i) =>
+          i === index ? { ...f, imageHash: hash } : f
+        )
+        store.updateNodeWithUndo(current.id, { fills }, messages.removeBackground)
+      },
+      () => messages.backgroundRemoved
     )
+  } catch (error) {
+    // The task recorded the failure and the Tasks list showed it.
+    console.warn('Background removal failed', error)
   } finally {
     busyStores.delete(store)
   }

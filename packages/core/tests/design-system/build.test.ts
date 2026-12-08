@@ -115,9 +115,9 @@ const byName = <T extends { name: string }>(list: T[], name: string) =>
   must(list.find((x) => x.name === name))
 
 describe('planning tokens', () => {
-  test('names colours by role', () => {
+  test('names colours by role', async () => {
     const { figma } = design()
-    const out = build(figma, { dry_run: true }) as Summary
+    const out = (await build(figma, { dry_run: true })) as Summary
     expect(out.colors.map((c) => c.name).sort()).toEqual(
       [
         'color/background',
@@ -131,9 +131,9 @@ describe('planning tokens', () => {
     expect(byName(out.colors, 'color/text/primary').uses).toBe(8)
   })
 
-  test('names type by size and use: the most used is body', () => {
+  test('names type by size and use: the most used is body', async () => {
     const { figma } = design()
-    const out = build(figma, { dry_run: true }) as Summary
+    const out = (await build(figma, { dry_run: true })) as Summary
     expect(out.type.map((t) => [t.name, t.size, t.weight])).toEqual([
       ['h1', 32, 700],
       ['body', 16, 400],
@@ -142,30 +142,30 @@ describe('planning tokens', () => {
     expect(out.families).toEqual([{ name: 'font/primary', family: 'Inter' }])
   })
 
-  test('spacing and radius scales, sorted, with full for pills', () => {
+  test('spacing and radius scales, sorted, with full for pills', async () => {
     const { figma } = design()
-    const out = build(figma, { dry_run: true }) as Summary
+    const out = (await build(figma, { dry_run: true })) as Summary
     expect(out.spacing.map((s) => s.name)).toEqual(['space/16', 'space/24'])
     expect(out.radius.map((r) => r.name)).toEqual(['radius/8', 'radius/16', 'radius/full'])
   })
 
-  test('the near-duplicate threshold separates hand-typed copies from real colours', () => {
+  test('the near-duplicate threshold separates hand-typed copies from real colours', async () => {
     expect(NEAR_DUPLICATE).toBeGreaterThan(1)
     expect(NEAR_DUPLICATE).toBeLessThan(20)
   })
 
-  test('dry run changes nothing', () => {
+  test('dry run changes nothing', async () => {
     const { figma, graph } = design()
-    build(figma, { dry_run: true })
+    await build(figma, { dry_run: true })
     expect(graph.variables.size).toBe(0)
     expect(graph.getPages()).toHaveLength(1)
   })
 })
 
 describe('building', () => {
-  test('creates the variables with the right values and binds every use', () => {
+  test('creates the variables with the right values and binds every use', async () => {
     const { figma, graph, nodes } = design()
-    const out = build(figma, {}) as Built
+    const out = (await build(figma, {})) as Built
     const vars = [...graph.variables.values()]
     const named = (name: string) => must(vars.find((v) => v.name === name))
     expect(out.variables.created).toBe(vars.length)
@@ -190,36 +190,36 @@ describe('building', () => {
     expect(out.bound).toBeGreaterThan(30)
   })
 
-  test('a near-duplicate is reported and left alone unless normalising', () => {
+  test('a near-duplicate is reported and left alone unless normalising', async () => {
     const plain = design()
-    const out = build(plain.figma, {}) as Built
+    const out = (await build(plain.figma, {})) as Built
     expect(out.inconsistencies).toEqual([{ token: 'color/primary', variants: ['#4F46E6'] }])
     expect(
       must(plain.graph.getNode(plain.nodes.offBrand)).boundVariables['fills/0/color']
     ).toBeUndefined()
     const fixed = design()
-    const normalized = build(fixed.figma, { normalize: true }) as Built
+    const normalized = (await build(fixed.figma, { normalize: true })) as Built
     expect(normalized.normalized).toBe(1)
     expect(
       must(fixed.graph.getNode(fixed.nodes.offBrand)).boundVariables['fills/0/color']
     ).toBeDefined()
   })
 
-  test('apply: false creates the variables without touching layers', () => {
+  test('apply: false creates the variables without touching layers', async () => {
     const { figma, graph, nodes } = design()
-    const out = build(figma, { apply: false }) as Built
+    const out = (await build(figma, { apply: false })) as Built
     expect(out.bound).toBe(0)
     expect(graph.variables.size).toBeGreaterThan(0)
     expect(must(graph.getNode(nodes['Home/button'])).boundVariables).toEqual({})
   })
 
-  test('building again reuses the collection, variables and page', () => {
+  test('building again reuses the collection, variables and page', async () => {
     const { figma, graph } = design()
-    const first = build(figma, { apply: false }) as Built
+    const first = (await build(figma, { apply: false })) as Built
     const count = graph.variables.size
     const docs = must(graph.getNode(must(first.docsPage)))
     const children = docs.childIds.length
-    const second = build(figma, { apply: false }) as Built
+    const second = (await build(figma, { apply: false })) as Built
     expect(second.variables.created).toBe(0)
     expect(second.variables.updated).toBe(count)
     expect(graph.variables.size).toBe(count)
@@ -228,9 +228,9 @@ describe('building', () => {
     expect(must(graph.getNode(must(second.docsPage))).childIds).toHaveLength(children)
   })
 
-  test('the docs page shows bound swatches, type samples and the scales', () => {
+  test('the docs page shows bound swatches, type samples and the scales', async () => {
     const { figma, graph } = design()
-    const out = build(figma, {}) as Built
+    const out = (await build(figma, {})) as Built
     const page = must(graph.getNode(must(out.docsPage)))
     const sections = page.childIds
       .map((id) => must(graph.getNode(id)))
@@ -253,33 +253,37 @@ describe('building', () => {
     expect(swatch.boundVariables['fills/0/color']).toBe(primary.id)
   })
 
-  test('scope selection reads only the selected layers', () => {
+  test('scope selection reads only the selected layers', async () => {
     const { figma, nodes } = design()
     figma.currentPage.selection = [must(figma.getNodeById(nodes['Home/card']))]
-    const out = build(figma, { scope: 'selection', dry_run: true }) as Summary
+    const out = (await build(figma, { scope: 'selection', dry_run: true })) as Summary
     expect(out.colors.map((c) => c.name)).toEqual(['color/background'])
     expect(out.radius.map((r) => r.value)).toEqual([16])
   })
 
-  test('refuses an empty page, an empty selection and the docs page itself', () => {
-    expect(build(new FigmaAPI(new SceneGraph()), {})).toMatchObject({ error: expect.any(String) })
+  test('refuses an empty page, an empty selection and the docs page itself', async () => {
+    expect(await build(new FigmaAPI(new SceneGraph()), {})).toMatchObject({
+      error: expect.any(String)
+    })
     const { figma } = design()
     figma.currentPage.selection = []
-    expect(build(figma, { scope: 'selection' })).toMatchObject({ error: expect.any(String) })
-    const out = build(figma, { apply: false }) as Built
+    expect(await build(figma, { scope: 'selection' })).toMatchObject({ error: expect.any(String) })
+    const out = (await build(figma, { apply: false })) as Built
     figma.currentPage = must(figma.getNodeById(must(out.docsPage)))
-    expect(build(figma, {})).toMatchObject({ error: expect.stringContaining('Design System') })
+    expect(await build(figma, {})).toMatchObject({
+      error: expect.stringContaining('Design System')
+    })
   })
 })
 
-test('build_design_system reaches AI chat and MCP', () => {
+test('build_design_system reaches AI chat and MCP', async () => {
   const def = must(ALL_TOOLS.find((t) => t.name === 'build_design_system'))
   expect(isToolExposed(def, 'mcp') && isToolExposed(def, 'ai')).toBe(true)
 })
 
-test('editing a variable restyles every layer bound to it', () => {
+test('editing a variable restyles every layer bound to it', async () => {
   const { figma, graph, nodes } = design()
-  build(figma, {})
+  await build(figma, {})
   const primary = must(figma.variables.getLocalVariables().find((v) => v.name === 'color/primary'))
   const red = { r: 1, g: 0, b: 0, a: 1 }
   for (const modeId of Object.keys(primary.valuesByMode)) primary.setValueForMode(modeId, red)

@@ -1,6 +1,8 @@
 import { request } from 'node:http'
 import type { ClientRequest, RequestOptions } from 'node:http'
 
+import { RPC_PROGRESS_STREAM, type RPCOptions, type RPCProgress } from '#mcp/rpc-types'
+import { readProgressLines } from '#mcp/stdio/progress-lines'
 import { readDiscoveryFile } from '#mcp/transport/discovery'
 import { getSocketPath, platformHasUnixSockets } from '#mcp/transport/paths'
 
@@ -136,12 +138,15 @@ export function createStdioRPCBridge({
   function httpRequest(
     method: string,
     path: string,
-    body?: Record<string, unknown>
+    body?: Record<string, unknown>,
+    onProgress?: (progress: RPCProgress) => void
   ): Promise<{ status: number; data: unknown; req: ClientRequest }> {
     return new Promise((resolve, reject) => {
       const bodyJSON = body ? JSON.stringify(body) : undefined
       const headers: Record<string, string> = {}
       if (bodyJSON) headers['Content-Type'] = 'application/json'
+      // A call that hears progress gets it as lines of JSON, ending with the response.
+      if (onProgress) headers.Accept = RPC_PROGRESS_STREAM
       if (resolvedAuthToken) headers.Authorization = `Bearer ${resolvedAuthToken}`
 
       let reqOpts: RequestOptions | null = null
@@ -158,6 +163,12 @@ export function createStdioRPCBridge({
 
       const req = request(reqOpts, (res) => {
         const chunks: Buffer[] = []
+        if (onProgress && res.headers['content-type']?.includes(RPC_PROGRESS_STREAM)) {
+          readProgressLines(res, onProgress)
+            .then(({ status, data }) => resolve({ status, data, req }))
+            .catch(reject)
+          return
+        }
         res.on('data', (chunk: Buffer) => chunks.push(chunk))
         res.on('end', () => {
           const raw = Buffer.concat(chunks).toString('utf-8')
@@ -304,7 +315,7 @@ export function createStdioRPCBridge({
    * caller. This makes server restarts with a new auto-generated token
    * seamless to the AI agent.
    */
-  function sendRPC(body: Record<string, unknown>): Promise<unknown> {
+  function sendRPC(body: Record<string, unknown>, options: RPCOptions = {}): Promise<unknown> {
     // If not ready, await the in-flight connect() promise first — the
     // bridge may still be resolving transport. Only reject after that
     // completes and we're still not ready.
@@ -318,11 +329,22 @@ export function createStdioRPCBridge({
       () =>
         new Promise((resolve, reject) => {
           let settled = false
-          const timer = setTimeout(() => {
-            if (settled) return
-            settled = true
-            reject(new Error(`RPC timeout (${Math.round(RPC_TIMEOUT / 1000)}s)`))
-          }, RPC_TIMEOUT)
+          const expire = () =>
+            setTimeout(() => {
+              if (settled) return
+              settled = true
+              reject(new Error(`RPC timeout (${Math.round(RPC_TIMEOUT / 1000)}s)`))
+            }, RPC_TIMEOUT)
+          let timer = expire()
+          // A call still reporting progress is still working: each report restarts its timeout.
+          const onProgress = options.onProgress
+            ? (progress: RPCProgress) => {
+                if (settled) return
+                clearTimeout(timer)
+                timer = expire()
+                options.onProgress?.(progress)
+              }
+            : undefined
 
           /**
            * Performs one HTTP request attempt. `allowAuthRetry` controls whether
@@ -330,7 +352,7 @@ export function createStdioRPCBridge({
            * It is set to `false` for the second attempt to prevent infinite loops.
            */
           function attempt(allowAuthRetry: boolean) {
-            httpRequest('POST', '/rpc', body)
+            httpRequest('POST', '/rpc', body, onProgress)
               .then(({ status, data, req }) => {
                 // If the overall RPC timeout fired while the request was in-flight,
                 // the server may have already executed the tool. Destroying the

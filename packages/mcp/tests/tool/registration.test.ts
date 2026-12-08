@@ -6,18 +6,22 @@ import { join } from 'node:path'
 import { fromUint8Array } from 'js-base64'
 
 import { createMCPSessionManager } from '#mcp/server/sessions'
-import { registerTools } from '#mcp/tool/registration'
+import { progressNotifier, registerTools } from '#mcp/tool/registration'
 
 const cleanups: (() => Promise<void>)[] = []
 afterEach(async () => {
   await Promise.all(cleanups.splice(0).map((cleanup) => cleanup()))
 })
 
-function request(body: unknown, sessionId?: string) {
+function request(
+  body: unknown,
+  sessionId?: string,
+  accept = 'application/json, text/event-stream'
+) {
   return new Request('http://localhost/mcp', {
     method: 'POST',
     headers: {
-      accept: 'application/json, text/event-stream',
+      accept,
       'content-type': 'application/json',
       ...(sessionId ? { 'mcp-session-id': sessionId } : {})
     },
@@ -31,18 +35,20 @@ interface ToolResult {
 }
 
 /** An MCP server over a fresh root whose app answers each tool with `results[name]`. */
-async function server(results: Record<string, unknown>) {
+async function server(results: Record<string, unknown>, progress: (number | null)[] = []) {
   const root = await mkdtemp(join(tmpdir(), 'op-mcp-root-'))
   const manager = createMCPSessionManager({
     serverVersion: '0.0.0',
-    registerTools: (mcpServer, agentSession, onToolSettled) =>
+    registerTools: (mcpServer, agentSession, onToolSettled, streamNotification) =>
       registerTools(mcpServer, {
+        streamNotification,
         policy: { allowEval: false, disabledTools: [], scope: 'document' },
         agentSession,
         onToolSettled,
         mcpRoot: root,
-        sendRPC: async (body) => {
+        sendRPC: async (body, options) => {
           const { args } = body as { args: { name: string } }
+          for (const fraction of progress) options?.onProgress?.({ fraction, step: 'bindings' })
           return { ok: true, result: results[args.name] }
         }
       })
@@ -67,19 +73,34 @@ async function server(results: Record<string, unknown>) {
   )
   const sessionId = init.headers.get('mcp-session-id') ?? undefined
   let id = 1
-  const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+  /** Every JSON-RPC message the call's response carries, notifications first. */
+  const messages = async (
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>,
+    accept?: string
+  ): Promise<{ type: string | null; messages: unknown[] }> => {
+    const params = { name, arguments: args, ...(meta ? { _meta: meta } : {}) }
     const response = await connection.handleRequest(
-      request(
-        { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } },
-        sessionId
-      )
+      request({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params }, sessionId, accept)
     )
+    const type = response.headers.get('content-type')
     const text = await response.text()
-    const json = text.startsWith('{') ? text : (text.split('data: ')[1] ?? '')
-    const message: unknown = JSON.parse(json)
-    return (message as { result: ToolResult }).result
+    if (text.startsWith('{')) return { type, messages: [JSON.parse(text) as unknown] }
+    return { type, messages: parseEvents(text) }
   }
-  return { root, call }
+  const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const all = (await messages(name, args)).messages
+    return (all.at(-1) as { result: ToolResult }).result
+  }
+  return { root, call, messages }
+}
+
+function parseEvents(text: string): unknown[] {
+  return text
+    .split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice('data: '.length)) as unknown)
 }
 
 const zigzag = `M0 0${Array.from({ length: 64 }, (_, i) => ` L${(i + 1) * 3} ${(i % 2) * 20}`).join('')}`
@@ -111,5 +132,68 @@ describe('MCP tool file output', () => {
     const inline = await call('export_pdf', {})
     expect(inline.content[0].type).toBe('text')
     expect(inline.content[0].text).toContain(result.base64)
+  })
+})
+
+describe('MCP tool progress', () => {
+  function context(meta: { progressToken: string } | undefined) {
+    const sent: unknown[] = []
+    const mcpReq = {
+      _meta: meta,
+      notify: async (notification: unknown) => {
+        sent.push(notification)
+      }
+    }
+    return { sent, mcpReq }
+  }
+
+  test('a client that asks for progress hears each step that moved', async () => {
+    const { sent, mcpReq } = context({ progressToken: 'build-1' })
+    const notify = progressNotifier({ mcpReq })
+    for (const fraction of [0.2, 0.2, null, 0.6]) notify?.report({ fraction, step: 'bindings' })
+    await notify?.settled()
+    expect(sent).toEqual([
+      {
+        method: 'notifications/progress',
+        params: { progressToken: 'build-1', progress: 0.2, total: 1, message: 'bindings' }
+      },
+      {
+        method: 'notifications/progress',
+        params: { progressToken: 'build-1', progress: 0.6, total: 1, message: 'bindings' }
+      }
+    ])
+  })
+
+  test('a client that did not ask hears no progress', () => {
+    expect(progressNotifier(context(undefined))).toBeUndefined()
+  })
+
+  test('a call that reports progress answers with a stream: its notifications, then the result', async () => {
+    const { messages } = await server({ build_design_system: { ok: 1 } }, [0.2, 0.6])
+    const answer = await messages('build_design_system', {}, { progressToken: 'build-1' })
+    expect(answer.type).toBe('text/event-stream')
+    expect(answer.messages.map((message) => (message as { method?: string }).method)).toEqual([
+      'notifications/progress',
+      'notifications/progress',
+      undefined
+    ])
+    expect(answer.messages[1]).toMatchObject({
+      params: { progressToken: 'build-1', progress: 0.6 }
+    })
+    expect(answer.messages[2]).toMatchObject({ result: { content: [{ type: 'text' }] } })
+  })
+
+  test('a call without progress, or a client that takes only JSON, answers with JSON', async () => {
+    const { messages } = await server({ build_design_system: { ok: 1 } }, [0.5])
+    const quiet = await messages('build_design_system', {})
+    expect(quiet.type).toContain('application/json')
+    const jsonOnly = await messages(
+      'build_design_system',
+      {},
+      { progressToken: 'build-2' },
+      'application/json'
+    )
+    expect(jsonOnly.type).toContain('application/json')
+    expect(jsonOnly.messages).toHaveLength(1)
   })
 })

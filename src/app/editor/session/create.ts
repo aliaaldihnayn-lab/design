@@ -6,7 +6,6 @@ import { SceneGraph } from '@lawha/scene-graph'
 import { createShaderRasterizer } from '@lawha/vue/canvas/surface'
 
 import { useCollabIdentity } from '@/app/collab/identity'
-import { recordPreparationOutcome } from '@/app/diagnostics'
 import {
   getActiveEditorStore,
   setActiveEditorStore,
@@ -23,6 +22,8 @@ import {
   type EditorPreparationEventName,
   type EditorPreparationEvents
 } from '@/app/editor/preparation/events'
+import { recordPreparationOutcomes } from '@/app/editor/preparation/outcomes'
+import { trackPreparationTasks } from '@/app/editor/preparation/tasks'
 import { pageProgressUnit, type EditorPreparationHandle } from '@/app/editor/preparation/types'
 import {
   createEditorComputedRefs,
@@ -88,52 +89,9 @@ function buildEditorStore(initialGraph?: SceneGraph) {
   const recentPages = createRecentPages(editor)
 
   const preparationEvents = createEditorPreparationEvents()
-  const preparationLifecycle = new Map<
-    number,
-    {
-      kind: NonNullable<AppEditorState['preparation']>['kind']
-      phase: NonNullable<AppEditorState['preparation']>['phase']
-      startedAt: number
-    }
-  >()
-  preparationEvents.on('preparation:started', (preparation) => {
-    preparationLifecycle.set(preparation.id, {
-      kind: preparation.kind,
-      phase: preparation.phase,
-      startedAt: preparation.startedAt
-    })
-  })
-  preparationEvents.on('preparation:updated', (preparation) => {
-    const lifecycle = preparationLifecycle.get(preparation.id)
-    if (lifecycle) lifecycle.phase = preparation.phase
-  })
-  preparationEvents.on('preparation:finished', (result) => {
-    const lifecycle = preparationLifecycle.get(result.id)
-    if (!lifecycle) return
-    recordPreparationOutcome({
-      kind: result.kind,
-      outcome: result.status,
-      cancellationReason: result.status === 'cancelled' ? result.reason : null,
-      failureCode: null,
-      terminalPhase: lifecycle.phase,
-      durationMs: performance.now() - lifecycle.startedAt
-    })
-    preparationLifecycle.delete(result.id)
-  })
-  preparationEvents.on('preparation:failed', (failure) => {
-    const lifecycle = preparationLifecycle.get(failure.id)
-    if (!lifecycle) return
-    recordPreparationOutcome({
-      kind: failure.kind,
-      outcome: 'failed',
-      cancellationReason: null,
-      failureCode: failure.code,
-      terminalPhase: lifecycle.phase,
-      durationMs: performance.now() - lifecycle.startedAt
-    })
-    preparationLifecycle.delete(failure.id)
-  })
+  recordPreparationOutcomes(preparationEvents)
   const preparationController = createEditorPreparationController(state, preparationEvents)
+  const stopPreparationTasks = trackPreparationTasks(preparationEvents, preparationController)
   const modules = createEditorStoreModules(editor, state, io, viewportSize, preparationController)
 
   // ─── Public API ───────────────────────────────────────────────
@@ -243,6 +201,7 @@ function buildEditorStore(initialGraph?: SceneGraph) {
     dispose() {
       stopColorSpaceSync()
       recentPages.dispose()
+      stopPreparationTasks()
       disposeSelection()
       modules.dispose()
     }

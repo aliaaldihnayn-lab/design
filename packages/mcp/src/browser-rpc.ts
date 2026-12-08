@@ -5,7 +5,7 @@ import type { WebSocket } from 'ws'
 
 import { isAuthorized } from '#mcp/auth'
 import type { RPCJSONObject } from '#mcp/json'
-import type { PendingRequest } from '#mcp/rpc-types'
+import type { PendingRequest, RPCOptions, RPCProgress } from '#mcp/rpc-types'
 
 const RPC_TIMEOUT = 20_000
 const APP_WAIT_TIMEOUT = 10_000
@@ -43,6 +43,13 @@ const responseMessageSchema = v.looseObject({
   id: v.pipe(v.string(), v.nonEmpty()),
   ok: v.optional(v.boolean()),
   error: v.optional(v.string())
+})
+
+const progressMessageSchema = v.looseObject({
+  type: v.literal('progress'),
+  id: v.pipe(v.string(), v.nonEmpty()),
+  fraction: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0), v.maxValue(1))), null),
+  step: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(64))), null)
 })
 
 type BrowserMessage =
@@ -189,7 +196,7 @@ export function createBrowserRPCBridge({
     for (const client of clients) sendRegisterPrompt(client)
   }
 
-  function sendRPC(body: Record<string, unknown>): Promise<unknown> {
+  function sendRPC(body: Record<string, unknown>, options: RPCOptions = {}): Promise<unknown> {
     if (bridgeClosed) return Promise.reject(new Error('Server shutting down'))
     return new Promise((resolve, reject) => {
       const doSend = () => {
@@ -200,15 +207,24 @@ export function createBrowserRPCBridge({
         }
         const id = randomUUID()
         const settle = createSettler(resolve, reject)
-        const timer = setTimeout(() => {
-          pending.delete(id)
-          settle.reject(new Error(`RPC timeout (${Math.round(RPC_TIMEOUT / 1000)}s)`))
-        }, RPC_TIMEOUT)
-        pending.set(id, { resolve: settle.resolve, reject: settle.reject, timer })
+        const expire = () =>
+          setTimeout(() => {
+            pending.delete(id)
+            settle.reject(new Error(`RPC timeout (${Math.round(RPC_TIMEOUT / 1000)}s)`))
+          }, RPC_TIMEOUT)
+        const timer = expire()
+        const entry: PendingRequest = { resolve: settle.resolve, reject: settle.reject, timer }
+        // A long call that reports progress is still working: each report restarts its timeout.
+        entry.progress = (progress) => {
+          clearTimeout(entry.timer)
+          entry.timer = expire()
+          options.onProgress?.(progress)
+        }
+        pending.set(id, entry)
         try {
           ws.send(JSON.stringify({ ...body, type: 'request', id }))
         } catch (e) {
-          clearTimeout(timer)
+          clearTimeout(entry.timer)
           pending.delete(id)
           if (!settle.isSettled()) {
             settle.reject(e instanceof Error ? e : new Error(String(e)))
@@ -229,7 +245,10 @@ export function createBrowserRPCBridge({
     msg: v.InferOutput<typeof requestMessageSchema>
   ) {
     try {
-      const result = await sendRPC(stripEnvelope(msg))
+      // A client's call hears the app's progress, as a session's own call does.
+      const result = await sendRPC(stripEnvelope(msg), {
+        onProgress: (progress) => sendJSON(ws, { type: 'progress', id: msg.id, ...progress })
+      })
       sendJSON(ws, { ...responsePayload(result), type: 'response', id: msg.id, ok: true })
     } catch (e) {
       sendJSON(ws, {
@@ -330,7 +349,18 @@ export function createBrowserRPCBridge({
       return
     }
     const response = v.safeParse(responseMessageSchema, msg)
-    if (response.success) handleBrowserResponse(response.output, ws)
+    if (response.success) {
+      handleBrowserResponse(response.output, ws)
+      return
+    }
+    const progress = v.safeParse(progressMessageSchema, msg)
+    if (progress.success) handleBrowserProgress(progress.output, ws)
+  }
+
+  function handleBrowserProgress(msg: v.InferOutput<typeof progressMessageSchema>, ws: WebSocket) {
+    if (!browserRegistered || browserWs !== ws) return
+    const report: RPCProgress = { fraction: msg.fraction, step: msg.step }
+    pending.get(msg.id)?.progress?.(report)
   }
 
   function handleClose(ws: WebSocket) {

@@ -1,6 +1,11 @@
 import * as v from 'valibot'
 
-import { buildKit, insertKitComponent, KIT_KINDS } from '#core/design-system/kit'
+import {
+  buildKitComponent,
+  insertKitComponent,
+  KIT_KINDS,
+  type BuiltKitComponent
+} from '#core/design-system/kit'
 import { defineTool, toolNumber } from '#core/tools/schema'
 
 const kindSchema = v.pipe(
@@ -102,7 +107,7 @@ export const buildInteractiveKitTool = defineTool({
   name: 'build_interactive_kit',
   description:
     'Draw the interactive kit’s components on its own page (“Interactive kit”), themed by the document’s design-system variables, so they appear in the assets panel and can be instanced: every control’s states are variants of one component wired to run live. Run it after build_design_system: controls already drawn are restyled to the new tokens in place, and their instances keep working. Pass kinds to draw only some.',
-  execution: { kind: 'async', mutation: 'document' },
+  execution: { kind: 'async', mutation: 'document', task: true },
   input: v.strictObject({
     kinds: v.optional(v.pipe(v.array(kindSchema), v.minLength(1))),
     restyle: v.optional(
@@ -116,13 +121,23 @@ export const buildInteractiveKitTool = defineTool({
     ),
     ...kitOptions
   }),
-  execute: async (figma, args) => {
-    const built = await buildKit(figma.graph, args.kinds ?? KIT_KINDS, {
+  execute: async (figma, args, run) => {
+    const kinds = args.kinds ?? KIT_KINDS
+    const options = {
       rtl: args.rtl,
       calendar: args.calendar,
       hourCycle: args.hour_cycle,
       restyle: args.restyle
-    })
+    }
+    const built: BuiltKitComponent[] = []
+    // One control at a time, each its own step, so the canvas and input run between them.
+    for (const [index, kind] of kinds.entries()) {
+      run.signal?.throwIfAborted()
+      run.progress({ step: 'kit', fraction: index / kinds.length })
+      built.push(await run.stepAsync(() => buildKitComponent(figma.graph, kind, options)))
+      await run.pause()
+    }
+    run.progress({ step: 'kit', fraction: 1 })
     return {
       components: built.map((item) => ({
         kind: item.kind,

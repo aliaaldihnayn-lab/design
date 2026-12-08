@@ -6,6 +6,7 @@ import { LAWHA_PLUGIN_DATA, withPluginData } from '@lawha/scene-graph/plugin-dat
 import { removeBackgroundFromSelection } from '@/app/editor/remove-background'
 import { createEditorStore } from '@/app/editor/session'
 import { toast } from '@/app/shell/ui'
+import { tasks } from '@/app/tasks'
 
 const stores: ReturnType<typeof createEditorStore>[] = []
 afterEach(() => {
@@ -52,5 +53,29 @@ describe('remove background', () => {
     const fills = graph.getNode(node.id)?.fills ?? []
     expect(fills[1]?.imageHash).toBe(paint)
     expect(fills[0]?.imageHash).not.toBe(photo)
+  })
+
+  test('runs as a task, and cancelling it leaves the image as it was', async () => {
+    const graph = new SceneGraph()
+    const store = createEditorStore(graph)
+    stores.push(store)
+    const photo = store.storeImage(new Uint8Array([1, 2, 3]))
+    const node = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      width: 40,
+      height: 20,
+      fills: [imageFill(photo)]
+    })
+    store.select([node.id])
+    const removing = removeBackgroundFromSelection(store, (_bytes, signal) => {
+      const task = tasks.tasks.find((item) => item.status === 'running')
+      if (task) tasks.cancel(task.id)
+      return new Promise<Uint8Array>((_resolve, reject) => {
+        if (signal?.aborted) reject(signal.reason)
+        signal?.addEventListener('abort', () => reject(signal.reason))
+      })
+    })
+    await removing
+    expect(tasks.tasks[0]?.status).toBe('cancelled')
+    expect(graph.getNode(node.id)?.fills[0]?.imageHash).toBe(photo)
   })
 })

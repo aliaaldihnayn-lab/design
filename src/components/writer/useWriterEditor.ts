@@ -36,7 +36,9 @@ export function useWriterEditor(placeholder: () => string) {
     ],
     content: writerDocument.value.body,
     // The schema's own TextDirection (see writerExtensions) replaces the core one.
-    enableCoreExtensions: { textDirection: false },
+    // Nothing listens for Tiptap's delete events, whose pass maps every changed range through
+    // every later step: seconds for a Replace all over hundreds of matches.
+    enableCoreExtensions: { textDirection: false, delete: false },
     editorProps: { attributes: { 'data-test-id': 'writer-body', spellcheck: 'true' } },
     onUpdate: ({ editor: instance }) => {
       setWriterBody(instance.getJSON() as WriterNode)

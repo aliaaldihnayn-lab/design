@@ -58,6 +58,7 @@ export function createComponentSyncScheduler(
 ) {
   let pendingComponentSync: Set<string> | null = null
   let isFlushingComponentSync = false
+  let held = 0
 
   function flushComponentSync() {
     const ids = pendingComponentSync
@@ -91,10 +92,25 @@ export function createComponentSyncScheduler(
     if (isFlushingComponentSync || graph.isApplyingImportedState || graph.isApplyingLayout) return
     if (!pendingComponentSync) {
       pendingComponentSync = new Set()
-      queueMicrotask(flushComponentSync)
+      if (held === 0) queueMicrotask(flushComponentSync)
     }
     pendingComponentSync.add(nodeId)
   }
 
-  return { scheduleComponentSync }
+  /**
+   * Holds instance syncs while `run` awaits and syncs once when it ends, so a step that draws a
+   * component across many awaits, as design JSX does, lays its instances out once rather than at
+   * every await.
+   */
+  async function holdComponentSync<T>(run: () => Promise<T>): Promise<T> {
+    held++
+    try {
+      return await run()
+    } finally {
+      held--
+      if (held === 0) flushComponentSync()
+    }
+  }
+
+  return { scheduleComponentSync, holdComponentSync }
 }

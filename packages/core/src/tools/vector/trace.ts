@@ -9,7 +9,7 @@ import { renderNodesToImage } from '#core/io/formats/raster'
 import { defineTool } from '#core/tools/schema'
 import {
   svgToVectorPaths,
-  traceImage,
+  traceImageOffThread,
   tracePixelsFromImage,
   tracePresetSettings,
   TRACE_PRESETS,
@@ -85,7 +85,7 @@ export const imageTrace = defineTool({
   name: 'image_trace',
   description:
     "Trace an image layer into editable vector shapes on this device, as Illustrator's Image Trace: the image is reduced to a few colours, specks are absorbed, and each colour's areas become smooth paths stacked largest first, in a frame that replaces the image. No network or API key is used.",
-  execution: { kind: 'sync', mutation: 'document' },
+  execution: { kind: 'async', mutation: 'document', task: true },
   input: v.strictObject({
     id: v.pipe(v.string(), v.description('A rectangle whose only fill is an image')),
     colors: v.optional(
@@ -124,7 +124,7 @@ export const imageTrace = defineTool({
       )
     )
   }),
-  execute: (figma, { id, colors, detail, preset, threshold, noise }) => {
+  execute: async (figma, { id, colors, detail, preset, threshold, noise }, run) => {
     const node = figma.graph.getNode(id)
     if (!node) return { error: `Node ${id} not found` }
     const fill = traceableImageFill(node)
@@ -139,17 +139,28 @@ export const imageTrace = defineTool({
     if (preset && noise !== undefined) options.noise = noise
     const placed = placedImageBytes(renderer, node, fill, bytes)
     if (!placed) return { error: 'The image could not be decoded' }
+    run.progress({ step: 'decoding', fraction: null })
     const pixels = tracePixelsFromImage(renderer.ck, placed, maxSide)
     if (!pixels) return { error: 'The image could not be decoded' }
-    const traced = traceImage(pixels, options)
+    // The trace itself needs no document, so it runs in a worker while the person works.
+    run.progress({ step: 'tracing', fraction: null })
+    const traced = await traceImageOffThread(pixels, options, run.signal)
     const vectorized = svgToVectorPaths(traceToSVG(traced), {
       width: node.width,
       height: node.height
     })
     if (!vectorized?.paths.length) return { error: 'The trace found no shapes' }
-    const frameId = buildVectorFrame(figma.graph, node, vectorized)
+    run.progress({ step: 'placing', fraction: 0.9 })
+    // The layer may have changed or gone while the trace ran: it is replaced only as it was.
+    const current = figma.graph.getNode(id)
+    if (!current || traceableImageFill(current)?.imageHash !== fill.imageHash)
+      return { error: `${node.name} changed while it was being traced; nothing was replaced` }
+    const frameId = run.step(() => {
+      const built = buildVectorFrame(figma.graph, current, vectorized)
+      if (built) figma.graph.deleteNode(current.id)
+      return built
+    })
     if (!frameId) return { error: 'Could not replace this image with vector layers' }
-    figma.graph.deleteNode(node.id)
     return {
       id: frameId,
       colors: traced.layers.length,

@@ -639,7 +639,11 @@
         "packages/core/src/io/formats/fig/export/index.ts",
         "packages/core/src/io/formats/fig/export/worker.ts",
         "packages/core/src/kiwi/fig/parse/worker.ts",
+        "packages/core/src/vector/vectorize/trace/off-thread.ts",
+        "packages/core/src/vector/vectorize/trace/worker.ts",
         "src/app/code/sandbox/frame.ts",
+        "src/app/editor/remove-background/model.ts",
+        "src/app/editor/remove-background/worker.ts",
         "src/app/code/sandbox/worker/index.ts"
       ],
       "rules": {

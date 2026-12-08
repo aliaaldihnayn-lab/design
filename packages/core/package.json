@@ -113,6 +113,11 @@
       "import": "./dist/rpc/index.js",
       "default": "./dist/rpc/index.js"
     },
+    "./tasks": {
+      "types": "./dist/tasks/index.d.ts",
+      "import": "./dist/tasks/index.js",
+      "default": "./dist/tasks/index.js"
+    },
     "./stories": {
       "types": "./dist/stories/index.d.ts",
       "import": "./dist/stories/index.js",

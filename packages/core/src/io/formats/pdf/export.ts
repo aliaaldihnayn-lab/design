@@ -1,9 +1,13 @@
+import type { jsPDF } from 'jspdf'
+import type { svg2pdf as SVG2PDF } from 'svg2pdf.js'
+
 import type { SceneGraph } from '@lawha/scene-graph'
 import { computeGraphVisualBounds } from '@lawha/scene-graph/geometry'
 import type { Vector } from '@lawha/scene-graph/primitives'
 
 import {
   renderNodesToSVG,
+  renderNodesToSVGSliced,
   type SVGExportOptions,
   type SVGImageAdjust,
   type SVGTextLayout
@@ -43,6 +47,15 @@ export interface PDFExportOptions {
    * draw so falls back to jsPDF's text in the `fonts` it embeds.
    */
   glyphText?: PDFGlyphText
+  /**
+   * Gives the event loop a turn between layers and pages, so a long export leaves the host
+   * responsive; each part reads the document as it is then.
+   */
+  pause?: () => Promise<void>
+  /** Stops the export before its next part. */
+  signal?: AbortSignal
+  /** Hears how much of the export is done, from 0 to 1. */
+  progress?: (fraction: number) => void
 }
 
 /** A page's drawing, sized to its content, and where that content sits on the canvas. */
@@ -79,21 +92,30 @@ type PageSVGOptions = Pick<
   'textLayout' | 'fontAlias' | 'imageAdjust' | 'placeTrackedLetters' | 'drawText'
 >
 
-function preparePage(
+async function preparePage(
   graph: SceneGraph,
   spec: PDFPageSpec,
   index: number,
   svgOptions: PageSVGOptions,
   parse: SVGPageParser,
-  compose?: PDFPageComposer
-): PreparedPage | null {
-  const svg = renderNodesToSVG(graph, spec.pageId, spec.nodeIds, {
+  options: Pick<PDFExportOptions, 'composePage' | 'pause' | 'signal'>
+): Promise<PreparedPage | null> {
+  const compose = options.composePage
+  const pageOptions = {
     xmlDeclaration: false,
     ...svgOptions,
     // svg2pdf keeps gradients, patterns and clips by id for the whole document, so a page
     // reusing another page's ids would draw with that page's images and gradients.
     idPrefix: `p${index}-`
-  })
+  }
+  const { pause, signal } = options
+  const svg = pause
+    ? await renderNodesToSVGSliced(graph, spec.pageId, spec.nodeIds, {
+        ...pageOptions,
+        pause,
+        signal
+      })
+    : renderNodesToSVG(graph, spec.pageId, spec.nodeIds, pageOptions)
   if (!svg) return null
 
   const bounds = computeGraphVisualBounds(graph, spec.nodeIds)
@@ -145,6 +167,28 @@ function jsPDFMatrix(value: unknown): number[] | null {
   return numbers.every((entry): entry is number => typeof entry === 'number') ? numbers : null
 }
 
+/** How long page drawing runs between pauses, in milliseconds. */
+const PAGE_SLICE_MS = 12
+
+/** Draws each prepared page into the PDF, pausing between pages. */
+async function writePages(
+  doc: jsPDF,
+  prepared: readonly PreparedPage[],
+  svg2pdf: typeof SVG2PDF,
+  options: Pick<PDFExportOptions, 'pause' | 'signal'>,
+  report: (fraction: number) => void
+): Promise<void> {
+  for (const [index, page] of prepared.entries()) {
+    if (index > 0) {
+      await options.pause?.()
+      options.signal?.throwIfAborted()
+      doc.addPage([page.width, page.height], orientationOf(page))
+    }
+    report(0.7 + (index / prepared.length) * 0.3)
+    await svg2pdf(page.svgElement, doc, { x: 0, y: 0, width: page.width, height: page.height })
+  }
+}
+
 const orientationOf = (page: PreparedPage) => (page.width > page.height ? 'landscape' : 'portrait')
 
 /**
@@ -173,11 +217,25 @@ async function renderPages(
     placeTrackedLetters: true,
     drawText: options.glyphText?.drawer
   }
-  const preparePages = () =>
-    specs
-      .map((spec, index) => preparePage(graph, spec, index, svgOptions, parse, options.composePage))
-      .filter((page): page is PreparedPage => page !== null)
-  let prepared = preparePages()
+  // Drawing the pages is most of the work; writing them into the PDF is the rest.
+  const report = (fraction: number) => options.progress?.(fraction)
+  const preparePages = async () => {
+    const pages: PreparedPage[] = []
+    let deadline = performance.now() + PAGE_SLICE_MS
+    for (const [index, spec] of specs.entries()) {
+      report((index / specs.length) * 0.7)
+      // Many small pages, such as one per layer for print, pause between pages.
+      if (options.pause && performance.now() >= deadline) {
+        await options.pause()
+        options.signal?.throwIfAborted()
+        deadline = performance.now() + PAGE_SLICE_MS
+      }
+      const page = await preparePage(graph, spec, index, svgOptions, parse, options)
+      if (page) pages.push(page)
+    }
+    return pages
+  }
+  let prepared = await preparePages()
   if (prepared.length === 0) return null
   const first = prepared[0]
 
@@ -201,13 +259,10 @@ async function renderPages(
   if (embedding) {
     if (options.glyphText) dropUnnamedFaces(embedding)
     const cut = await cutFontInstances(embedding)
-    if (!registerEmbeddedFonts(doc, embedding) || !cut) prepared = preparePages()
+    if (!registerEmbeddedFonts(doc, embedding) || !cut) prepared = await preparePages()
   }
 
-  for (const [index, page] of prepared.entries()) {
-    if (index > 0) doc.addPage([page.width, page.height], orientationOf(page))
-    await svg2pdf(page.svgElement, doc, { x: 0, y: 0, width: page.width, height: page.height })
-  }
+  await writePages(doc, prepared, svg2pdf, options, report)
 
   if (embedding) nameEmbeddedFonts(doc, embedding)
 

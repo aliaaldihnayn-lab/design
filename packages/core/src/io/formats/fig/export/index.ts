@@ -152,6 +152,20 @@ export async function exportFigFile(
   )
 }
 
+/** How long the writer holds the main thread between pauses, in milliseconds. */
+const EXPORT_SLICE_MS = 12
+
+/** Pauses once a slice of writing has run its time; never, without `pause`. */
+function exportSlices(pause: (() => Promise<void>) | undefined): () => Promise<void> {
+  if (!pause) return () => Promise.resolve()
+  let deadline = performance.now() + EXPORT_SLICE_MS
+  return async () => {
+    if (performance.now() < deadline) return
+    await pause()
+    deadline = performance.now() + EXPORT_SLICE_MS
+  }
+}
+
 async function writeFigFile(
   sourceGraph: SceneGraph,
   runtime: FigNodeChangeExportRuntime,
@@ -165,7 +179,11 @@ async function writeFigFile(
   if (hasPendingReaderPages(sourceGraph)) {
     graph = cloneSceneGraphForFigExport(sourceGraph)
     populateReaderExport(sourceGraph, graph)
+  } else if (options.pause) {
+    // The document can change at every pause, so the records come from one moment's copy.
+    graph = cloneSceneGraphForFigExport(sourceGraph)
   }
+  const slice = exportSlices(options.pause)
   const setup = await prepareFigExport(graph, runtime)
   const { compiled, schemaDeflated } = exportSchema(graph)
   const { canvasEntries, internalCanvasGuid, localIdCounter, blobs } = setup
@@ -186,6 +204,7 @@ async function writeFigFile(
       .filter((child) => !child.internalOnly && child.sharedStyleType === null)
     const base = countCanvasChildren(nodeChanges, canvasGuid)
     for (let i = 0; i < children.length; i++) {
+      await slice()
       nodeChanges.push(
         ...sceneNodeToKiwi(
           children[i],
