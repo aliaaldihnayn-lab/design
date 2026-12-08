@@ -20,6 +20,37 @@ export interface PSDWriteInput {
   canvasKit?: CanvasKit
 }
 
+interface Pixels {
+  width: number
+  height: number
+  data: Uint8Array | Uint8ClampedArray
+}
+
+/**
+ * `width` by `height` pixels of `source` from (`left`, `top`) in it; what lies outside the
+ * source stays transparent.
+ */
+function cropPixels(
+  source: Pixels,
+  left: number,
+  top: number,
+  width: number,
+  height: number
+): Pixels {
+  if (left === 0 && top === 0 && source.width === width && source.height === height) return source
+  const data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y++) {
+    const sourceY = y + top
+    if (sourceY < 0 || sourceY >= source.height) continue
+    const from = Math.max(0, left)
+    const to = Math.min(source.width, left + width)
+    if (to <= from) continue
+    const start = (sourceY * source.width + from) * 4
+    data.set(source.data.subarray(start, start + (to - from) * 4), (y * width + from - left) * 4)
+  }
+  return { width, height, data }
+}
+
 /**
  * A layered `.psd`: the root is the canvas and each of its direct children one Photoshop layer,
  * rendered at its place with its name, visibility and opacity, plus the flattened composite so
@@ -37,7 +68,20 @@ export async function writePSDDocument(input: PSDWriteInput): Promise<Uint8Array
   const origin = graph.getAbsoluteBounds(rootId)
 
   const decode = (png: Uint8Array | null) => (png ? codec.decode(png) : null)
-  const composite = decode(await input.rasterize([rootId]))
+  // The render covers all the root draws, layers past its box and shadows included; the
+  // Photoshop canvas is the root's own box, as the frame shows it, so the composite is cut to it.
+  const rendered = decode(await input.rasterize([rootId]))
+  const renderedBounds = computeGraphVisualBounds(graph, [rootId])
+  const composite =
+    rendered && renderedBounds
+      ? cropPixels(
+          rendered,
+          Math.round(origin.x - renderedBounds.minX),
+          Math.round(origin.y - renderedBounds.minY),
+          width,
+          height
+        )
+      : null
 
   const layers: Layer[] = []
   for (const id of root.childIds) {

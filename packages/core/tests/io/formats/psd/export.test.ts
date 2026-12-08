@@ -75,3 +75,53 @@ describe('exporting PSD layers', () => {
     expect(turned.top).toBe(19)
   })
 })
+
+describe('exporting a frame whose layers reach past it', () => {
+  test('the canvas is the frame, the composite is cut to it, and layers keep their place', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', page, {
+      width: 100,
+      height: 60,
+      fills: fill(1, 1, 1),
+      clipsContent: false
+    })
+    // Past the right and bottom edges, and past the top-left corner.
+    graph.createNode('RECTANGLE', frame.id, {
+      name: 'Overflow',
+      x: 80,
+      y: 40,
+      width: 50,
+      height: 50,
+      fills: fill(0, 0, 1)
+    })
+    graph.createNode('RECTANGLE', frame.id, {
+      name: 'Before',
+      x: -10,
+      y: -10,
+      width: 30,
+      height: 30,
+      fills: fill(1, 0, 0)
+    })
+    const result = await io.exportContent('psd', {
+      graph,
+      target: { scope: 'node', nodeId: frame.id }
+    })
+    if (typeof result.data === 'string') throw new Error('Expected bytes')
+    const psd = readPsd(new Uint8Array(result.data), { useImageData: true })
+    expect({ width: psd.width, height: psd.height }).toEqual({ width: 100, height: 60 })
+    const composite = expectDefined(psd.imageData)
+    expect({ width: composite.width, height: composite.height }).toEqual({ width: 100, height: 60 })
+    const at = (x: number, y: number) => {
+      const offset = (y * composite.width + x) * 4
+      return Array.from(composite.data.slice(offset, offset + 3))
+    }
+    // The composite shows the frame as it draws: red at its corner, blue at the far one.
+    expect(at(2, 2)).toEqual([255, 0, 0])
+    expect(at(95, 55)).toEqual([0, 0, 255])
+    expect(at(50, 20)).toEqual([255, 255, 255])
+    const [overflow, before] = expectDefined(psd.children)
+    expect(overflow).toMatchObject({ left: 80, top: 40, right: 130, bottom: 90 })
+    expect(before).toMatchObject({ left: -10, top: -10, right: 20, bottom: 20 })
+  })
+})
