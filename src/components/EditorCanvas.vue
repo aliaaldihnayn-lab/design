@@ -290,6 +290,9 @@ const valueEditorIcon = computed(() => {
     : IconLucideAlignHorizontalSpaceBetween
 })
 
+/** The width the pointer's Select Only hint needs after the pointer before it moves before it. */
+const SELECT_ONLY_HINT_ROOM = 260
+
 /** What a "select only" marquee picks and how many layers it has, beside the pointer. */
 const selectOnlyHint = computed(() => {
   const d = drag.value
@@ -299,9 +302,11 @@ const selectOnlyHint = computed(() => {
   const x = d.startX > marquee.x ? marquee.x : marquee.x + marquee.width
   const y = d.startY > marquee.y ? marquee.y : marquee.y + marquee.height
   const { zoom, panX, panY } = paneView.value
+  const screenX = x * zoom + panX
   return {
-    x: x * zoom + panX,
+    x: screenX,
     y: y * zoom + panY,
+    flip: screenX > (canvasRef.value?.clientWidth ?? Infinity) - SELECT_ONLY_HINT_ROOM,
     filter: d.filtered.filter,
     kind: d.filtered.kind,
     count: paneView.value.selectedIds.size
