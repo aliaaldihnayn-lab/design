@@ -160,7 +160,7 @@ Endpoints are available over both active transports:
 4. **Create** — `create_shape`, `render` (JSX)
 5. **Modify** — `set_fill`, `set_stroke`, `set_layout`, `update_node`, `set_effects`
 6. **Structure** — `reparent_node`, `reorder_nodes`, `group_nodes`, `clone_node`, `delete_node`
-7. **Save** — `save_file` to write back to `.fig`
+7. **Save** — `save_file` to write back to `.fig`, or `save_document_as` with a `format` such as `pen`, `pdf`, `psd`, or `pptx`
 8. **Close** — `close_file` to close an open document tab. With unsaved changes it fails unless `unsaved` is `"save"` or `"discard"`; it never prompts in the app.
 
 `undo` and `redo` step back through the agent's own changes, and `activate_document` brings a tab to the front when the user should see it.
@@ -190,6 +190,7 @@ Lawha currently registers 100+ shared design tools, plus MCP-only document and p
 | `open_file`         | Open a `.fig` file for editing                                                                       |
 | `close_file`        | Close an open document tab; `unsaved: "save"` or `"discard"` decides what happens to unsaved changes |
 | `save_file`         | Save the current document to a `.fig` file                                                           |
+| `save_document_as`  | Save the document at a path in any format Lawha writes; `.fig`, `.pen`, and draw.io become its file  |
 | `new_document`      | Create a new empty document                                                                          |
 | `list_documents`    | List open app documents/tabs and their pages                                                         |
 | `list_recent_files` | List recently opened files inside the MCP root, newest first, up to the app's recent files limit     |

@@ -10,6 +10,7 @@ import {
   type AutomationTarget
 } from '@/app/automation/bridge/target'
 import { resolveBrowserFileURL } from '@/app/document/io/browser'
+import { getSaveFormat, listSaveFormats } from '@/app/document/save-as/formats'
 import { openBrowserFileFromURL } from '@/app/shell/menu/files'
 import { openFileFromPath } from '@/app/shell/menu/use'
 import { closeTab, createTab, getActiveStore, getTabById } from '@/app/tabs'
@@ -22,6 +23,8 @@ export interface AutomationFiles {
 }
 
 const saveArgsSchema = v.object({ path: v.optional(v.string()) })
+
+const saveAsArgsSchema = v.object({ path: v.string(), format: v.string() })
 
 const closeArgsSchema = v.object({
   path: v.optional(v.string()),
@@ -81,6 +84,30 @@ export function createFileHandlers(files?: AutomationFiles) {
     return { ok: true, result: { saved: true } }
   }
 
+  /** Saves the document in another format at a path, never asking: nobody may be there. */
+  async function handleSaveDocumentAs(target: AutomationTarget, args: unknown): Promise<unknown> {
+    const { path, format: id } = parseToolArgs('save_document_as', saveAsArgsSchema, args)
+    const store = target.store
+    const format = getSaveFormat(id, store.state.documentKind)
+    if (!format) {
+      const known = listSaveFormats(store.state.documentKind).map((entry) => entry.id)
+      throw new Error(`Unknown format "${id}"; use one of ${known.join(', ')}`)
+    }
+    let saved: boolean
+    if (files && !isTauri()) {
+      await writeThroughServer(files, path, await store.renderDocumentFile(format))
+      saved = true
+    } else {
+      await ensureTauriParentDirectory(path)
+      saved = await store.saveDocumentToPath(format, path)
+    }
+    if (!saved) throw new Error(`Could not save "${store.state.documentName}" as ${format.label}`)
+    return {
+      ok: true,
+      result: { saved: true, format: format.id, becomesSaveTarget: format.editable && isTauri() }
+    }
+  }
+
   async function handleCloseFile(target: AutomationTarget, args: unknown): Promise<unknown> {
     const { path, unsaved } = parseToolArgs('close_file', closeArgsSchema, args)
     const store = target.store
@@ -128,5 +155,11 @@ export function createFileHandlers(files?: AutomationFiles) {
     return responseWithTarget({ ok: true, result: { opened: true } }, target)
   }
 
-  return { handleSaveFile, handleCloseFile, handleNewDocument, handleOpenFile }
+  return {
+    handleSaveFile,
+    handleSaveDocumentAs,
+    handleCloseFile,
+    handleNewDocument,
+    handleOpenFile
+  }
 }

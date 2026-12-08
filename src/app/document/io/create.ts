@@ -59,7 +59,6 @@ export function createDocumentIOActions(
         {
           state,
           saveDocumentAs: sourceActions.saveDocumentAs,
-          openSaveAsDialog: sourceActions.openSaveAsDialog,
           getSaveFormat: sourceActions.getSaveFormat,
           getDocumentFilePath: sourceState.getFilePath,
           hasWritableSource: sourceState.hasWritableSource
@@ -105,6 +104,8 @@ export function createDocumentIOActions(
     setStorageDocumentSource: sourceActions.setStorageDocumentSource,
     setPlannedFilePath: sourceActions.setPlannedFilePath,
     saveFigFileToPath: sourceActions.saveFigFileToPath,
+    saveDocumentToPath: sourceActions.saveDocumentToPath,
+    renderDocumentFile: sourceActions.renderDocumentFile,
     saveFigFileCopy: sourceActions.saveFigFileCopy,
     saveFigFileToStorage: sourceActions.saveFigFileToStorage,
     startWatchingCurrentFile: sourceActions.startWatchingCurrentFile,

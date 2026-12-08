@@ -62,6 +62,15 @@ export function createToolDescriptors(filesystemEnabled: boolean): ToolDescripto
             enabled: true
           } satisfies ToolDescriptor,
           {
+            name: 'save_document_as',
+            description:
+              'Save the current document as a file in another format inside the configured MCP root: fig, pen, or drawio become where save_file writes; pdf, pdf-print, ai, svg, png, jpg, webp, psd, pptx, html, jsx, tailwind-jsx, and handoff write a copy.',
+            effect: 'write',
+            availability: 'filesystem',
+            capabilities: ['document:read', 'filesystem:write'],
+            enabled: true
+          } satisfies ToolDescriptor,
+          {
             name: 'list_recent_files',
             description:
               'List recently opened design files inside the configured MCP root, newest first, with their paths, names, and when they were last opened. Reopen one with open_file.',

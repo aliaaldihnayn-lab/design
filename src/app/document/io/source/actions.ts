@@ -1,4 +1,6 @@
+import { writeFile as tauriWrite } from '@tauri-apps/plugin-fs'
 import { createEventHook } from '@vueuse/core'
+import { basename } from 'pathe'
 
 import type { Editor, EditorState } from '@lawha/core'
 import type { IORegistry } from '@lawha/core/io'
@@ -292,6 +294,26 @@ export function createDocumentSourceActions({
     }
   }
 
+  /**
+   * Saves the document at `path` in `format` without asking, as automation does: a format that
+   * opens again as the document becomes where it saves, any other writes a copy.
+   */
+  async function saveDocumentToPath(format: SaveFormat, path: string): Promise<boolean> {
+    if (!isTauri()) return false
+    if (!format.editable) {
+      await tauriWrite(path, await buildFile(format))
+      return true
+    }
+    const saved = await saveToNewTarget(() => {
+      setPlannedFilePath(path)
+      setSaveFormat(format.id)
+      setInPlaceConfirmed(true)
+      if (format.id !== 'fig') state.documentName = basename(path)
+    })
+    if (saved && format.id === 'fig') void startWatchingFile()
+    return saved
+  }
+
   async function saveFigFileToPath(path: string): Promise<boolean> {
     // Only the desktop app writes paths; a browser would fall back to a download.
     if (!isTauri()) return false
@@ -346,6 +368,9 @@ export function createDocumentSourceActions({
     setStorageDocumentSource,
     setPlannedFilePath,
     saveFigFileToPath,
+    saveDocumentToPath,
+    /** The document as a file in `format`, for automation that writes it somewhere itself. */
+    renderDocumentFile: (format: SaveFormat) => buildFile(format),
     saveFigFileCopy: (write: (data: Uint8Array) => Promise<void>) =>
       saveAndTrack(() => saveFigFileCopy(write)),
     saveFigFileToStorage,

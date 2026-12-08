@@ -296,6 +296,49 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
 
   if (resolvedRoot) {
     register(
+      'save_document_as',
+      {
+        description:
+          'Save the current document as a file in another format inside the configured MCP root. fig, pen, and drawio become where save_file writes next; every other format writes a copy and the document keeps saving where it did.',
+        inputSchema: v.strictObject({
+          path: v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description('Path for the file, absolute or relative to the MCP root')
+          ),
+          format: v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              'The format to save in: fig, pen, drawio, pdf, pdf-print, ai, svg, png, jpg, webp, psd, pptx, html, jsx, tailwind-jsx, or handoff'
+            )
+          ),
+          ...automationTargetSchema
+        })
+      },
+      async (args: { path: string; format: string; document_id?: string; page_id?: string }) => {
+        try {
+          const safe = await resolveSafePath(args.path, resolvedRoot)
+          const { target } = splitAutomationTarget(args)
+          const result = await sendRPC({
+            command: 'save_document_as',
+            args: { ...target, path: safe.realPath, format: args.format }
+          })
+          const res = result as { ok?: boolean; result?: unknown; target?: unknown; error?: string }
+          if (res.ok === false) return fail(new Error(res.error))
+          return ok({
+            ...(typeof res.result === 'object' && res.result ? res.result : {}),
+            path: safe.resolved
+          })
+        } catch (e) {
+          return fail(e)
+        }
+      }
+    )
+  }
+
+  if (resolvedRoot) {
+    register(
       'open_file',
       {
         description: 'Open a .fig or .pen file from inside the configured MCP root.',
