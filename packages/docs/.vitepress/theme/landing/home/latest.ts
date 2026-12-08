@@ -36,6 +36,13 @@ export const AR_LATEST: HomeMessages['latest'] = {
       help: 'fonts'
     },
     {
+      id: 'select-similar',
+      title: 'حدّد كل ما يشبه التحديد',
+      body: 'تحديد العناصر المماثلة بـ ⌘⌥A يحدّد كل طبقة من النوع نفسه، و«تحديد ما يطابق» يطابق الخط أو التعبئة أو النمط أو المكوّن أو الاسم، ومستطيل التحديد مع ⌥⇧ يلتقط نوعًا واحدًا من الطبقات.',
+      help: 'selection',
+      soon: true
+    },
+    {
       id: 'tasks',
       title: 'مهام في الخلفية مع شريط تقدّم',
       body: 'بناء نظام التصميم وفتح الملفات الكبيرة والتصدير تعمل مهامَّ تعرض تقدّمها خطوة بخطوة وأنت تواصل العمل، ويمكن إلغاؤها دون أن يتغيّر شيء.',
@@ -80,6 +87,13 @@ export const EN_LATEST: HomeMessages['latest'] = {
       title: 'Missing fonts, replaced in one step',
       body: 'Lawha says how each font is drawn, downloads missing faces from providers, draws commercial families with an open stand-in while keeping their names, and replaces a family on every page in one undo step.',
       help: 'fonts'
+    },
+    {
+      id: 'select-similar',
+      title: 'Select everything like the selection',
+      body: 'Select similar (⌘⌥A) selects every layer of the same type, Select same matches font, fill, style, main component or name, and a marquee dragged with ⌥⇧ picks only one kind of layer.',
+      help: 'selection',
+      soon: true
     },
     {
       id: 'tasks',
