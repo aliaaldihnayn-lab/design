@@ -46,7 +46,10 @@ describe('exporting PSD layers', () => {
       fills: fill(0, 0, 1)
     })
     const changed: string[] = []
-    const stop = graph.observeNodeChanges((id) => changed.push(id))
+    const stop = graph.observeNodeChanges({
+      before: (node) => changed.push(node.id),
+      created: (node) => changed.push(node.id)
+    })
     try {
       await io.exportContent('psd', { graph, target: { scope: 'node', nodeId: frame.id } })
     } finally {

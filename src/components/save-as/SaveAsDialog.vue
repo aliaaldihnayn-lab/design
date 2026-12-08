@@ -75,7 +75,7 @@ const reasonMessage = computed(() => {
 
     <AppDialogBody>
       <fieldset :class="ui.stack()" :disabled="saving">
-        <AppAlert v-if="reasonMessage" tone="warning" :description="reasonMessage" />
+        <AppAlert v-if="reasonMessage" tone="warning" :heading="reasonMessage" />
 
         <div :class="ui.field()">
           <label for="save-as-name" :class="ui.label()">{{ t.saveAsName }}</label>
@@ -122,7 +122,7 @@ const reasonMessage = computed(() => {
         </div>
 
         <label v-if="offersFigCopy" :class="ui.option()">
-          <AppCheckbox v-model="keepFig" aria-labelledby="save-as-keep-fig" />
+          <AppCheckbox v-model="keepFig" ariaLabelledby="save-as-keep-fig" />
           <span id="save-as-keep-fig">{{ t.saveAsKeepFig }}</span>
         </label>
 

@@ -47,11 +47,11 @@ const lossLabels = useSaveLossLabels()
           </li>
         </ul>
         <label :class="ui.option()">
-          <AppCheckbox v-model="keepCopy" aria-labelledby="save-in-place-keep-fig" />
+          <AppCheckbox v-model="keepCopy" ariaLabelledby="save-in-place-keep-fig" />
           <span id="save-in-place-keep-fig">{{ t.saveInPlaceKeepFig }}</span>
         </label>
         <label :class="ui.option()">
-          <AppCheckbox v-model="dontAsk" aria-labelledby="save-in-place-dont-ask" />
+          <AppCheckbox v-model="dontAsk" ariaLabelledby="save-in-place-dont-ask" />
           <span id="save-in-place-dont-ask">
             {{ t.saveInPlaceDontAsk({ format: format.label }) }}
           </span>

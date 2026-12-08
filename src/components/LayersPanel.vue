@@ -76,6 +76,12 @@ watchEffect(() => {
     )
   }
 })
+function setFileElement(section: FileSection, element: unknown) {
+  fileElements[section].value = element instanceof HTMLElement ? element : undefined
+}
+function setFileHandle(section: FileSection, element: unknown) {
+  fileHandles[section].value = element instanceof HTMLElement ? element : undefined
+}
 function fileDrop(id: FileSection) {
   if (fileReorder.instructionTargetId.value !== id) return undefined
   const operation = fileReorder.instruction.value?.operation
@@ -168,9 +174,7 @@ function setLayerTree(instance: unknown) {
           class="flex flex-col overflow-hidden"
         >
           <div
-            :ref="
-              (el) => (fileElements[section].value = el instanceof HTMLElement ? el : undefined)
-            "
+            :ref="(el) => setFileElement(section, el)"
             :data-file-section="section"
             :data-dragging="fileReorder.draggingId.value === section || undefined"
             :data-drop="fileDrop(section)"
@@ -178,9 +182,7 @@ function setLayerTree(instance: unknown) {
           >
             <Tip :label="panels.dragToReorder">
               <span
-                :ref="
-                  (el) => (fileHandles[section].value = el instanceof HTMLElement ? el : undefined)
-                "
+                :ref="(el) => setFileHandle(section, el)"
                 role="button"
                 tabindex="0"
                 data-slot="section-drag-handle"
