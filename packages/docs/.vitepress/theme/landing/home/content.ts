@@ -42,7 +42,14 @@ export interface HomeFeature {
 export interface HomeMessages {
   dir: 'rtl' | 'ltr'
   skip: string
-  nav: { features: string; platforms: string; docs: string; source: string; menu: string }
+  nav: {
+    features: string
+    platforms: string
+    docs: string
+    help: string
+    source: string
+    menu: string
+  }
   switchLabel: string
   switchTo: string
   hero: {
@@ -52,9 +59,18 @@ export interface HomeMessages {
     web: string
     note: string
     alt: string
+    help: string
   }
   featuresTitle: string
   features: HomeFeature[]
+  /** Recent work, each item a change the app ships (or says when it is still coming). */
+  latest: {
+    title: string
+    lead: string
+    items: { id: string; title: string; body: string; help: string; soon?: boolean }[]
+    more: string
+    soon: string
+  }
   platforms: {
     title: string
     lead: string
@@ -72,7 +88,7 @@ export interface HomeMessages {
     note: string
     macNote: string
   }
-  footer: { tagline: string; docs: string; download: string; source: string }
+  footer: { tagline: string; docs: string; help: string; download: string; source: string }
 }
 
 export const ar: HomeMessages = {
@@ -82,6 +98,7 @@ export const ar: HomeMessages = {
     features: 'المزايا',
     platforms: 'التنزيل',
     docs: 'التوثيق',
+    help: 'مركز المساعدة',
     source: 'الشيفرة المصدرية',
     menu: 'التنقل الرئيسي'
   },
@@ -93,7 +110,8 @@ export const ar: HomeMessages = {
     download: 'نزّل النسخة التجريبية',
     web: 'افتح في المتصفح',
     note: 'قيد التطوير النشط ولم يصدر رسمياً بعد. جُرّبت أقسامه كلها من البداية إلى النهاية وأُصلح ما ظهر فيها، والنسخ التجريبية تحدّث نفسها.',
-    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه، ولوحة الخصائص على تبويب التصميم'
+    alt: 'محرّر لوحة بواجهته العربية وعليه ملصق «معرض التصميم العربي» محدَّداً، وبطاقة تطبيق قهوة بجانبه، ولوحة الخصائص على تبويب التصميم',
+    help: 'مركز المساعدة'
   },
   featuresTitle: 'كل ما في لوحة',
   features: [
@@ -276,6 +294,51 @@ export const ar: HomeMessages = {
       alt: 'تبويب الذكاء الاصطناعي في لوحة يدعو إلى ربط مزوّد'
     }
   ],
+  latest: {
+    title: 'الجديد في لوحة',
+    lead: 'ما أضفناه وأصلحناه مؤخرًا، ولكل منه شرح في مركز المساعدة.',
+    items: [
+      {
+        id: 'help-center',
+        title: 'مركز مساعدة بالعربية والإنجليزية',
+        body: 'مقال لكل ميزة، وبحث فوري يفهم الكتابة بلا تشكيل وبكل أشكال الألف والتاء المربوطة، وإجابات بالذكاء الاصطناعي من المقالات نفسها مع روابطها. يُفتح من زر ؟ أو F1 داخل التطبيق.',
+        help: ''
+      },
+      {
+        id: 'layers-filter',
+        title: 'ابحث في الطبقات وصفِّها',
+        body: 'ابحث بالاسم أو بتعبير نمطي، وصفِّ حسب النوع والخط ولون التعبئة والأنماط والمظهر والحالة، في الصفحة أو كل الصفحات، ثم حدّد كل النتائج على لوحة الرسم.',
+        help: 'layers-panel'
+      },
+      {
+        id: 'drag-out',
+        title: 'الطبقة تبقى ظاهرة وأنت تسحبها',
+        body: 'الطبقة التي تسحبها خارج إطار يقصّ محتواه تبقى في الصورة طوال الحركة حتى تُفلتها في الصفحة أو في إطار آخر، كما في Figma.',
+        help: 'layers-panel'
+      },
+      {
+        id: 'shortcuts',
+        title: 'اختصارات تعمل مع لوحة المفاتيح العربية',
+        body: 'كل اختصار يعمل مرة واحدة في تطبيق سطح المكتب على macOS وWindows وفي المتصفح، حسب موضع المفتاح، فتعمل ⌘] و[ و] والمحاذاة والغامق وأرقام الشفافية مع لوحة المفاتيح العربية.',
+        help: 'shortcuts'
+      },
+      {
+        id: 'fonts',
+        title: 'الخطوط المفقودة تُستبدل في خطوة',
+        body: 'تعرف لوحة كيف يُرسم كل خط، وتنزّل الناقص من المزوّدين، وترسم الخطوط التجارية ببديل مفتوح مع الاحتفاظ باسمها، وتستبدل العائلة في كل الصفحات بخطوة تراجع واحدة.',
+        help: 'fonts'
+      },
+      {
+        id: 'tasks',
+        title: 'مهام في الخلفية مع شريط تقدّم',
+        body: 'بناء نظام التصميم وفتح الملفات الكبيرة والتصدير تعمل مهامَّ تعرض تقدّمها خطوة بخطوة وأنت تواصل العمل، ويمكن إلغاؤها دون أن يتغيّر شيء.',
+        help: 'background-tasks',
+        soon: true
+      }
+    ],
+    more: 'اقرأ الشرح',
+    soon: 'قريبًا'
+  },
   platforms: {
     title: 'سطح المكتب وأندرويد والويب',
     lead: 'نفس المحرّر في كل مكان، بالعربية أولاً. تطبيقات سطح المكتب تحدّث نفسها من الإصدار التجريبي، وتطبيق أندرويد يعرض كل نسخة جديدة لتنزيلها، ونسخة الويب دائماً الأحدث.',
@@ -297,6 +360,7 @@ export const ar: HomeMessages = {
   footer: {
     tagline: 'لوحة: محرّر تصميم مفتوح المصدر، عربي أولاً.',
     docs: 'التوثيق',
+    help: 'مركز المساعدة',
     download: 'التنزيل',
     source: 'GitHub'
   }
@@ -309,6 +373,7 @@ export const en: HomeMessages = {
     features: 'Features',
     platforms: 'Download',
     docs: 'Docs',
+    help: 'Help Center',
     source: 'Source',
     menu: 'Main navigation'
   },
@@ -320,7 +385,8 @@ export const en: HomeMessages = {
     download: 'Download the preview',
     web: 'Open in the browser',
     note: 'In active development and not yet released. Every part of the editor has been tested end to end and fixed along the way, and preview builds update themselves.',
-    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected, a coffee app card beside it, and the properties panel on its Design tab'
+    alt: 'The Lawha editor in Arabic with the “Arabic Design Expo” poster selected, a coffee app card beside it, and the properties panel on its Design tab',
+    help: 'Help Center'
   },
   featuresTitle: 'Everything in Lawha',
   features: [
@@ -507,6 +573,51 @@ export const en: HomeMessages = {
       alt: 'The AI tab in Lawha inviting you to connect a provider'
     }
   ],
+  latest: {
+    title: 'New in Lawha',
+    lead: 'What we added and fixed recently, each explained in the Help Center.',
+    items: [
+      {
+        id: 'help-center',
+        title: 'A Help Center in Arabic and English',
+        body: 'An article for every feature, instant search that understands Arabic with or without diacritics and in any alef or taa marbuta form, and AI answers written from those articles with links to them. Open it with ? or F1 in the app.',
+        help: ''
+      },
+      {
+        id: 'layers-filter',
+        title: 'Search and filter layers',
+        body: 'Search by name or a regular expression, filter by type, font, fill colour, style, appearance and state, on this page or every page, and select every match on the canvas.',
+        help: 'layers-panel'
+      },
+      {
+        id: 'drag-out',
+        title: 'Layers stay in sight while you drag them',
+        body: 'A layer dragged out of a frame that clips its content stays visible while it moves, until you drop it onto the page or another frame, as in Figma.',
+        help: 'layers-panel'
+      },
+      {
+        id: 'shortcuts',
+        title: 'Shortcuts that work on Arabic keyboards',
+        body: 'Every shortcut runs once in the desktop app on macOS and Windows and in the browser, matched by key position, so ⌘], [, ], Align, Bold and the opacity digits also work on Arabic layouts.',
+        help: 'shortcuts'
+      },
+      {
+        id: 'fonts',
+        title: 'Missing fonts, replaced in one step',
+        body: 'Lawha says how each font is drawn, downloads missing faces from providers, draws commercial families with an open stand-in while keeping their names, and replaces a family on every page in one undo step.',
+        help: 'fonts'
+      },
+      {
+        id: 'tasks',
+        title: 'Background tasks with progress',
+        body: 'Building a design system, opening large files and exporting run as tasks that show their progress step by step while you keep working, and can be cancelled without changing anything.',
+        help: 'background-tasks',
+        soon: true
+      }
+    ],
+    more: 'Read how',
+    soon: 'Coming next'
+  },
   platforms: {
     title: 'Desktop, Android and web',
     lead: 'The same editor everywhere, Arabic first. The desktop apps update themselves from the preview release, the Android app offers each new version, and the web app always serves the latest build.',
@@ -528,6 +639,7 @@ export const en: HomeMessages = {
   footer: {
     tagline: 'Lawha: an open-source, Arabic-first design editor.',
     docs: 'Docs',
+    help: 'Help Center',
     download: 'Download',
     source: 'GitHub'
   }
