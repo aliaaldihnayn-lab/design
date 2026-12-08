@@ -1,13 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import type { Vector } from '@lawha/scene-graph'
+
 import { CanvasHelper } from '#tests/helpers/canvas'
 
 const SHOTS = process.env.LAWHA_UI_SHOTS
 
 async function open(page: Page, locale?: 'ar') {
-  if (locale) await page.addInitScript((code) => localStorage.setItem('lawha-locale', code), locale)
   await page.goto('/?test')
   await new CanvasHelper(page).waitForInit()
+  if (!locale) return
+  await page.getByTestId('app-settings-trigger').click()
+  await page.getByTestId('settings-language').click()
+  await page.getByRole('option', { name: 'العربية' }).click()
+  await page.keyboard.press('Escape')
 }
 
 async function selectRectangle(page: Page) {
@@ -53,11 +59,7 @@ async function rowTabs(page: Page): Promise<string[]> {
 }
 
 /** Drags by the grip at `from` to the top edge of `to`, holding the button until `drop` is called. */
-async function dragGripTo(
-  page: Page,
-  grip: { x: number; y: number },
-  to: { x: number; y: number; width: number }
-) {
+async function dragGripTo(page: Page, grip: Vector, to: { x: number; y: number; width: number }) {
   await page.mouse.move(grip.x, grip.y)
   await page.mouse.down()
   // A small move starts the drag; the browser reports where it is on the moves after that.
