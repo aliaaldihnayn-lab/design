@@ -342,13 +342,14 @@ function buildServerContext(options: ServerOptions) {
   const mcpSessions = createMCPSessionManager({
     serverVersion: MCP_VERSION,
     sessionIdleTimeoutMs: options.sessionIdleTimeoutMs,
-    registerTools: (mcpServer: McpServer, agentSession: MCPAgentSession, onToolSettled) =>
+    registerTools: (mcpServer: McpServer, agentSession: MCPAgentSession, ...hooks) =>
       registerTools(mcpServer, {
         policy: toolPolicy,
         mcpRoot,
         sendRPC: sendToBrowser,
         agentSession,
-        onToolSettled
+        onToolSettled: hooks[0],
+        streamNotification: hooks[1]
       }),
     onSessionOpened: ({ id, kind, chat }) => {
       sendToBrowser({ command: 'agent_session_opened', args: { session: id, kind, chat } }).catch(

@@ -13,11 +13,15 @@ afterEach(async () => {
   await Promise.all(cleanups.splice(0).map((cleanup) => cleanup()))
 })
 
-function request(body: unknown, sessionId?: string) {
+function request(
+  body: unknown,
+  sessionId?: string,
+  accept = 'application/json, text/event-stream'
+) {
   return new Request('http://localhost/mcp', {
     method: 'POST',
     headers: {
-      accept: 'application/json, text/event-stream',
+      accept,
       'content-type': 'application/json',
       ...(sessionId ? { 'mcp-session-id': sessionId } : {})
     },
@@ -35,8 +39,9 @@ async function server(results: Record<string, unknown>, progress: (number | null
   const root = await mkdtemp(join(tmpdir(), 'op-mcp-root-'))
   const manager = createMCPSessionManager({
     serverVersion: '0.0.0',
-    registerTools: (mcpServer, agentSession, onToolSettled) =>
+    registerTools: (mcpServer, agentSession, onToolSettled, streamNotification) =>
       registerTools(mcpServer, {
+        streamNotification,
         policy: { allowEval: false, disabledTools: [], scope: 'document' },
         agentSession,
         onToolSettled,
@@ -72,24 +77,30 @@ async function server(results: Record<string, unknown>, progress: (number | null
   const messages = async (
     name: string,
     args: Record<string, unknown>,
-    meta?: Record<string, unknown>
-  ): Promise<unknown[]> => {
+    meta?: Record<string, unknown>,
+    accept?: string
+  ): Promise<{ type: string | null; messages: unknown[] }> => {
     const params = { name, arguments: args, ...(meta ? { _meta: meta } : {}) }
     const response = await connection.handleRequest(
-      request({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params }, sessionId)
+      request({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params }, sessionId, accept)
     )
+    const type = response.headers.get('content-type')
     const text = await response.text()
-    if (text.startsWith('{')) return [JSON.parse(text) as unknown]
-    return text
-      .split('\n')
-      .filter((line) => line.startsWith('data: '))
-      .map((line) => JSON.parse(line.slice('data: '.length)) as unknown)
+    if (text.startsWith('{')) return { type, messages: [JSON.parse(text) as unknown] }
+    return { type, messages: parseEvents(text) }
   }
   const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
-    const all = await messages(name, args)
+    const all = (await messages(name, args)).messages
     return (all.at(-1) as { result: ToolResult }).result
   }
   return { root, call, messages }
+}
+
+function parseEvents(text: string): unknown[] {
+  return text
+    .split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice('data: '.length)) as unknown)
 }
 
 const zigzag = `M0 0${Array.from({ length: 64 }, (_, i) => ` L${(i + 1) * 3} ${(i % 2) * 20}`).join('')}`
@@ -156,8 +167,32 @@ describe('MCP tool progress', () => {
     expect(progressNotifier(context(undefined))).toBeUndefined()
   })
 
-  test('progress the app reports reaches the call and its result still arrives', async () => {
-    const { call } = await server({ build_design_system: { ok: 1 } }, [0.5, 1])
-    expect((await call('build_design_system', {})).isError).toBeFalsy()
+  test('a call that reports progress answers with a stream: its notifications, then the result', async () => {
+    const { messages } = await server({ build_design_system: { ok: 1 } }, [0.2, 0.6])
+    const answer = await messages('build_design_system', {}, { progressToken: 'build-1' })
+    expect(answer.type).toBe('text/event-stream')
+    expect(answer.messages.map((message) => (message as { method?: string }).method)).toEqual([
+      'notifications/progress',
+      'notifications/progress',
+      undefined
+    ])
+    expect(answer.messages[1]).toMatchObject({
+      params: { progressToken: 'build-1', progress: 0.6 }
+    })
+    expect(answer.messages[2]).toMatchObject({ result: { content: [{ type: 'text' }] } })
+  })
+
+  test('a call without progress, or a client that takes only JSON, answers with JSON', async () => {
+    const { messages } = await server({ build_design_system: { ok: 1 } }, [0.5])
+    const quiet = await messages('build_design_system', {})
+    expect(quiet.type).toContain('application/json')
+    const jsonOnly = await messages(
+      'build_design_system',
+      {},
+      { progressToken: 'build-2' },
+      'application/json'
+    )
+    expect(jsonOnly.type).toContain('application/json')
+    expect(jsonOnly.messages).toHaveLength(1)
   })
 })

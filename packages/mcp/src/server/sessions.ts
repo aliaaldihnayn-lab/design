@@ -7,7 +7,7 @@ import {
 } from '@modelcontextprotocol/server'
 import { withTimeout } from 'es-toolkit/promise'
 
-import { createPendingRequests } from '#mcp/server/pending-requests'
+import { createPendingRequests, type StreamNotification } from '#mcp/server/pending-requests'
 import { MCP_AGENT_KINDS, type MCPAgentSession, type MCPToolSettled } from '#mcp/tool/registration'
 
 export type MCPTransport = {
@@ -33,7 +33,8 @@ type MCPSessionManagerOptions = {
   registerTools: (
     server: McpServer,
     session: MCPAgentSession,
-    onToolSettled: MCPToolSettled
+    onToolSettled: MCPToolSettled,
+    streamNotification: StreamNotification
   ) => void
   /** Told when a client's initialize succeeds, so an app chat knows its agent reached the tools. */
   onSessionOpened?: (session: MCPAgentSession) => void
@@ -172,7 +173,7 @@ export function createMCPSessionManager({
       // InitializeRequest is processed later by handleRequest; connect() alone
       // does not establish a valid MCP session.
       try {
-        registerTools(server, agent, requests.releaseCancelled)
+        registerTools(server, agent, requests.releaseCancelled, requests.notify)
         await server.connect(transport)
       } catch (e) {
         await closeSession({ transport, server })

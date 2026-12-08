@@ -16,6 +16,7 @@ import { CODEGEN_PROMPT } from '@lawha/core/tools'
 import type { RPCJSONObject } from '#mcp/json'
 import { MAX_RESULT_BYTES, type MCPResult, fail, ok, resultTooLargeMessage } from '#mcp/result'
 import type { RPCOptions, RPCProgress } from '#mcp/rpc-types'
+import type { StreamNotification } from '#mcp/server/pending-requests'
 import { createToolDescriptors, getMCPToolDefinitions } from '#mcp/tool/manifest'
 import type { ToolDescriptor, ToolEffect, ToolPolicy } from '#mcp/tool/metadata'
 import { resolveSafePath, writeToolOutput, writesFileOutput } from '#mcp/tool/output'
@@ -85,6 +86,11 @@ export interface RegisterToolsOptions {
   agentSession?: MCPAgentSession
   /** Transport lifecycle cleanup after tool execution, including cancellation. */
   onToolSettled?: MCPToolSettled
+  /**
+   * Sends a notification about a call on that call's own HTTP response, which the server turns
+   * into a stream for it; false where there is none, as over stdio.
+   */
+  streamNotification?: StreamNotification
 }
 
 function toolAnnotations(effect: ToolEffect): ToolAnnotations {
@@ -123,12 +129,16 @@ function agentCallId(meta: Record<string, unknown> | undefined): string | undefi
 
 /**
  * Passes the app's progress on a long call to the client as MCP progress notifications, when the
- * client asked for them with a progress token. A transport that answers with plain JSON, as the
- * HTTP server's does, has no stream to carry them; the reports still keep the call alive.
+ * client asked for them with a progress token: on the call's own HTTP response, which then
+ * streams, or through the transport, as over stdio.
  */
-export function progressNotifier(context: {
-  mcpReq: Pick<ServerContext['mcpReq'], '_meta' | 'notify'>
-}): ((progress: RPCProgress) => void) | undefined {
+export function progressNotifier(
+  context: {
+    mcpReq: Pick<ServerContext['mcpReq'], '_meta' | 'notify'>
+    http?: { req?: Request }
+  },
+  stream?: StreamNotification
+): ((progress: RPCProgress) => void) | undefined {
   const token = context.mcpReq._meta?.progressToken
   if (typeof token !== 'string' && typeof token !== 'number') return undefined
   let last = -1
@@ -137,12 +147,12 @@ export function progressNotifier(context: {
     if (fraction === null || fraction <= last) return
     const progress = fraction
     last = progress
-    void context.mcpReq
-      .notify({
-        method: 'notifications/progress',
-        params: { progressToken: token, progress, total: 1, ...(step ? { message: step } : {}) }
-      })
-      .catch(() => undefined)
+    const notification = {
+      method: 'notifications/progress' as const,
+      params: { progressToken: token, progress, total: 1, ...(step ? { message: step } : {}) }
+    }
+    if (stream?.(context.http?.req, notification)) return
+    void context.mcpReq.notify(notification).catch(() => undefined)
   }
 }
 
@@ -215,7 +225,7 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
                 ...(policy.scope === 'selection' ? { scope: policy.scope } : {})
               }
             },
-            { onProgress: progressNotifier(context) }
+            { onProgress: progressNotifier(context, options.streamNotification) }
           )
           const res = result as { ok?: boolean; result?: unknown; error?: string }
           if (res.ok === false) return fail(new Error(res.error))
