@@ -244,8 +244,9 @@ const sectionTabs: SectionTab[] = ['design', 'prototype', 'adapt', 'system', 'ex
       v-model="activeTab"
       class="flex min-h-0 flex-1 flex-col"
     >
-      <PanelOrderMenu>
-        <div ref="list" class="shrink-0">
+      <!-- The row is measured, so the menu wraps the list inside it and leaves its ref alone. -->
+      <div ref="list" class="shrink-0">
+        <PanelOrderMenu>
           <TabsList :aria-label="panels.propertiesTabs" :class="tabStyles.list()">
             <Tip
               v-for="tab in row.inline"
@@ -318,11 +319,11 @@ const sectionTabs: SectionTab[] = ['design', 'prototype', 'adapt', 'system', 'ex
               <ZoomDropdown />
             </span>
           </TabsList>
-          <span aria-live="polite" :class="reorderStyles.live()">
-            {{ tabReorder.announcement.value }}
-          </span>
-        </div>
-      </PanelOrderMenu>
+        </PanelOrderMenu>
+        <span aria-live="polite" :class="reorderStyles.live()">
+          {{ tabReorder.announcement.value }}
+        </span>
+      </div>
 
       <!-- Design keeps its retained selection subtree while another tab is shown. -->
       <TabsContent
