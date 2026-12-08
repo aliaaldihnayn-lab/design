@@ -744,13 +744,16 @@ export const psdFormat: IOFormatAdapter<'psd'> = {
     const rootId = ensureSingleNode(request.target)
     if (!rootId) throw new Error('Select one frame to export as Photoshop')
     const { writePSDDocument } = await import('./formats/psd')
+    // The writer renders each layer at full opacity in turn, so it works on a copy: the document
+    // itself must not change, nor count as edited, because it was exported.
+    const { graph } = extractExportGraph(request.graph, { scope: 'selection', nodeIds: [rootId] })
     const data = await writePSDDocument({
-      graph: request.graph,
+      graph,
       rootId,
       canvasKit: context?.canvasKit,
       rasterize: (nodeIds) =>
         renderRaster(
-          { ...request, target: { scope: 'selection', nodeIds } },
+          { graph, target: { scope: 'selection', nodeIds } },
           { format: 'PNG', scale: 1 },
           context
         )
