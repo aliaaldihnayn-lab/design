@@ -15,7 +15,12 @@ export interface PDFDocumentOptions {
   title?: string
   /** Page content left uncompressed and pages composed on their sheets, for print export. */
   print?: Pick<PDFExportOptions, 'compress' | 'composePage'>
+  /** Pauses, cancellation and progress for a long export (`PDFExportOptions`). */
+  steps?: PDFExportSteps
 }
+
+/** How a long PDF export gives the host turns, stops, and reports how far it got. */
+export type PDFExportSteps = Pick<PDFExportOptions, 'pause' | 'signal' | 'progress'>
 
 /**
  * A PDF of the pages as the canvas draws them: the fonts their text uses loaded, and each
@@ -42,7 +47,8 @@ export async function exportPDFDocument(
           ? fontManager.loadedData(family, style)
           : (fontManager.shardData(family, style)[file - 1] ?? null),
       title: options.title,
-      ...options.print
+      ...options.print,
+      ...options.steps
     })
   )
 }

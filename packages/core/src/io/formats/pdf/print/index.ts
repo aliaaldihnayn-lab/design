@@ -3,7 +3,7 @@ import type { CanvasKit } from 'canvaskit-wasm'
 import type { SceneGraph } from '@lawha/scene-graph'
 
 import { getCanvasKit } from '#core/canvaskit'
-import { exportPDFDocument } from '#core/io/formats/pdf/document'
+import { exportPDFDocument, type PDFExportSteps } from '#core/io/formats/pdf/document'
 import type { PDFPageSpec } from '#core/io/formats/pdf/plan'
 import { createCanvasKitRasterCodec } from '#core/io/formats/raster'
 import { extractExportGraph } from '#core/io/subgraph'
@@ -44,6 +44,8 @@ export { artworkBleed, BLEED_GUIDE_NAME } from './sheet'
 export const DEFAULT_PRINT_BLEED = (3 / 25.4) * 72
 
 export interface PDFPrintOptions {
+  /** Pauses, cancellation and progress for a long export. */
+  steps?: PDFExportSteps
   /** Points of artwork past the trim on every side; default 3 mm. A template keeps its own. */
   bleed?: number
   /** Crop marks at the trim's corners, in registration colour; default on. */
@@ -131,7 +133,8 @@ export async function exportPrintPDF(
   const pdf = await exportPDFDocument(copy, specs, {
     embedFonts: true,
     title: options.title,
-    print: { compress: false, composePage: composePrintSheet(copy, layout) }
+    print: { compress: false, composePage: composePrintSheet(copy, layout) },
+    steps: options.steps
   })
   if (!pdf) return null
   // JPEG images are decoded to convert them, through CanvasKit, loaded only when one is there.
