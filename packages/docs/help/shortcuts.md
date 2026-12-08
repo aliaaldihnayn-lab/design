@@ -6,7 +6,7 @@ dir: rtl
 help:
   category: basics
   order: 5
-  keywords: [اختصارات, لوحة المفاتيح, مفاتيح, كيبورد, لوحة المفاتيح العربية, ماك, ويندوز, لينكس, أدوات, تكبير, محاذاة, شفافية]
+  keywords: [اختصارات, لوحة المفاتيح, مفاتيح, كيبورد, لوحة المفاتيح العربية, ماك, ويندوز, لينكس, أدوات, تكبير, محاذاة, شفافية, تحديد العناصر المماثلة]
   related: [canvas-basics, selection, troubleshooting]
 ---
 
@@ -63,6 +63,7 @@ help:
 | حذف | <kbd>⌫</kbd> | <kbd>Backspace</kbd> أو <kbd>Delete</kbd> |
 | إعادة تسمية التحديد | <kbd>⌘</kbd><kbd>R</kbd> | <kbd>Ctrl</kbd><kbd>R</kbd> |
 | تحديد الكل / عكس التحديد | <kbd>⌘</kbd><kbd>A</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>A</kbd> / <kbd>Shift</kbd><kbd>Ctrl</kbd><kbd>A</kbd> |
+| تحديد العناصر المماثلة | <kbd>⌘</kbd><kbd>⌥</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>A</kbd> |
 | تحديد العناصر الفرعية / الأصل | <kbd>Enter</kbd> / <kbd>⇧</kbd><kbd>Enter</kbd> أو <kbd>\\</kbd> | نفسه |
 | العنصر الشقيق التالي / السابق | <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> | نفسه |
 | تعيين الشفافية 10%–100% | <kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd> | نفسه |

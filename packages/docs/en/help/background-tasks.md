@@ -11,10 +11,6 @@ help:
 
 # Background tasks and progress
 
-::: info Coming with the Tasks update
-This feature is on the `feat/background-tasks` branch and arrives with the next update. Until then, long jobs run in the foreground.
-:::
-
 Long jobs run as **tasks**: they report their progress step by step and you can keep editing while they run.
 
 ## Which jobs run as tasks

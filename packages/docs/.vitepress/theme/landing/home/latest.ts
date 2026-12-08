@@ -39,15 +39,25 @@ export const AR_LATEST: HomeMessages['latest'] = {
       id: 'select-similar',
       title: 'حدّد كل ما يشبه التحديد',
       body: 'تحديد العناصر المماثلة بـ ⌘⌥A يحدّد كل طبقة من النوع نفسه، و«تحديد ما يطابق» يطابق الخط أو التعبئة أو النمط أو المكوّن أو الاسم، ومستطيل التحديد مع ⌥⇧ يلتقط نوعًا واحدًا من الطبقات.',
-      help: 'selection',
-      soon: true
+      help: 'selection'
     },
     {
       id: 'tasks',
       title: 'مهام في الخلفية مع شريط تقدّم',
       body: 'بناء نظام التصميم وفتح الملفات الكبيرة والتصدير تعمل مهامَّ تعرض تقدّمها خطوة بخطوة وأنت تواصل العمل، ويمكن إلغاؤها دون أن يتغيّر شيء.',
-      help: 'background-tasks',
-      soon: true
+      help: 'background-tasks'
+    },
+    {
+      id: 'save-as',
+      title: 'احفظ بأي صيغة، وفي الملف الأصلي',
+      body: '«حفظ باسم» يعرض كل صيغة يكتبها لوحة ويخبرك بما لا تحتفظ به كل منها، وملفات fig وpen وdraw.io تبقى قابلة للتحرير، والملف المفتوح من فوتوشوب أو PDF أو باوربوينت يُحفظ في مكانه وبصيغته مع نسخة fig اختيارية.',
+      help: 'import-export'
+    },
+    {
+      id: 'panel-order',
+      title: 'رتّب اللوحات كما تعمل',
+      body: 'اسحب أقسام لوحة الخصائص وتبويباتها وتبويبات الشريط الجانبي من مقبضها أو انقلها بـ Alt والأسهم، فيُحفظ الترتيب لك في كل نافذة، وتعيده «استعادة الترتيب الافتراضي للوحات» كما كان.',
+      help: 'properties-panel'
     }
   ],
   more: 'اقرأ الشرح',
@@ -92,15 +102,25 @@ export const EN_LATEST: HomeMessages['latest'] = {
       id: 'select-similar',
       title: 'Select everything like the selection',
       body: 'Select similar (⌘⌥A) selects every layer of the same type, Select same matches font, fill, style, main component or name, and a marquee dragged with ⌥⇧ picks only one kind of layer.',
-      help: 'selection',
-      soon: true
+      help: 'selection'
     },
     {
       id: 'tasks',
       title: 'Background tasks with progress',
       body: 'Building a design system, opening large files and exporting run as tasks that show their progress step by step while you keep working, and can be cancelled without changing anything.',
-      help: 'background-tasks',
-      soon: true
+      help: 'background-tasks'
+    },
+    {
+      id: 'save-as',
+      title: 'Save in any format, or back to the original file',
+      body: "Save as lists every format Lawha writes and what each can't keep; .fig, .pen and draw.io stay editable, and a file opened from Photoshop, PDF or PowerPoint saves back in its own format, with an optional .fig copy.",
+      help: 'import-export'
+    },
+    {
+      id: 'panel-order',
+      title: 'Panels in the order you work',
+      body: "Drag the Properties panel's sections and tabs and the sidebar's tabs by their grip, or move them with Alt and the arrow keys; the order is kept for you in every window, and Reset panel order puts it back.",
+      help: 'properties-panel'
     }
   ],
   more: 'Read how',

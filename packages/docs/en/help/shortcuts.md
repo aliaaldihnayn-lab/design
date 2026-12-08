@@ -5,7 +5,7 @@ layout: help
 help:
   category: basics
   order: 5
-  keywords: [shortcuts, keyboard, hotkeys, keys, arabic keyboard, mac, windows, linux, cmd, ctrl, alt, option, tools, zoom, align, opacity]
+  keywords: [shortcuts, keyboard, hotkeys, keys, arabic keyboard, mac, windows, linux, cmd, ctrl, alt, option, tools, zoom, align, opacity, select similar]
   related: [canvas-basics, selection, troubleshooting]
 ---
 
@@ -62,6 +62,7 @@ On a board (FigJam file): <kbd>S</kbd> sticky note, <kbd>R</kbd> shape, <kbd>X</
 | Delete | <kbd>⌫</kbd> | <kbd>Backspace</kbd> or <kbd>Delete</kbd> |
 | Rename selection | <kbd>⌘</kbd><kbd>R</kbd> | <kbd>Ctrl</kbd><kbd>R</kbd> |
 | Select all / inverse | <kbd>⌘</kbd><kbd>A</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>A</kbd> / <kbd>Shift</kbd><kbd>Ctrl</kbd><kbd>A</kbd> |
+| Select similar | <kbd>⌘</kbd><kbd>⌥</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>A</kbd> |
 | Select children / parent | <kbd>Enter</kbd> / <kbd>⇧</kbd><kbd>Enter</kbd> or <kbd>\\</kbd> | same |
 | Next / previous sibling | <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> | same |
 | Set opacity 10%–100% | <kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd> | same |

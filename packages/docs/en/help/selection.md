@@ -35,10 +35,6 @@ Most edits act on the selection, so knowing how to select quickly saves time.
 
 ## Select layers that look alike
 
-::: info Arriving with the Select Similar update
-These commands are on the `feat/select-similar` branch and arrive with the next update.
-:::
-
 - **Select similar** (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>A</kbd>, <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>A</kbd> on Windows and Linux) selects every layer of the selection's type on the page, and instances of the same main component.
 - **Edit → Select same** picks what must match: **Same type**, **Same font**, **Same font and weight**, **Same font and size**, **Same fill**, **Same stroke**, **Same text style**, **Same effect style**, **Same main component** or **Same name**. Turn on **Only inside the parent frame** to stay in the current frame.
 - Both are in the canvas's right-click menu, the Edit menu and the command palette.

@@ -5,7 +5,7 @@ layout: help
 help:
   category: files
   order: 1
-  keywords: [import, export, open, save, fig, figma, pen, psd, photoshop, ai, illustrator, pdf, pptx, powerpoint, drawio, mermaid, svg, html, css, tailwind, jsx, png, jpg, webp, design tokens, handoff, copy paste, figma clipboard, copy as png]
+  keywords: [import, export, open, save, fig, figma, pen, psd, photoshop, ai, illustrator, pdf, pptx, powerpoint, drawio, mermaid, svg, html, css, tailwind, jsx, png, jpg, webp, design tokens, handoff, copy paste, figma clipboard, copy as png, save as, save in place, save to original file, keep fig copy, save_document_as]
   related: [print, dev-mode, version-history, document-editor]
 ---
 
@@ -46,9 +46,29 @@ Right-click and choose **Copy/Paste as** to copy the selection as text, SVG, PNG
 
 ## Save
 
-- <kbd>⌘</kbd><kbd>S</kbd> saves the document, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> saves a copy elsewhere and **File → Save To…** saves to a storage provider.
+- <kbd>⌘</kbd><kbd>S</kbd> saves the document, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> opens **Save as** and **File → Save To…** saves to a storage provider.
 - In browsers without the local file API, saving downloads the file instead of saving it in place.
 - **File → Autosave** keeps a local file saved as you work.
+
+## Save as another format
+
+**File → Save as…** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>, <kbd>Shift</kbd><kbd>Ctrl</kbd><kbd>S</kbd> on Windows and Linux) lists every format Lawha writes. Pick a format and the file name's extension follows it.
+
+- **Keep editing in the file**: `.fig`, Pencil `.pen` and draw.io open again as this document, and **Save** writes to that file from then on.
+- **Save a copy**: PDF, PDF/X, Illustrator, SVG, PNG, JPG, WebP, Photoshop, PowerPoint, HTML, JSX, Tailwind JSX and the Claude Code handoff save a copy, and the document keeps saving where it did.
+- Under each format, **What this format can't keep** lists what is lost, such as other pages, prototype links, instances or variables. Tick **Also save a .fig file, so nothing is lost** to keep a full copy beside it.
+- Each document remembers the format it was last saved as.
+- AI and MCP save the same way with the `save_document_as` tool.
+
+## Save back to the original file
+
+A document opened from a Photoshop, Illustrator, PDF, PowerPoint, `.pen` or draw.io file saves back to that file in its own format.
+
+1. Press <kbd>⌘</kbd><kbd>S</kbd>. The first time, Lawha says what the format can't hold.
+2. Choose **Save to the original file**, and tick **Also keep a .fig copy next to it** if you want a full copy.
+3. Tick **Don't ask again** for that format to skip the question next time.
+
+If the browser won't let Lawha write to the file, or Lawha only reads that format, **Save as** opens so you can choose where and how to save.
 
 ## Tips
 
