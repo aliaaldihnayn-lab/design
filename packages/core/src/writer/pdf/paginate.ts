@@ -5,7 +5,7 @@ import type { PageSetup } from '#core/writer/model'
 import { borderOps, extentOf, offset, placeCells, rowBands, type LaidCell } from './cells'
 import type { FlowBlock, ParagraphBlock, RunStyle, TableBlock } from './flow'
 import type { FontSet } from './fonts'
-import { layoutLines, type FieldText, type GlyphPiece, type Line } from './lines'
+import { cachedLayoutLines, layoutLines, type FieldText, type GlyphPiece, type Line } from './lines'
 
 /**
  * Pages: the body's blocks flowed into each page's text area, a paragraph split between pages
@@ -261,19 +261,33 @@ class Paginator {
     field === 'pageNumber' ? String(this.pages.length) : String(this.input.pageCount ?? '')
 
   flow(blocks: readonly FlowBlock[]) {
+    for (const block of blocks) this.place(block)
+  }
+
+  /** `flow`, pausing once a slice of layout has run its time. */
+  async flowSliced(blocks: readonly FlowBlock[], pause: () => Promise<void>) {
+    let deadline = performance.now() + PAGINATE_SLICE_MS
     for (const block of blocks) {
-      if (block.kind === 'pageBreak') this.open(this.setup)
-      else if (block.kind === 'sectionBreak') {
-        this.section += 1
-        this.open(this.input.sectionFor(this.section).page)
-      } else if (block.kind === 'paragraph') this.paragraph(block)
-      else this.table(block)
+      if (performance.now() >= deadline) {
+        await pause()
+        deadline = performance.now() + PAGINATE_SLICE_MS
+      }
+      this.place(block)
     }
+  }
+
+  private place(block: FlowBlock) {
+    if (block.kind === 'pageBreak') this.open(this.setup)
+    else if (block.kind === 'sectionBreak') {
+      this.section += 1
+      this.open(this.input.sectionFor(this.section).page)
+    } else if (block.kind === 'paragraph') this.paragraph(block)
+    else this.table(block)
   }
 
   private paragraph(block: ParagraphBlock) {
     const frame = paragraphFrame(block, this.frame)
-    const lines = layoutLines(block, frame.right - frame.left, this.input.fonts, this.field)
+    const lines = cachedLayoutLines(block, frame.right - frame.left, this.input.fonts, this.field)
     if (!this.empty) this.y += block.spaceBefore
     if (block.heading !== null && block.heading <= 3 && !block.toc) {
       this.headingPages.push(this.pages.length)
@@ -513,7 +527,7 @@ export function blocksInFrame(
     if (block.kind !== 'paragraph') continue
     const inner = paragraphFrame(block, frame)
     if (!first) y += block.spaceBefore
-    const lines = layoutLines(block, inner.right - inner.left, fonts, field)
+    const lines = cachedLayoutLines(block, inner.right - inner.left, fonts, field)
     for (const [index, line] of lines.entries()) {
       if (index === 0) ops.push(...markerOps(block, inner, y, line, fonts))
       ops.push(...lineOps(line, inner, block, y))
@@ -529,6 +543,24 @@ export function blocksInFrame(
 export function paginate(input: PaginateInput): PaginateResult {
   const paginator = new Paginator(input)
   paginator.flow(input.blocks)
+  paginator.footnotes()
+  paginator.decorate()
+  return { pages: paginator.pages, headingPages: paginator.headingPages }
+}
+
+/** How long pagination lays out between pauses, in milliseconds. */
+const PAGINATE_SLICE_MS = 12
+
+/**
+ * `paginate`, giving the event loop a turn between slices of layout, for a host that keeps
+ * working while a long document exports. The pages are the same.
+ */
+export async function paginateSliced(
+  input: PaginateInput,
+  pause: () => Promise<void>
+): Promise<PaginateResult> {
+  const paginator = new Paginator(input)
+  await paginator.flowSliced(input.blocks, pause)
   paginator.footnotes()
   paginator.decorate()
   return { pages: paginator.pages, headingPages: paginator.headingPages }

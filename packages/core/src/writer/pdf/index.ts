@@ -6,7 +6,7 @@ import { flowBlocks, flowContext, type FlowBlock, type InlineRun } from './flow'
 import { FontSet, type WriterFontResolver } from './fonts'
 import type { WriterImageConverter } from './images'
 import { layoutLines, loadParagraphFaces, type GlyphPiece } from './lines'
-import { paginate } from './paginate'
+import { paginate, paginateSliced, type PaginateInput } from './paginate'
 import { renderPDF } from './render'
 
 export type { WriterFontRequest, WriterFontResolver } from './fonts'
@@ -26,6 +26,11 @@ export interface WriterPDFOptions {
   author?: string
   /** Turns WebP, GIF and other images PDF cannot hold into PNG; see `canvasKitImageConverter`. */
   convertImage?: WriterImageConverter
+  /**
+   * Gives the event loop a turn between slices of layout, so the host stays responsive while a
+   * long document exports; the export works from the document it was given.
+   */
+  pause?: () => Promise<void>
 }
 
 export const DEFAULT_FALLBACK_FAMILIES = ['Noto Naskh Arabic', 'Inter'] as const
@@ -119,8 +124,10 @@ export async function exportWriterPDF(
   const input = { blocks, sectionFor, footnotes, watermark, fonts }
   // A first pass finds the page count and each heading's page, which page fields and a table
   // of contents show; the second lays the pages out with them.
-  const first = paginate(input)
-  const { pages } = paginate({
+  const { pause } = options
+  const run = (pass: PaginateInput) => (pause ? paginateSliced(pass, pause) : paginate(pass))
+  const first = await run(input)
+  const { pages } = await run({
     ...input,
     headingPages: first.headingPages,
     pageCount: first.pages.length
