@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { createContentLoader } from 'vitepress'
 
 /** One Help Center article as the site's navigation lists it. */
@@ -14,28 +15,31 @@ export interface HelpNavArticle {
 declare const data: HelpNavArticle[]
 export { data }
 
-function field(record: Record<string, unknown>, key: string): unknown {
-  return record[key]
-}
+const frontmatterSchema = v.object({
+  title: v.string(),
+  help: v.object({
+    category: v.string(),
+    order: v.number(),
+    related: v.optional(v.array(v.string()), [])
+  })
+})
 
 export default createContentLoader(['help/*.md', 'en/help/*.md'], {
   transform(pages): HelpNavArticle[] {
     return pages.flatMap((page) => {
-      const help = page.frontmatter.help
-      if (typeof help !== 'object' || help === null) return []
-      const meta = help as Record<string, unknown>
       const match = /^\/(en\/)?help\/([a-z0-9-]+)$/.exec(page.url)
-      if (!match?.[2]) return []
-      const related = field(meta, 'related')
+      const parsed = v.safeParse(frontmatterSchema, page.frontmatter)
+      if (!match?.[2] || !parsed.success) return []
+      const { title, help } = parsed.output
       return [
         {
           url: page.url,
           slug: match[2],
           locale: match[1] ? 'en' : 'ar',
-          title: String(page.frontmatter.title ?? match[2]),
-          category: String(field(meta, 'category') ?? ''),
-          order: Number(field(meta, 'order') ?? 0),
-          related: Array.isArray(related) ? related.map(String) : []
+          title,
+          category: help.category,
+          order: help.order,
+          related: help.related
         }
       ]
     })
