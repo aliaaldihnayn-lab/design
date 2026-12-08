@@ -176,7 +176,7 @@ function gradientPaint(fill: Fill): PenPaint | null {
   const gradient: PenGradientPaint = {
     type: 'gradient',
     gradientType,
-    opacity: round(fill.opacity ?? 1),
+    opacity: round(fill.opacity),
     center: { x: round(center.x), y: round(center.y) },
     size: { width: round(width), height: round(height) },
     rotation: round(rotation),
@@ -197,15 +197,15 @@ function imagePaint(fill: Fill, context: WriteContext): PenPaint | null {
     type: 'image',
     url,
     mode: IMAGE_MODES[fill.imageScaleMode ?? 'FILL'] ?? 'stretch',
-    opacity: round(fill.opacity ?? 1)
+    opacity: round(fill.opacity)
   }
   return withState(image, fill.visible)
 }
 
 function paint(fill: Fill, context: WriteContext): PenPaint | null {
   if (fill.type === 'SOLID') {
-    const color = hex(fill.color, fill.opacity ?? 1)
-    if (fill.visible !== false && !blend(fill.blendMode)) return color
+    const color = hex(fill.color, fill.opacity)
+    if (fill.visible && !blend(fill.blendMode)) return color
     const solid: PenPaint = { type: 'color', color }
     return withState(solid, fill.visible, fill.blendMode)
   }
@@ -242,7 +242,7 @@ function effect(item: Effect): PenEffect | null {
 function strokeFields(node: SceneNode, context: WriteContext): Partial<PenNode> {
   const strokes: readonly Stroke[] = node.strokes
   const visible = strokes.filter((stroke) => stroke.weight > 0 || node.independentStrokeWeights)
-  const first = visible[0]
+  const first = visible.at(0)
   if (!first) return {}
   const fill = paints(visible, context)
   if (fill === undefined) return {}
@@ -258,8 +258,8 @@ function strokeFields(node: SceneNode, context: WriteContext): Partial<PenNode> 
       : round(first.weight),
     strokeAlignment: STROKE_ALIGN[first.align] ?? 'center'
   }
-  const cap = CAPS[node.strokeCap ?? 'NONE']
-  const join = JOINS[node.strokeJoin ?? 'MITER']
+  const cap = CAPS[node.strokeCap]
+  const join = JOINS[node.strokeJoin]
   if (cap && cap !== 'butt') fields.strokeLinecap = cap
   if (join && join !== 'miter') fields.strokeLinejoin = join
   return fields
@@ -270,7 +270,7 @@ function axisSize(node: SceneNode, parent: SceneNode | undefined, axis: 'width' 
   const value = round(node[axis])
   const horizontal = axis === 'width'
   const inFlow = !!parent && parent.layoutMode !== 'NONE' && node.layoutPositioning !== 'ABSOLUTE'
-  if (inFlow && parent) {
+  if (inFlow) {
     const primary = (parent.layoutMode === 'HORIZONTAL') === horizontal
     if (primary ? node.layoutGrow > 0 : node.layoutAlignSelf === 'STRETCH') return 'fill_container'
   }
@@ -471,7 +471,7 @@ function writeNode(
  */
 export function writePenDocument(graph: SceneGraph, options: PenWriteOptions = {}): PenWriteResult {
   const pages = graph.getPages()
-  const page = (options.pageId ? graph.getNode(options.pageId) : undefined) ?? pages[0]
+  const page = (options.pageId ? graph.getNode(options.pageId) : undefined) ?? pages.at(0)
   const context: WriteContext = { graph, options, instances: 0, unsupported: 0, usedIds: new Set() }
   const children = page
     ? graph.getChildren(page.id).flatMap((child) => writeNode(child, undefined, context) ?? [])

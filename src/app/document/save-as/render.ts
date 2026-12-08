@@ -19,7 +19,7 @@ function context(editor: Editor): IOContext | undefined {
 function frameTarget(editor: Editor, pageId: string): ExportRequest['target'] {
   const layers = editor.graph.getChildren(pageId)
   const frame = layers.length === 1 ? layers[0] : layers.find((layer) => layer.type === 'FRAME')
-  const layer = frame ?? layers[0]
+  const layer = frame ?? layers.at(0)
   if (!layer) throw new Error('The page has nothing to save')
   return { scope: 'node', nodeId: layer.id }
 }

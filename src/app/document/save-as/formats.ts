@@ -67,7 +67,7 @@ const DRAWING: readonly SaveLoss[] = ['flatDrawing', 'prototypes']
  * Every format Lawha writes a document in: its own `.fig`, the documents other apps edit, and
  * each format of the export registry (`EXPORT_FORMAT_IDS`) with the code exports beside them.
  */
-const SPECS: Readonly<Record<string, SaveFormatSpec>> = {
+const SPECS: Readonly<Partial<Record<string, SaveFormatSpec>>> = {
   fig: { io: 'fig', editable: true, content: 'document', losses: [] },
   pen: {
     io: 'pen',
