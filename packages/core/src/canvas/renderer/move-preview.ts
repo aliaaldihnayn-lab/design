@@ -68,16 +68,18 @@ function composites(node: SceneNode): boolean {
 
 /**
  * Whether drawing `node` alone over the page, with its compositing ancestors, draws what the
- * page draws for it: nothing it is drawn through shapes it, as a mask before it, a boolean, or an
- * effect cast from its group would. A layer drawn in its place must also not share a faded or
- * blended group with others, which the group composites as one.
+ * page draws for it. A lifted layer is drawn so by the page too. One drawn in its place must not
+ * be shaped by what it is drawn through, as a mask before it, a boolean, or an effect cast from
+ * its group would, nor share a faded or blended group with others, which the group composites as
+ * one.
  */
 function drawsAlike(graph: SceneGraph, node: SceneNode, lifted: boolean): boolean {
+  if (lifted) return true
   let child = node
   for (const ancestor of ancestorsOf(graph, node)) {
     if (ancestor.type === 'BOOLEAN_OPERATION') return false
     if (ancestor.effects.some((effect) => effect.visible)) return false
-    if (!lifted && composites(ancestor)) return false
+    if (composites(ancestor)) return false
     const index = ancestor.childIds.indexOf(child.id)
     for (const siblingId of ancestor.childIds.slice(0, index)) {
       if (graph.getNode(siblingId)?.isMask) return false
@@ -124,14 +126,20 @@ function sameMatrix(a: Mat3, b: Mat3): boolean {
  * of layers, such as an imported PDF, takes far longer than a frame. Instead the page is drawn
  * once without the moving layers, and each frame draws that image and the moving layers'
  * recorded pictures where they have moved to, as the page draws them: lifted out of a clipping
- * frame over everything, as the page draws such a layer, or in place while nothing drawn after
- * it covers it. Anything else, such as another layer changing, a layer moving under one drawn
+ * frame over everything, as the page draws such a layer, a page child under the page children
+ * drawn after it, drawn once apart, or another layer in place while nothing drawn after it
+ * covers it. Anything else, such as another layer changing, a layer moving under one drawn
  * over it, or the view moving, gives the frame back to the page, which draws it in full
  * (`packages/core/tests/canvas/renderer/move-preview.test.ts`).
  */
 export class MovePreview {
   private key: string | null = null
   private background: Image | null = null
+  /**
+   * What the page draws after a single moving page child, the layers above it, which each
+   * frame draws over it: such a layer moves under them as it does on the page.
+   */
+  private overlay: Image | null = null
   private layers: MovedLayer[] = []
   /** Set when a layer other than a moving one changed since the page was drawn. */
   private stale = false
@@ -247,9 +255,23 @@ export class MovePreview {
       if (!root.visible || graph.pageOf(root.id) !== pageId) return false
       if (!drawsAlike(graph, root, lifted.has(root.id))) return false
     }
-    const background = this.drawPageWithout(r, graph, overlays, roots)
-    if (!background) return false
-    this.background = background
+    const pageChildren = graph.getNode(pageId)?.childIds ?? []
+    const single = roots.length === 1 && !lifted.has(roots[0].id) ? roots[0] : null
+    const split = single?.parentId === pageId ? pageChildren.indexOf(single.id) : -1
+    const skipped = new Set(roots.map((root) => root.id))
+    if (split >= 0) {
+      this.background = this.drawPage(r, graph, overlays, pageChildren.slice(0, split), skipped)
+      this.overlay = this.drawPage(
+        r,
+        graph,
+        overlays,
+        pageChildren.slice(split + 1),
+        skipped,
+        false
+      )
+    } else {
+      this.background = this.drawPage(r, graph, overlays, pageChildren, skipped)
+    }
     const viewport = r.worldViewport
     // Recorded whole: the layer moves under a viewport that culled it where it stood.
     r.worldViewport = { x: -1e9, y: -1e9, w: 2e9, h: 2e9 }
@@ -272,7 +294,7 @@ export class MovePreview {
             parentWorld,
             compositing: ancestorsOf(graph, root).filter(composites).reverse(),
             bounds: computeGraphVisualBounds(graph, [root.id]),
-            above: lifted.has(root.id) ? [] : drawnAbove(graph, root, movingIds)
+            above: lifted.has(root.id) || split >= 0 ? [] : drawnAbove(graph, root, movingIds)
           })
         } finally {
           recorder.delete()
@@ -285,37 +307,38 @@ export class MovePreview {
     return true
   }
 
-  /** The page in the viewport, in device pixels, without the moving layers. */
-  private drawPageWithout(
+  /**
+   * Page children in the viewport, in device pixels, without the moving layers: over the page's
+   * colour, or over nothing for the layers drawn above a moving one.
+   */
+  private drawPage(
     r: SkiaRenderer,
     graph: SceneGraph,
     overlays: RenderOverlays,
-    roots: SceneNode[]
-  ): Image | null {
-    const width = r.surface.width()
-    const height = r.surface.height()
+    childIds: readonly string[],
+    skipped: ReadonlySet<string>,
+    withPage = true
+  ): Image {
     const surface = r.surface.makeSurface({
-      width,
-      height,
+      width: r.surface.width(),
+      height: r.surface.height(),
       colorType: r.ck.ColorType.RGBA_8888,
       alphaType: r.ck.AlphaType.Premul,
       colorSpace: r.ck.ColorSpace.SRGB
     })
     try {
       const canvas = surface.getCanvas()
-      paintPageBackground(r, canvas, { x: r.panX * r.dpr, y: r.panY * r.dpr }, r.zoom * r.dpr)
+      if (withPage) {
+        paintPageBackground(r, canvas, { x: r.panX * r.dpr, y: r.panY * r.dpr }, r.zoom * r.dpr)
+      } else {
+        canvas.clear(r.ck.TRANSPARENT)
+      }
       canvas.save()
       canvas.scale(r.dpr, r.dpr)
       canvas.translate(r.panX, r.panY)
       canvas.scale(r.zoom, r.zoom)
-      const without: RenderOverlays = {
-        ...overlays,
-        movingIds: undefined,
-        liftedIds: new Set(roots.map((root) => root.id))
-      }
-      for (const childId of graph.getNode(r.pageId ?? graph.rootId)?.childIds ?? []) {
-        r.renderNode(canvas, graph, childId, without)
-      }
+      const without: RenderOverlays = { ...overlays, movingIds: undefined, liftedIds: skipped }
+      for (const childId of childIds) r.renderNode(canvas, graph, childId, without)
       canvas.restore()
       surface.flush()
       return surface.makeImageSnapshot()
@@ -356,12 +379,20 @@ export class MovePreview {
       }
     }
     canvas.restore()
+    if (this.overlay) {
+      canvas.save()
+      canvas.scale(1 / r.dpr, 1 / r.dpr)
+      canvas.drawImage(this.overlay, 0, 0, null)
+      canvas.restore()
+    }
   }
 
   /** Frees the drawn page and the pictures. */
   release(): void {
     this.background?.delete()
     this.background = null
+    this.overlay?.delete()
+    this.overlay = null
     for (const layer of this.layers) layer.picture.delete()
     this.layers = []
     this.key = null

@@ -131,7 +131,7 @@ describe('the frames of a drag', () => {
     ).toBeLessThanOrEqual(1)
   })
 
-  test('keep a layer under what is drawn over it', () => {
+  test('keep a page child under the page children drawn after it', () => {
     const graph = new SceneGraph()
     const pageId = graph.getPages()[0].id
     const square = graph.createNode('RECTANGLE', pageId, {
@@ -149,11 +149,42 @@ describe('the frames of a drag', () => {
       fills: solid(0, 0, 1)
     })
     const moving = new Set([square.id])
+    const drawnBefore = renderer.movePreview.framesDrawn
+    graph.updateNodePositionPreview(square.id, 20, 20)
+    drawn(graph, pageId, moving, 'scene')
+    // Under the blue square, which the page draws after it, and half out of it.
+    graph.updateNodePositionPreview(square.id, 85, 20)
+    const frame = drawn(graph, pageId, moving, 'scene')
+    expect(renderer.movePreview.framesDrawn).toBe(drawnBefore + 2)
+    const at = (x: number) =>
+      Array.from(frame.slice((WIDTH * 30 + x) * 4, (WIDTH * 30 + x) * 4 + 3))
+    expect(at(110)).toEqual([0, 0, 255])
+    expect(at(90)).toEqual([255, 0, 0])
+  })
+
+  test('draw a nested layer in full once it moves under a layer drawn after it', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const group = graph.createNode('GROUP', pageId, { width: 160, height: 70 })
+    const square = graph.createNode('RECTANGLE', group.id, {
+      x: 10,
+      y: 10,
+      width: 30,
+      height: 30,
+      fills: solid(1, 0, 0)
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      x: 100,
+      y: 10,
+      width: 60,
+      height: 60,
+      fills: solid(0, 0, 1)
+    })
+    const moving = new Set([square.id])
     graph.updateNodePositionPreview(square.id, 20, 20)
     const drawnBefore = renderer.movePreview.framesDrawn
     drawn(graph, pageId, moving, 'scene')
     expect(renderer.movePreview.framesDrawn).toBe(drawnBefore + 1)
-    // Under the blue square, which the page draws after it.
     graph.updateNodePositionPreview(square.id, 110, 20)
     const frame = drawn(graph, pageId, moving, 'scene')
     expect(renderer.movePreview.framesDrawn).toBe(drawnBefore + 1)
