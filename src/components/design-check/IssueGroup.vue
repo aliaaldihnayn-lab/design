@@ -22,7 +22,11 @@ import IssueRow from './IssueRow.vue'
 import type { IssueGroupView, IssueRowView } from './types'
 import { designCheck } from './ui'
 
-const { group } = defineProps<{ group: IssueGroupView }>()
+const { group, selectedIds = new Set<string>() } = defineProps<{
+  group: IssueGroupView
+  /** The selected layers, whose rows are marked. */
+  selectedIds?: ReadonlySet<string>
+}>()
 const open = defineModel<boolean>('open', { default: true })
 const emit = defineEmits<{
   openRow: [row: IssueRowView]
@@ -95,6 +99,7 @@ const hiddenCount = computed(() => group.count - group.rows.length)
         v-for="row in group.rows"
         :key="row.issue.id"
         :row="row"
+        :selected="selectedIds.has(row.issue.nodeId)"
         @open="emit('openRow', row)"
         @hover="(hovered) => emit('hoverRow', hovered ? row : null)"
         @fix="emit('fix', row)"

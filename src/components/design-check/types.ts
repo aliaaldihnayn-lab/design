@@ -14,7 +14,6 @@ export interface IssueRowView {
   action: IssueAction | null
   hidden: boolean
   missing: boolean
-  selected: boolean
   /** The page the layer is on, shown when it is not the current page. */
   pageLabel: string | null
 }

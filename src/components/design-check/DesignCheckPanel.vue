@@ -28,6 +28,7 @@ const list = useTemplateRef<HTMLElement>('list')
 const {
   check,
   scope,
+  selectedIds,
   visibleSeverities,
   counts,
   groups,
@@ -95,6 +96,7 @@ const scopeModel = computed({
         v-for="group in groups"
         :key="group.ruleId"
         :group="group"
+        :selected-ids="selectedIds"
         :open="isGroupOpen(group)"
         @update:open="(open) => setGroupOpen(group.ruleId, open)"
         @open-row="(row) => void check.openIssue(row.issue)"

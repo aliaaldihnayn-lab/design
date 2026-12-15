@@ -18,7 +18,6 @@ export interface RowContext {
   graph: SceneGraph
   messages: DesignCheckMessages
   currentPageId: string
-  selectedIds: ReadonlySet<string>
 }
 
 function isHidden(graph: SceneGraph, nodeId: string): boolean {
@@ -44,7 +43,6 @@ export function issueRowView(issue: DesignIssue, context: RowContext): IssueRowV
     action: node ? issueAction(issue, messages) : null,
     hidden: node ? isHidden(graph, node.id) : false,
     missing: !node,
-    selected: context.selectedIds.has(issue.nodeId),
     pageLabel: onOtherPage
       ? messages.onPage({ page: graph.getNode(issue.pageId)?.name ?? '' })
       : null

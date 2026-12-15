@@ -6,7 +6,11 @@ import Tip from '@/components/ui/overlay/Tip.vue'
 import type { IssueRowView } from './types'
 import { designCheck } from './ui'
 
-const { row } = defineProps<{ row: IssueRowView }>()
+const { row, selected = false } = defineProps<{
+  row: IssueRowView
+  /** Whether the row's layer is selected. */
+  selected?: boolean
+}>()
 const emit = defineEmits<{
   open: []
   hover: [hovered: boolean]
@@ -30,9 +34,9 @@ const styles = designCheck()
       type="button"
       :data-issue-id="row.issue.id"
       :data-node-id="row.issue.nodeId"
-      :data-selected="row.selected ? '' : undefined"
+      :data-selected="selected ? '' : undefined"
       :data-missing="row.missing ? '' : undefined"
-      :aria-current="row.selected ? 'true' : undefined"
+      :aria-current="selected ? 'true' : undefined"
       :class="styles.row()"
       @click="emit('open')"
     >

@@ -33,7 +33,6 @@ function row(overrides: Partial<IssueRowView> & Pick<IssueRowView, 'issue' | 'la
     action: null,
     hidden: false,
     missing: false,
-    selected: false,
     pageLabel: null,
     ...overrides
   } satisfies IssueRowView
@@ -53,8 +52,7 @@ const contrast: IssueGroupView = {
       layerName: 'Caption',
       layerIcon: IconType,
       detail: '2.8:1',
-      swatch: { kind: 'contrast', foreground: '#FFFFFF', background: '#F97316' },
-      selected: true
+      swatch: { kind: 'contrast', foreground: '#FFFFFF', background: '#F97316' }
     })
   ]
 }
@@ -132,12 +130,13 @@ const radius: IssueGroupView = {
 interface IssueGroupStoryArgs {
   group: IssueGroupView
   open?: boolean
+  selectedIds?: ReadonlySet<string>
 }
 
 const meta = {
   title: 'App/Editor/Design Check/Issue Group',
   component: IssueGroup,
-  args: { group: contrast },
+  args: { group: contrast, selectedIds: new Set(['caption']) },
   render: (args) => ({
     components: { IssueGroup },
     setup: () => ({ args }),

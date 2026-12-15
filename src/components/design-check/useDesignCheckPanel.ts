@@ -103,8 +103,7 @@ export function useDesignCheckPanel(options: {
     return {
       graph: store.graph,
       messages: messages.value,
-      currentPageId: store.state.currentPageId,
-      selectedIds: store.state.selectedIds
+      currentPageId: store.state.currentPageId
     }
   }
 
@@ -207,9 +206,16 @@ export function useDesignCheckPanel(options: {
 
   useCheckFollowsPanel(check, options.active, scope)
 
+  /**
+   * The selected layers, which mark their rows. Apart from the rows so a click on the canvas,
+   * which selects, redraws the marks rather than building every row again.
+   */
+  const selectedIds = computed(() => store.state.selectedIds)
+
   return {
     check,
     scope,
+    selectedIds,
     visibleSeverities,
     counts,
     groups,
