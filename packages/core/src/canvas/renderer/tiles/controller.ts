@@ -64,6 +64,12 @@ const PYRAMID_LEVELS = 6
  * rebuilt once the content has been still for this long.
  */
 const BACKGROUND_QUIET_MS = 300
+/**
+ * How long after the person last pointed, clicked or typed the background stages wait: a tile
+ * over many layers can take longer than a frame to record, and one recorded while they hover or
+ * click delays the answer to it.
+ */
+const INPUT_QUIET_MS = 500
 export interface TiledSceneFrameResult {
   /** Every visible tile exists at the current level. */
   covered: boolean
@@ -124,6 +130,8 @@ export class TiledSceneController {
   private backgroundSaturated = false
   /** When the content last changed, so the background stages wait for a quiet spell. */
   private lastContentChangeAt = Number.NEGATIVE_INFINITY
+  /** When the person last pointed, clicked or typed, so the background stages wait for them. */
+  private lastInputAt = Number.NEGATIVE_INFINITY
   /** The last frame withheld the background stages for the quiet spell: frames must go on. */
   private backgroundWaiting = false
   private readonly tileCacheBudget: (viewportBytes: number) => number
@@ -141,6 +149,11 @@ export class TiledSceneController {
       budgetMs: TILE_FRAME_BUDGET_MS,
       maximumJobsPerFrame: MAXIMUM_TILE_JOBS_PER_FRAME
     })
+  }
+
+  /** The person pointed, clicked or typed: background work waits until they pause. */
+  noteInput(): void {
+    this.lastInputAt = this.now()
   }
 
   invalidateNode(nodeId: string, graph?: SceneGraph): void {
@@ -521,7 +534,14 @@ export class TiledSceneController {
     // Background stages wait for idle, a moving frame having only its budget to give, and for
     // the content to have been still a while, so an edit in progress rebuilds the visible tiles
     // alone.
-    const quiet = this.now() - this.lastContentChangeAt >= BACKGROUND_QUIET_MS
+    const now = this.now()
+    const interacting = now - this.lastInputAt < INPUT_QUIET_MS
+    const quiet = now - this.lastContentChangeAt >= BACKGROUND_QUIET_MS && !interacting
+    if (interacting) {
+      // Queued background tiles wait too, as do the tiles around the viewport.
+      this.cancelledJobs += this.scheduler.discard((job) => job.priority === 'overscan')
+      planOptions.overscanTiles = 0
+    }
     const background = !this.navigationActive && !this.backgroundSaturated && quiet
     this.backgroundWaiting = !this.navigationActive && !this.backgroundSaturated && !quiet
     if (background) {

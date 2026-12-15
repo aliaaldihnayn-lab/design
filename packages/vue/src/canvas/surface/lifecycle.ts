@@ -1,3 +1,4 @@
+import { useEventListener } from '@vueuse/core'
 import type { CanvasKit } from 'canvaskit-wasm'
 import { onScopeDispose } from 'vue'
 import type { Ref } from 'vue'
@@ -295,6 +296,15 @@ export function useCanvasSurfaceLifecycle({
     getCanvasKitValue,
     resizeCanvas: surface.resizeCanvas
   })
+
+  // Tiles beyond the viewport wait while the person points, clicks or types, so recording them
+  // never delays the answer to a hover or a click.
+  useEventListener(
+    window,
+    ['pointermove', 'pointerdown', 'keydown'],
+    () => surface.getRenderer()?.tiledScene.noteInput(),
+    { capture: true, passive: true }
+  )
 
   onScopeDispose(() => {
     lifecycle.destroyed = true

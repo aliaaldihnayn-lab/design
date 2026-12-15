@@ -443,6 +443,29 @@ describe('tiles with image previews', () => {
     }
   })
 
+  test('waits with background work while the person points or clicks', () => {
+    const { graph, surface, renderer } = createGridScene()
+    let time = 1000
+    const controller = new TiledSceneController({ now: () => time })
+    try {
+      let result = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
+      expect(result.covered).toBe(true)
+      controller.noteInput()
+      time += 100
+      result = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
+      // Nothing beyond the viewport renders, though some remains.
+      expect(result.metrics.interruptibleCompleted).toBe(0)
+      expect(result.backgroundPending).toBe(true)
+      // Once they pause, it goes on.
+      time += 1000
+      result = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
+      expect(result.metrics.interruptibleCompleted).toBeGreaterThan(0)
+    } finally {
+      controller.destroy()
+      renderer.destroy()
+    }
+  })
+
   test('sizes the tile cache to the viewport and stops background work a smaller one cannot hold', () => {
     const { graph, surface, renderer } = createGridScene()
     const tileBytes = 512 * 512 * 4
