@@ -75,6 +75,7 @@ import { IssueMarkerStage } from './issues/stage'
 import type { PlacedIssueMarker } from './issues/types'
 import type { PlacedStatusLabel } from './labels/status'
 import type { NodeEditPaints } from './node-edit-overlay'
+import { MovePreview } from './renderer/move-preview'
 import { TiledSceneController } from './renderer/tiles'
 import type { TransientCanvasPreview } from './renderer/transient-previews'
 import type { RenderOverlays, RulerTheme, SelectionTheme } from './renderer/types'
@@ -201,6 +202,8 @@ export class SkiaRenderer {
   /** The one picture of the whole page a single-canvas consumer draws from. */
   readonly wholeScene = createWholeScenePicture()
   readonly tiledScene = new TiledSceneController()
+  /** The frames of a drag that moves layers, drawn from the page drawn once without them. */
+  readonly movePreview = new MovePreview()
   tiledScenePending = false
   /** Tile work beyond the visible tiles remains; the frame loop keeps idle frames coming. */
   tiledSceneBackgroundPending = false
@@ -404,6 +407,7 @@ export class SkiaRenderer {
 
   replaceSurface(surface: Surface): void {
     this.tiledScene.destroy()
+    this.movePreview.release()
     // Live textures belong to the old surface's context, so they go before it does.
     releaseLiveImages(this)
     this.surface.delete()

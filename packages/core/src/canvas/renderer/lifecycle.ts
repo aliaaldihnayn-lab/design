@@ -36,6 +36,7 @@ export function destroyRenderer(r: SkiaRenderer): void {
   if (r.destroyed) return
   r.destroyed = true
   r.transientPreviews.clear()
+  r.movePreview.release()
 
   r.images.onPreviewReady = null
   r.images.previews.destroy()

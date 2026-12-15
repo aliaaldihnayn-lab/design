@@ -178,6 +178,20 @@ function sceneContentDependsOnOverlay(overlays: RenderOverlays): boolean {
   )
 }
 
+/** Whether a frame differs from the drawn page only by the layers a drag moves. */
+function onlyMovingLayersChange(
+  r: SkiaRenderer,
+  graph: SceneGraph,
+  overlays: RenderOverlays
+): boolean {
+  return (
+    overlays.rotationPreview == null &&
+    overlays.nodeEditState == null &&
+    overlays.playing !== true &&
+    !hasTransientPreviews(r, graph)
+  )
+}
+
 function scenePictureMissReason(
   r: SkiaRenderer,
   graph: SceneGraph,
@@ -328,6 +342,7 @@ export function render(
 
   if (layer !== 'overlays') {
     if (requiresUncachedSceneRender) r.tiledScenePending = false
+    else r.movePreview.release()
     canvas.save()
     canvas.scale(r.dpr, r.dpr)
 
@@ -339,6 +354,14 @@ export function render(
       r.tiledSceneBackgroundPending = tiled.backgroundPending
       r.tiledSceneCovered = tiled.covered
       p.setScenePictureMode('hit', tiled.covered ? 'tiled' : 'tiled-fallback')
+    } else if (
+      layer === 'scene' &&
+      !interactive &&
+      onlyMovingLayersChange(r, graph, overlays) &&
+      r.movePreview.draw(r, canvas, graph, overlays, sceneVersion)
+    ) {
+      // A drag that moves layers draws from the page drawn once without them.
+      p.setScenePictureMode('hit', 'move-preview')
     } else {
       canvas.translate(r.panX, r.panY)
       canvas.scale(r.zoom, r.zoom)

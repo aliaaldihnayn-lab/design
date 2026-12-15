@@ -12,6 +12,7 @@ export type GraphEventRenderer = Pick<
   'invalidateVectorPath' | 'invalidateNodePicture' | 'forgetNode'
 > & {
   tiledScene: Pick<SkiaRenderer['tiledScene'], 'invalidateNode' | 'invalidateStructure'>
+  movePreview: Pick<SkiaRenderer['movePreview'], 'noteChange'>
 }
 
 type GraphEventOptions = {
@@ -103,6 +104,7 @@ function invalidateRenderersForChange(
   // From the layer itself: a boolean operation's own change, such as its operation, counts too.
   invalidateBooleanAncestors(graph, renderers, id)
   for (const renderer of renderers) {
+    renderer.movePreview.noteChange(id)
     if (invalidation.geometryCache) renderer.invalidateVectorPath(id)
     if (invalidation.nodePicture)
       renderer.invalidateNodePicture(id, Object.keys(changes) as (keyof SceneNode)[])
@@ -162,6 +164,7 @@ export function createGraphEventSubscription(options: GraphEventOptions) {
     const parent = parentId ?? graph.getNode(nodeId)?.parentId ?? null
     invalidateBooleanAncestors(graph, options.getRenderers(), parent)
     for (const renderer of options.getRenderers()) {
+      renderer.movePreview.noteChange(nodeId)
       renderer.invalidateNodePicture(nodeId)
       renderer.tiledScene.invalidateStructure(nodeId, parent)
     }

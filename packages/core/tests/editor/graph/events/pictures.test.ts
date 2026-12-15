@@ -19,6 +19,7 @@ function createRenderer() {
       invalidateNode: mock(),
       invalidateStructure: mock()
     },
+    movePreview: { noteChange: mock() },
     invalidated,
     paths
   }
