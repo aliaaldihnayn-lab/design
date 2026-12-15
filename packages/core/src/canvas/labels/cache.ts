@@ -78,11 +78,12 @@ export class LabelCache {
     sceneVersion: number,
     positionPreviewVersion = graph.positionPreviewVersion
   ): void {
-    if (
-      sceneVersion === this.cachedSceneVersion &&
-      positionPreviewVersion === this.cachedPositionPreviewVersion &&
-      pageId === this.cachedPageId
-    ) {
+    if (sceneVersion === this.cachedSceneVersion && pageId === this.cachedPageId) {
+      if (positionPreviewVersion === this.cachedPositionPreviewVersion) return
+      // A drag moves layers but labels none and unlabels none: only the places change, and a
+      // page of thousands of layers is not walked again on every frame of it.
+      this.refreshPositions(graph)
+      this.cachedPositionPreviewVersion = positionPreviewVersion
       return
     }
     this.rebuild(graph, pageId)
@@ -160,6 +161,16 @@ export class LabelCache {
 
   getAllComponents(): readonly CachedComponent[] {
     return this.components
+  }
+
+  private refreshPositions(graph: SceneGraph): void {
+    for (const labels of [this.sections, this.components, this.frames, this.componentSets]) {
+      for (const label of labels) {
+        const origin = graph.getAbsolutePosition(label.nodeId)
+        label.absX = origin.x
+        label.absY = origin.y
+      }
+    }
   }
 
   private rebuild(graph: SceneGraph, pageId: string | null): void {
