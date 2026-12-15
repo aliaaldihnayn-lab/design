@@ -108,7 +108,9 @@ describe('a PDF Chromium printed', () => {
     const curveBox = boxIn(graph, card, curve)
     expect(curveBox.x).toBeCloseTo(20, 0)
     expect(curveBox.y + curveBox.height).toBeLessThanOrEqual(151)
-    expect(expectDefined(graph.getNode(expectDefined(curve.parentId))).name).toBe('Group')
+    // The panel's clip cuts none of it, so the curve comes without one.
+    expect(curveBox.x + curveBox.width).toBeLessThanOrEqual(420)
+    expect(expectDefined(graph.getNode(expectDefined(curve.parentId))).id).toBe(card.id)
   })
 
   test('gradients and the clipped image come in', async () => {
@@ -131,8 +133,10 @@ describe('a PDF Chromium printed', () => {
     expect([Math.round(box.x), Math.round(box.y)]).toEqual([20, 20])
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([360, 240])
     expect(graph.images.has(expectDefined(image.fills[0].imageHash))).toBe(true)
-    // Its rounded clip comes with it.
-    expect(expectDefined(graph.getNode(expectDefined(image.parentId))).name).toBe('Group')
+    // Its rounded clip, which cuts its lower part, comes with it.
+    const clip = expectDefined(graph.getNode(expectDefined(image.parentId)))
+    expect(clip.name).toBe('Clip path group')
+    expect(graph.getChildren(clip.id)[0].isMask).toBe(true)
   })
 
   test('letter-spaced Latin is one layer, its tracking kept and no spaces added', async () => {

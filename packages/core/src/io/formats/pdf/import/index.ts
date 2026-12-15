@@ -11,6 +11,7 @@ import { svgImportFonts } from '#core/io/formats/svg/text/import'
 import { fontManager } from '#core/text/font/manager'
 
 import type { PDFOps } from './paths'
+import { simplifyImportedLayers } from './simplify'
 import { pdfPageToSVG, type PDFImage, type PDFOptionalContent } from './svg'
 
 /**
@@ -210,6 +211,7 @@ export async function readPDFDocument(
       const frame =
         data &&
         createSVGNodesFromImport(graph, pageId, data, { name: label, x, y: 0, keepEmpty: true })
+      if (frame) simplifyImportedLayers(graph, frame.id)
       x += (frame?.width ?? page.getViewport({ scale: 1 }).width) + PAGE_GAP
       page.cleanup()
     }
