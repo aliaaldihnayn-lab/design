@@ -1,8 +1,7 @@
 import { beforeAll, describe, expect, mock, test } from 'bun:test'
 
-import type { Surface } from 'canvaskit-wasm'
-
 import { expectDefined } from '#core-tests/helpers/assert'
+import type { Surface } from 'canvaskit-wasm'
 
 import { initCanvasKit } from '@lawha/core/io/formats/raster'
 import { SceneGraph } from '@lawha/scene-graph'
@@ -616,6 +615,39 @@ describe('tiles with image previews', () => {
       }
       expect(controller.isRendered({ pageId, level: 1, x: 1, y: 0 })).toBe(true)
       expect(result.metrics.interruptibleCompleted).toBe(1)
+    } finally {
+      controller.destroy()
+      renderer.destroy()
+    }
+  })
+
+  test('records masked groups, which draw whole, across frames as well', () => {
+    const { graph, surface, renderer, pageId } = createGridScene()
+    for (const node of graph.getChildren(pageId)) graph.deleteNode(node.id)
+    // A printed page clips each of its boxes: a group of a mask and the shape it clips.
+    for (let index = 0; index < 24; index++) {
+      // In the tile under the viewport's centre, which renders first.
+      const group = graph.createNode('GROUP', pageId, {
+        x: 520 + (index % 6) * 80,
+        y: Math.floor(index / 6) * 80,
+        width: 60,
+        height: 60
+      })
+      graph.createNode('RECTANGLE', group.id, { width: 60, height: 60, isMask: true })
+      graph.createNode('RECTANGLE', group.id, { width: 60, height: 60, fills: color(1, 0, 0) })
+    }
+    let time = 0
+    const controller = new TiledSceneController({ now: () => (time += 10) })
+    const tile = { pageId, level: 1, x: 1, y: 0 }
+    try {
+      const first = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
+      // One frame records what its budget affords and leaves the rest for the next.
+      expect(first.metrics.deferredJobs).toBe(1)
+      expect(controller.isRendered(tile)).toBe(false)
+      for (let frame = 0; frame < 60 && !controller.isRendered(tile); frame++) {
+        controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
+      }
+      expect(controller.isRendered(tile)).toBe(true)
     } finally {
       controller.destroy()
       renderer.destroy()

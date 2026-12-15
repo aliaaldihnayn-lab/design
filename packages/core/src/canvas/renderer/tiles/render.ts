@@ -280,7 +280,10 @@ export function recordTilePictures(
   renderer.images.detailScale = key.level
   try {
     for (const chunk of tileChunks(index, key)) {
-      if (chunk.kind === 'subtree' && !chunk.interruptible) continue
+      // A blurred atomic chunk draws straight to the tile; any other, atomic ones such as a
+      // group with masks included, draws from its picture, recorded here a chunk at a time so a
+      // tile of many masked groups spreads its recording over frames.
+      if (isBoundedAtomicBlurChunk(graph, chunk)) continue
       if (pictureCache.has(renderer, chunk)) continue
       if (recorded > 0 && budget.now() >= deadline) return false
       pictureCache.get(renderer, graph, chunk)
