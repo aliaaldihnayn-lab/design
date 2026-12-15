@@ -9,6 +9,7 @@ import { getWorldMatrix } from '@lawha/scene-graph/coordinate'
 import { computeGraphVisualBounds, type VisualBounds } from '@lawha/scene-graph/geometry'
 import { fitEnclosingGroups } from '@lawha/scene-graph/group-bounds'
 import Matrix from '@lawha/scene-graph/matrix'
+import type { Vector } from '@lawha/scene-graph/primitives'
 
 import { ungroupNode } from '#core/editor/structure/group/ungroup'
 
