@@ -1,10 +1,4 @@
-import type {
-  SceneGraph,
-  SceneNode,
-  Vector,
-  VectorNetwork,
-  VectorSegment
-} from '@lawha/scene-graph'
+import type { SceneGraph, SceneNode, VectorNetwork, VectorSegment } from '@lawha/scene-graph'
 import { getWorldMatrix } from '@lawha/scene-graph/coordinate'
 import { computeGraphVisualBounds, type VisualBounds } from '@lawha/scene-graph/geometry'
 import { fitEnclosingGroups } from '@lawha/scene-graph/group-bounds'
