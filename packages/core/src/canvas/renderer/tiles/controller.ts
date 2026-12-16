@@ -80,6 +80,12 @@ export interface TiledSceneFrameResult {
    * the backdrop ring, which only proceeds in frames, so the caller should keep scheduling them.
    */
   backgroundPending: boolean
+  /**
+   * How long until the background stages, held while the person points, clicks, scrolls or
+   * types, may go on; 0 when they are not held. The caller asks for a frame then rather than
+   * drawing every frame until then.
+   */
+  backgroundResumeInMs: number
   metrics: TileSchedulerMetrics
   /** Tiles of other levels drawn, scaled, where the current level has none yet. */
   fallbackTileCount: number
@@ -134,6 +140,8 @@ export class TiledSceneController {
   private lastInputAt = Number.NEGATIVE_INFINITY
   /** The last frame withheld the background stages for the quiet spell: frames must go on. */
   private backgroundWaiting = false
+  /** How long the background stages are held for input, as of the last frame. */
+  private inputHoldMs = 0
   private readonly tileCacheBudget: (viewportBytes: number) => number
   private readonly pictureCache = new RenderChunkPictureCache()
   private readonly tileCache = new TileImageCache()
@@ -344,6 +352,7 @@ export class TiledSceneController {
       pending: visiblePending || !covered,
       backgroundPending:
         !this.navigationActive && (this.scheduler.pending() > 0 || this.backgroundWaiting),
+      backgroundResumeInMs: this.navigationActive ? 0 : this.inputHoldMs,
       metrics,
       fallbackTileCount: presentation.fallback.length,
       uncoveredAreaCount: presentation.uncovered,
@@ -382,6 +391,7 @@ export class TiledSceneController {
     this.committedLevel = null
     this.lastContentChangeAt = Number.NEGATIVE_INFINITY
     this.backgroundWaiting = false
+    this.inputHoldMs = 0
     this.pendingInvalidations = []
     this.pendingStructure = []
     this.costs.clear()
@@ -543,7 +553,9 @@ export class TiledSceneController {
       planOptions.overscanTiles = 0
     }
     const background = !this.navigationActive && !this.backgroundSaturated && quiet
-    this.backgroundWaiting = !this.navigationActive && !this.backgroundSaturated && !quiet
+    const held = !this.navigationActive && !this.backgroundSaturated && !quiet
+    this.backgroundWaiting = held && !interacting
+    this.inputHoldMs = held && interacting ? INPUT_QUIET_MS - (now - this.lastInputAt) : 0
     if (background) {
       planOptions.backdrop = { level: backdropLevel, overscanTiles: BACKDROP_OVERSCAN }
       planOptions.pageBackdrop = pageBackdrop
@@ -618,6 +630,7 @@ export class TiledSceneController {
       covered: false,
       pending: false,
       backgroundPending: false,
+      backgroundResumeInMs: 0,
       metrics: emptyTileSchedulerMetrics(),
       fallbackTileCount: 0,
       uncoveredAreaCount: 1,

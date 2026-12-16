@@ -207,6 +207,8 @@ export class SkiaRenderer {
   tiledScenePending = false
   /** Tile work beyond the visible tiles remains; the frame loop keeps idle frames coming. */
   tiledSceneBackgroundPending = false
+  /** How long until held background tile work may go on, so the frame loop asks for one then. */
+  tiledSceneBackgroundResumeInMs = 0
   tiledSceneCovered = false
   readonly transientPreviews = new Map<string, TransientCanvasPreview>()
 

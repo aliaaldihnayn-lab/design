@@ -453,9 +453,10 @@ describe('tiles with image previews', () => {
       controller.noteInput()
       time += 100
       result = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)
-      // Nothing beyond the viewport renders, though some remains.
+      // Nothing beyond the viewport renders, and no frame is asked for until the pause.
       expect(result.metrics.interruptibleCompleted).toBe(0)
-      expect(result.backgroundPending).toBe(true)
+      expect(result.backgroundPending).toBe(false)
+      expect(result.backgroundResumeInMs).toBe(400)
       // Once they pause, it goes on.
       time += 1000
       result = controller.renderFrame(renderer, surface.getCanvas(), graph, 1, 0)

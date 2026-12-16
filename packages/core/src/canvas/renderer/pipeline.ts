@@ -352,6 +352,7 @@ export function render(
       const tiled = r.tiledScene.renderFrame(r, canvas, graph, sceneVersion, r.navigationGeneration)
       r.tiledScenePending = tiled.pending
       r.tiledSceneBackgroundPending = tiled.backgroundPending
+      r.tiledSceneBackgroundResumeInMs = tiled.backgroundResumeInMs
       r.tiledSceneCovered = tiled.covered
       p.setScenePictureMode('hit', tiled.covered ? 'tiled' : 'tiled-fallback')
     } else if (

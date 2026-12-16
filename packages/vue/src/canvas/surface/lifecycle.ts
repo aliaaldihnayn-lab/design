@@ -166,6 +166,17 @@ export function createCanvasSurfaceManager({
     return renderer.tiledScenePending || renderer.tiledSceneBackgroundPending
   }
 
+  // Background tiles held for input go on with one frame once it pauses, not a frame each
+  // refresh until then.
+  let resumeTimer: ReturnType<typeof setTimeout> | null = null
+  function resumeBackground(delayMs: number) {
+    if (resumeTimer !== null) clearTimeout(resumeTimer)
+    resumeTimer = setTimeout(() => {
+      resumeTimer = null
+      if (!isDestroyed()) renderLoop.markDirty()
+    }, delayMs)
+  }
+
   function renderNow() {
     if (!state.renderer || isDestroyed()) return
     state.renderer.overlayObstacles = overlayObstacles()
@@ -185,6 +196,8 @@ export function createCanvasSurfaceManager({
     acknowledgePresentation()
     if (options?.layer === 'scene' && tileWorkPending(state.renderer)) {
       renderLoop.markDirty()
+    } else if (options?.layer === 'scene' && state.renderer.tiledSceneBackgroundResumeInMs > 0) {
+      resumeBackground(state.renderer.tiledSceneBackgroundResumeInMs)
     }
   }
 
@@ -243,6 +256,7 @@ export function createCanvasSurfaceManager({
   )
 
   function destroy() {
+    if (resumeTimer !== null) clearTimeout(resumeTimer)
     stopPlaceholders()
     stopPresentationRefresh()
     stopColorSpaceRefresh()
@@ -297,11 +311,11 @@ export function useCanvasSurfaceLifecycle({
     resizeCanvas: surface.resizeCanvas
   })
 
-  // Tiles beyond the viewport wait while the person points, clicks or types, so recording them
+  // Tiles beyond the viewport wait while the person points, clicks, scrolls or types, so recording them
   // never delays the answer to a hover or a click.
   useEventListener(
     window,
-    ['pointermove', 'pointerdown', 'keydown'],
+    ['pointermove', 'pointerdown', 'keydown', 'wheel'],
     () => surface.getRenderer()?.tiledScene.noteInput(),
     { capture: true, passive: true }
   )
