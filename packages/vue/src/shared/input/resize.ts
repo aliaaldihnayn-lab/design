@@ -374,6 +374,12 @@ export function commitResizePreview(dragState: DragResize, editor: Editor) {
     d.origSizing !== undefined &&
     d.appliedSizing !== undefined &&
     !isEqual(d.origSizing, d.appliedSizing)
+  // A press on a handle that never moved the layer, a click on its edge, changes nothing: it is
+  // put back rather than committed, which would lay out everything around it again.
+  if ((!d.appliedRect || sameRect(d.appliedRect, d.origRect)) && !fixesSizing) {
+    cancelResizePreview(dragState, editor)
+    return
+  }
   if (!adoptsLayers && !recaptured.targetAspectRatio && !fixesSizing) {
     commitResizeGeometry(d, editor)
     return

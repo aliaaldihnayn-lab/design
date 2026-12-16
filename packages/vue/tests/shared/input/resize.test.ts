@@ -99,6 +99,32 @@ describe('a resize that changes nothing', () => {
   })
 })
 
+test('a click on a handle neither lays the page out again nor records a step', () => {
+  const editor = createEditor()
+  try {
+    const { graph } = editor
+    const column = graph.createNode('FRAME', editor.state.currentPageId, {
+      width: 200,
+      height: 100,
+      layoutMode: 'VERTICAL'
+    })
+    const card = graph.createNode('FRAME', column.id, { width: 200, height: 100 })
+    editor.runLayoutForNode(column.id)
+    const updates: string[] = []
+    const stop = graph.onNodeEvents({ updated: (id) => updates.push(id) })
+    const undoable = editor.undo.canUndo
+
+    const press = drag(card)
+    commitResizePreview(press, editor)
+
+    stop()
+    expect(updates).toEqual([])
+    expect(editor.undo.canUndo).toBe(undoable)
+  } finally {
+    editor.dispose()
+  }
+})
+
 test('a cancelled resize gives a vector back its own geometry', () => {
   const editor = createEditor()
   try {
