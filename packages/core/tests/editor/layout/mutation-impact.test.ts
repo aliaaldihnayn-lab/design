@@ -51,3 +51,52 @@ describe('mutation layout reconciliation', () => {
     expect(right.width).toBe(40)
   })
 })
+
+describe('batched layout', () => {
+  test('lays a layer and its children out once, after the batch, with the same result', () => {
+    const graph = new SceneGraph()
+    const page = pageId(graph)
+    const row = graph.createNode('FRAME', page, {
+      layoutMode: 'HORIZONTAL',
+      primaryAxisSizing: 'HUG',
+      counterAxisSizing: 'HUG'
+    })
+    const cells = [0, 1, 2].map(() =>
+      graph.createNode('FRAME', row.id, {
+        layoutMode: 'VERTICAL',
+        primaryAxisSizing: 'FIXED',
+        counterAxisSizing: 'FIXED',
+        width: 20,
+        height: 20
+      })
+    )
+    const { runLayoutForNode, withBatchedLayout } = createLayoutRunner(() => graph)
+    runLayoutForNode(row.id)
+
+    let passes = 0
+    const layout = graph.withLayoutMutations.bind(graph)
+    graph.withLayoutMutations = (fn) => {
+      passes++
+      layout(fn)
+    }
+    withBatchedLayout(() => {
+      for (const cell of cells) {
+        graph.updateNode(cell.id, { width: 30 })
+        runLayoutForNode(cell.id)
+      }
+      graph.updateNode(row.id, { itemSpacing: 5 })
+      runLayoutForNode(row.id)
+      // Nothing is laid out until the batch ends.
+      expect(row.width).toBe(60)
+      expect(passes).toBe(0)
+    })
+
+    expect(row.width).toBe(100)
+    // One layout of the row's subtree, not one for each layer the batch updated.
+    const batchedPasses = passes
+    passes = 0
+    for (const cell of cells) runLayoutForNode(cell.id)
+    runLayoutForNode(row.id)
+    expect(batchedPasses).toBeLessThan(passes)
+  })
+})

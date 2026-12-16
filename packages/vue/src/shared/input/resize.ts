@@ -446,10 +446,13 @@ function commitResizeGeometry(d: DragResize, editor: Editor) {
       [...finalChildren.keys()],
       () => {
         editor.graph.preserveSourceMetadataDuring(() => {
-          editor.updateNode(d.nodeId, finalChanges)
-          for (const [childId, final] of finalChildren) {
-            editor.updateNode(childId, final)
-          }
+          // Laid out once for the layer and the layers it places, not once for each.
+          editor.withBatchedLayout(() => {
+            editor.updateNode(d.nodeId, finalChanges)
+            for (const [childId, final] of finalChildren) {
+              editor.updateNode(childId, final)
+            }
+          })
         })
       }
     )

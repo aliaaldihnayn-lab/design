@@ -172,5 +172,6 @@ export const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'setShaderRasterizer',
   'settleShaderFrames',
   'subscribeToGraph',
-  'textSelectionChanged'
+  'textSelectionChanged',
+  'withBatchedLayout'
 ])

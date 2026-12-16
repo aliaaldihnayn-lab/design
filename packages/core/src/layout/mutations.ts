@@ -42,8 +42,34 @@ export function layoutNodeAndAncestors(graph: SceneGraph, id: string): void {
 }
 
 export function createLayoutRunner(getGraph: () => SceneGraph) {
+  let batchDepth = 0
+  const batched = new Set<string>()
+
   function runLayoutForNode(id: string) {
+    if (batchDepth > 0) {
+      batched.add(id)
+      return
+    }
     layoutNodeAndAncestors(getGraph(), id)
+  }
+
+  /**
+   * Runs `edit`, laying out what its updates touched once it ends rather than after each: a
+   * layer and its children updated one by one, as a resize commits them, lay the page out once.
+   */
+  function withBatchedLayout<T>(edit: () => T): T {
+    batchDepth++
+    try {
+      return edit()
+    } finally {
+      batchDepth--
+      if (batchDepth === 0 && batched.size > 0) {
+        const graph = getGraph()
+        const ids = new Set([...batched].filter((id) => graph.getNode(id)))
+        batched.clear()
+        for (const id of outermostLayoutRoots(graph, ids)) layoutNodeAndAncestors(graph, id)
+      }
+    }
   }
 
   function compactLayoutScope(impact: SceneMutationImpact): string[] {
@@ -101,5 +127,5 @@ export function createLayoutRunner(getGraph: () => SceneGraph) {
     })
   }
 
-  return { runLayoutForNode, runLayoutForImpact, runMutationWithLayout }
+  return { runLayoutForNode, withBatchedLayout, runLayoutForImpact, runMutationWithLayout }
 }

@@ -471,6 +471,7 @@ export function createEditor(options?: EditorOptions) {
 
     // Graph reads
     runLayoutForNode,
+    withBatchedLayout: layoutRunner.withBatchedLayout,
     runMutationWithLayout,
     ...graphReads,
 
